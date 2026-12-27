@@ -36,7 +36,6 @@ import {
   ChevronUpIcon,
   GlobeAltIcon,
   RectangleGroupIcon,
-  RectangleStackIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/vue/24/outline'
 import { every } from 'lodash'
@@ -48,7 +47,6 @@ import DialogWrapper from '../common/DialogWrapper.vue'
 import SegmentedControl from '../common/SegmentedControl.vue'
 import SelectInput from '../common/SelectInput.vue'
 import TextInput from '../common/TextInput.vue'
-import DaeEntryModal from '../proxies/DaeEntryModal.vue'
 
 export default defineComponent({
   name: 'ProxiesCtrl',
@@ -58,7 +56,6 @@ export default defineComponent({
     const isUpgrading = ref(false)
     const isAllLatencyTesting = ref(false)
     const settingsModel = ref(false)
-    const entryManagerModel = ref(false)
     const { isLargeCtrlsBar } = useCtrlsBar()
     const handlerClickUpdateAllProviders = async () => {
       if (isUpgrading.value) return
@@ -142,18 +139,6 @@ export default defineComponent({
             count,
           }))}
         />
-      )
-      const manageEntriesIcon = (can('entryManage') || can('groupConfigPatch')) && (
-        <>
-          <button
-            class="btn btn-circle btn-sm"
-            title={t('daeEntries')}
-            onClick={() => (entryManagerModel.value = true)}
-          >
-            <RectangleStackIcon class="h-4 w-4" />
-          </button>
-          <DaeEntryModal v-model={entryManagerModel.value} />
-        </>
       )
       const upgradeAllIcon = proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER &&
         can('proxyProviderUpdate') && (
@@ -368,7 +353,6 @@ export default defineComponent({
             {modeSelect}
             {searchInput}
             {settingsModal}
-            {manageEntriesIcon}
             {toggleCollapseAll}
             {latencyTestAll}
           </div>
@@ -380,7 +364,6 @@ export default defineComponent({
           <div class="flex flex-1">{searchInput}</div>
           {upgradeAllIcon}
           {settingsModal}
-          {manageEntriesIcon}
           {toggleCollapseAll}
           {latencyTestAll}
         </div>

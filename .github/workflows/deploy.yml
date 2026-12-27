@@ -1,130 +1,47 @@
-name: Build and Deploy
+name: Release dist.zip
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+-r[0-9]+'
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
-  release-please:
-    runs-on: ubuntu-latest
-    outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
-
-    steps:
-      - name: release-please
-        id: release
-        uses: googleapis/release-please-action@v5
-        with:
-          token: ${{ secrets.PAT }}
-          release-type: node
-          target-branch: main
-
-  build-and-deploy:
-    needs: release-please
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # Each font variant is published to its own gh-pages branch.
-        font:
-          - { key: all, suffix: '' }
-          - { key: cdn, suffix: '-cdn-fonts' }
-          - { key: firasans, suffix: '-firasans-only' }
-          - { key: misans, suffix: '-misans-only' }
-          - { key: pingfang, suffix: '-pingfang-only' }
-          - { key: sarasa, suffix: '-sarasa-only' }
-          - { key: none, suffix: '-no-fonts' }
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-      - uses: pnpm/action-setup@v6
-
-      - name: Install and Build 🔧
-        env:
-          FONT: ${{ matrix.font.key }}
-        run: |
-          pnpm i
-          pnpm run build
-
-      - name: Deploy 🚀
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.PAT }}
-          publish_dir: ./dist
-          publish_branch: gh-pages${{ matrix.font.suffix }}
-          force_orphan: true
-
   release-dist:
-    needs: release-please
     runs-on: ubuntu-latest
-    if: ${{ needs.release-please.outputs.release_created }}
-    strategy:
-      fail-fast: false
-      matrix:
-        font:
-          - { key: all, suffix: '' }
-          - { key: cdn, suffix: '-cdn-fonts' }
-          - { key: firasans, suffix: '-firasans-only' }
-          - { key: misans, suffix: '-misans-only' }
-          - { key: pingfang, suffix: '-pingfang-only' }
-          - { key: sarasa, suffix: '-sarasa-only' }
-          - { key: none, suffix: '-no-fonts' }
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
+        with:
+          node-version: 24
       - uses: pnpm/action-setup@v6
 
-      - name: Build and Zip the dist folder
-        env:
-          FONT: ${{ matrix.font.key }}
+      - name: Build and verify dist.zip
         run: |
-          pnpm i
+          pnpm install --frozen-lockfile
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          pnpm run type-check
           pnpm run build
-          zip -r dist${{ matrix.font.suffix }}.zip dist
+          test -s dist/index.html
+          pnpm test:revision
+          pnpm test:switch
+          test ! -e dist.zip
+          zip -qr dist.zip dist
+          unzip -tq dist.zip
+          echo "SHA256=$(sha256sum dist.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          files: dist${{ matrix.font.suffix }}.zip
-          tag_name: ${{ needs.release-please.outputs.tag_name }}
+          files: dist.zip
+          body: |
+            基于上游未发布的 3.31.0，供个人使用的 Mihomo 面板修订版。感谢 Zephyruso 和所有贡献者。
 
-  release-image:
-    needs: release-please
-    runs-on: ubuntu-latest
-    if: ${{ needs.release-please.outputs.release_created }}
-    steps:
-      - uses: actions/checkout@v6
+            修复后端切换时旧连接重连、迟到响应覆盖数据和稳定版内核更新误判。
 
-      - name: set up QEMU
-        uses: docker/setup-qemu-action@v4
-
-      - name: set up docker buildx
-        uses: docker/setup-buildx-action@v4
-        id: buildx
-
-      - name: login to ghcr.io
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.PAT }}
-
-      - name: build and publish ghcr.io docker image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          builder: ${{ steps.buildx.outputs.name }}
-          file: Dockerfile
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          tags: |
-            ghcr.io/zephyruso/zashboard:latest
-            ghcr.io/zephyruso/zashboard:${{ needs.release-please.outputs.tag_name }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+            SHA-256 `${{ env.SHA256 }}`
+          fail_on_unmatched_files: true
+          prerelease: false
+          make_latest: 'true'

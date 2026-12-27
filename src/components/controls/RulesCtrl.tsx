@@ -29,7 +29,6 @@ export default defineComponent({
     const hasProviders = computed(() => {
       return can('ruleProviders') && ruleProviderList.value.length > 0
     })
-    const showTabs = computed(() => hasProviders.value || can('routingTrace'))
 
     const handlerClickUpgradeAllProviders = async () => {
       if (isUpgrading.value) return
@@ -70,9 +69,7 @@ export default defineComponent({
     }
 
     const tabsWithNumbers = computed(() =>
-      Object.values(RULE_TAB_TYPE)
-        .filter((type) => type !== RULE_TAB_TYPE.TRACE || can('routingTrace'))
-        .map((type) => ({ type, count: counts[type]?.() })),
+      Object.values(RULE_TAB_TYPE).map((type) => ({ type, count: counts[type]?.() })),
     )
 
     return () => {
@@ -96,8 +93,7 @@ export default defineComponent({
         </button>
       )
 
-      const isTrace = rulesTabShow.value === RULE_TAB_TYPE.TRACE
-      const searchInput = !isTrace && (
+      const searchInput = (
         <TextInput
           class={isLargeCtrlsBar.value ? 'w-80' : 'w-32 flex-1'}
           v-model={rulesFilter.value}
@@ -166,7 +162,7 @@ export default defineComponent({
 
       const content = !isLargeCtrlsBar.value ? (
         <div class="flex flex-col gap-2 p-2">
-          {showTabs.value && (
+          {hasProviders.value && (
             <div class="flex items-center gap-2">
               {tabs}
               {upgradeAllIcon}
@@ -179,7 +175,7 @@ export default defineComponent({
         </div>
       ) : (
         <div class="flex flex-wrap items-center gap-2 p-2">
-          {showTabs.value && tabs}
+          {hasProviders.value && tabs}
           {searchInput}
           <div class="flex-1"></div>
           {upgradeAllIcon}

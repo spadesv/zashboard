@@ -1,7 +1,4 @@
-export * from './dae'
-import type { DaeConnectionRawMessage } from './dae'
-
-export type BackendType = 'clash' | 'dae'
+export type BackendType = 'clash'
 
 export type Backend = {
   type: BackendType
@@ -10,7 +7,6 @@ export type Backend = {
   port: string
   secondaryPath: string
   password: string
-  username?: string
   uuid: string
   label?: string
   disableUpgradeCore?: boolean
@@ -147,7 +143,7 @@ export type ClashConnectionRawMessage = {
   }
 }
 
-export type ConnectionRawMessage = ClashConnectionRawMessage | DaeConnectionRawMessage
+export type ConnectionRawMessage = ClashConnectionRawMessage
 
 export type Connection = ConnectionRawMessage & {
   downloadSpeed: number
@@ -192,15 +188,4 @@ export interface NodeRank {
   Name: string
   Rank: string
   Weight: number
-}
-
-export type HonkStats = {
-  outbounds: {
-    name: string
-    totalConns: number
-    activeConns: number
-    upload: number
-    download: number
-    errors: number
-  }[]
 }

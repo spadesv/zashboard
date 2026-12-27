@@ -1,6 +1,6 @@
 {
   "name": "zashboard",
-  "version": "3.30.0",
+  "version": "3.31.0-r1",
   "description": "A Dashboard Using Clash API",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,9 @@
     "preview": "vite preview",
     "test:bench": "node test/bench.mjs",
     "test:mock": "node test/mock-server.mjs",
+    "test:revision": "node test/revision.mjs",
     "test:setup": "node test/setup.mjs",
+    "test:switch": "node test/switch.mjs",
     "test:verify": "node test/verify.mjs",
     "type-check": "vue-tsc --build --force"
   },

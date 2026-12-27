@@ -1,5 +1,5 @@
 import { MIN_PROXY_CARD_WIDTH, PROXY_CARD_SIZE } from '@/constant'
-import type { Backend, BackendType } from '@/types'
+import type { Backend } from '@/types'
 import { useMediaQuery } from '@vueuse/core'
 import dayjs from 'dayjs'
 import prettyBytes, { type Options } from 'pretty-bytes'
@@ -137,7 +137,7 @@ const getBackendFromQuery = (
   host: string,
   port: string,
 ): Omit<Backend, 'uuid'> => ({
-  type: (query.get('type') === 'dae' ? 'dae' : 'clash') as BackendType,
+  type: 'clash',
   protocol: getProtocolFromQuery(query),
   secondaryPath: query.get('secondaryPath') || '',
   host,
@@ -152,7 +152,7 @@ const getBackendFromQuery = (
 export const getBackendFromUrl = () => {
   const query = getUrlQuery()
 
-  if (!query.has('hostname')) return null
+  if (!query.has('hostname') || (query.has('type') && query.get('type') !== 'clash')) return null
 
   return getBackendFromQuery(query, query.get('hostname') as string, query.get('port') as string)
 }

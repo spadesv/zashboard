@@ -5,21 +5,23 @@ import { v4 as uuid } from 'uuid'
 import { computed, ref } from 'vue'
 import { sourceIPLabelList } from './settings'
 
-type LegacyBackend = Omit<Partial<Backend>, 'type'> & { type?: string; singboxChannel?: unknown }
+const savedBackends = useStorage<Backend[]>('setup/api-list', [])
 
-const isLegacyBackend = (item: LegacyBackend) =>
-  !item.type || 'singboxChannel' in item || item.type === 'singbox'
-
-const migrateBackendList = (list: LegacyBackend[]): Backend[] =>
-  list
-    .filter((item) => item.type !== 'singbox')
-    .map((item) => ({ ...(omit(item, 'singboxChannel') as Backend), type: 'clash' }))
-
-export const backendList = useStorage<Backend[]>('setup/api-list', [])
-
-if ((backendList.value as LegacyBackend[]).some(isLegacyBackend)) {
-  backendList.value = migrateBackendList(backendList.value as LegacyBackend[])
+// Older Mihomo profiles predate the backend type field.
+for (const backend of savedBackends.value) {
+  if (backend.type == null) backend.type = 'clash'
 }
+
+// Keep unsupported profiles intact when editing or reordering the visible list.
+export const backendList = computed({
+  get: () => savedBackends.value.filter((backend) => backend.type === 'clash'),
+  set: (items: Backend[]) => {
+    savedBackends.value = [
+      ...items,
+      ...savedBackends.value.filter((backend) => backend.type !== 'clash'),
+    ]
+  },
+})
 
 export const activeUuid = useStorage<string>('setup/active-uuid', '')
 
@@ -29,6 +31,10 @@ if (activeUuid.value && !backendList.value.some((item) => item.uuid === activeUu
 export const activeBackend = computed(() =>
   backendList.value.find((backend) => backend.uuid === activeUuid.value),
 )
+
+// A retry or A → B → A switch invalidates work even if the UUID matches again.
+export let backendSession = 0
+export const beginBackendSession = () => ++backendSession
 
 export const setActiveBackend = (uuid: string) => {
   activeUuid.value = uuid
@@ -78,7 +84,7 @@ export const addBackend = (backend: Omit<Backend, 'uuid'>) => {
 
   const id = uuid()
 
-  backendList.value.push({
+  savedBackends.value.push({
     ...backend,
     uuid: id,
   })
@@ -87,9 +93,9 @@ export const addBackend = (backend: Omit<Backend, 'uuid'>) => {
 }
 
 export const updateBackend = (uuid: string, backend: Omit<Backend, 'uuid'>) => {
-  const index = backendList.value.findIndex((end) => end.uuid === uuid)
+  const index = savedBackends.value.findIndex((end) => end.uuid === uuid)
   if (index !== -1) {
-    backendList.value[index] = {
+    savedBackends.value[index] = {
       ...backend,
       uuid,
     }

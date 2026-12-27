@@ -195,7 +195,6 @@ export const autoUpgradeCore = useStorage('config/auto-upgrade-core', false)
 export const swipeInPages = useStorage('config/swipe-in-pages', true)
 export const swipeInTabs = useStorage('config/swipe-in-tabs', false)
 export const disablePullToRefresh = useStorage('config/disable-pull-to-refresh', true)
-export const displayAllFeatures = useStorage('config/display-all-features', false)
 export const blurIntensity = useStorage('config/blur-intensity', 10)
 export const scrollAnimationEffect = useStorage('config/scroll-animation-effect', true)
 export const IPInfoAPI = useStorage<IP_INFO_API>('config/geoip-info-api', IP_INFO_API.IPSB)
@@ -262,10 +261,6 @@ const defaultOverviewCardOrder: { card: OVERVIEW_CARD; visible: boolean }[] = [
     card: OVERVIEW_CARD.RuleHitCountCard,
     visible: true,
   },
-  {
-    card: OVERVIEW_CARD.HonkStatsCard,
-    visible: true,
-  },
 ]
 
 export const overviewCardOrder = useStorage<{ card: OVERVIEW_CARD; visible: boolean }[]>(
@@ -274,6 +269,11 @@ export const overviewCardOrder = useStorage<{ card: OVERVIEW_CARD; visible: bool
 )
 
 const allCardTypes = Object.values(OVERVIEW_CARD)
+if (overviewCardOrder.value.some(({ card }) => !allCardTypes.includes(card))) {
+  overviewCardOrder.value = overviewCardOrder.value.filter(({ card }) =>
+    allCardTypes.includes(card),
+  )
+}
 const existingCardTypes = new Set(overviewCardOrder.value.map((item) => item.card))
 const missingCards = allCardTypes.filter((card) => !existingCardTypes.has(card))
 

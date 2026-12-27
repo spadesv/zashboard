@@ -1,123 +1,87 @@
-# zashboard
+<div align="center">
+  <h1>Zashboard</h1>
+  <p><em>一块面板，查看家中网络的实时流量、连接与分流规则。</em></p>
+  <p>
+    <a href="https://github.com/spadesv/zashboard/releases/latest/download/dist.zip"><strong>下载 dist.zip</strong></a>
+    &nbsp; · &nbsp; <a href="#接入-mihomo">接入 Mihomo</a>
+    &nbsp; · &nbsp; <a href="./CHANGELOG.md">更新记录</a>
+  </p>
+  <br>
+  <a href="./readme/pc.png"><img src="./readme/pc.png" width="74%" alt="Zashboard 桌面端界面"></a>
+  &nbsp;
+  <a href="./readme/mobile.png"><img src="./readme/mobile.png" width="21.5%" alt="Zashboard 手机端界面"></a>
+</div>
 
-<p align="center">
-  <img src="./readme/pc.png" height="300">
-  <img src="./readme/mobile.png" height="300">
-</p>
+<br>
 
-## **Requirement**
+### 关于这个 Fork
 
-Browser support
+基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有界面，专注于 Mihomo。个人修订按 `-r1`、`-r2` 递增。
 
-- Chrome 111 (released March 2023)
-- Firefox 128 (released July 2024)
-- Safari 16.4 (released March 2023)
-- Not supported on iOS 16.4 jailbroken version.
+### 接入 Mihomo
 
-## **Online**
+1. **找到面板目录。** 查看 Mihomo 配置中的 `external-ui`。如果填的是 `ui`，通常对应 Mihomo 工作目录下的 `ui/`。已有面板请先备份。
+2. **放入文件。** 解压 `dist.zip`，将 `dist/` **里面的内容**放入面板目录。以 Nikki 为例，入口文件应位于 `/etc/nikki/run/ui/index.html`。
+3. **打开面板。** 在控制器地址后加上 `/ui/`，例如 `http://192.168.1.1:9090/ui/`。首次打开会尝试连接同一地址的后端，按提示输入 API 密钥即可。
 
-即将下线
-Going offline soon
+> 面板更新包由 Mihomo 的 `external-ui-url` 指定。若仍指向上游，点击更新可能会覆盖当前版本。
 
-## **Download**
+### 日常使用
 
-You can download the zashboard files here:
+| 想做什么 | 怎么操作 |
+| --- | --- |
+| 添加第二台设备 | 设置 → 后端 → 当前后端 → 点击设备名称 → 管理后端 → 添加后端 |
+| 在设备间切换 | 在侧边栏选择后端，或用 `P` / `N` 切到上一台或下一台 |
+| 测试延迟 | 右键点击代理组或单个节点 |
+| 调整连接表格 | 拖动表头调整列顺序，右键点击单元格复制内容 |
 
-> [!WARNING]
-> Support for sing-box has been removed. [Learn more about this
-> decision](./docs/sing-box-deprecation.md).
+<details>
+<summary>通过链接指定后端</summary>
 
-release:
+下面的链接演示了如何指定另一台设备。
 
-- [dist.zip (7.81 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip) – Includes better font-loading experience.
-- [dist-no-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip) – No fonts included, uses system fonts only.
-- [dist-cdn-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-cdn-fonts.zip) – Fonts loaded from unpkg.com, If you have trouble connecting to unpkg.com, **you may experience slow page loading**.
-- [dist-firasans-only.zip (1.67 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-firasans-only.zip) – Only with FiraSans Font
-- [dist-misans-only.zip (3.54 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-misans-only.zip) – Only with MiSans Font
-- [dist-pingfang-only.zip (3.25 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-pingfang-only.zip) – Only with PingFang Font
-- [dist-sarasa-only.zip (3.67 MB)](https://github.com/Zephyruso/zashboard/releases/latest/download/dist-sarasa-only.zip) – Only with Sarasa Font
-
-dev:
-
-- [gh-pages.zip (7.81 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip)
-- [gh-pages-no-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-no-fonts.zip)
-- [gh-pages-cdn-fonts.zip (1.44 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-cdn-fonts.zip)
-- [gh-pages-firasans-only.zip (1.67 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-firasans-only.zip)
-- [gh-pages-misans-only.zip (3.54 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-misans-only.zip)
-- [gh-pages-pingfang-only.zip (3.25 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-pingfang-only.zip)
-- [gh-pages-sarasa-only.zip (3.67 MB)](https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages-sarasa-only.zip)
-
-## **Docker Setup**
-
-To run zashboard via Docker, use the following command:
-
-```
-docker run -d -p 80:80 ghcr.io/zephyruso/zashboard:latest
+```text
+http://192.168.1.1:9090/ui/#/setup?hostname=192.168.1.2&port=9090
 ```
 
-## Tips
+这里从第一台设备打开面板，连接第二台设备的 API。跨设备访问时，目标后端需要允许面板所在的来源。建议在面板中输入密钥，避免密钥随链接进入浏览器历史记录。
 
-1. The connection table can be dragged with the left mouse button, and right-clicking can copy cell content.
-2. Right-clicking on a node / node group card will perform a speedtest for the node / node group.
-3. The proxy group sorting is based on the node order in the GLOBAL group, which follows the configuration file order. If you need custom ordering, you can specify the order by overriding the GLOBAL group.
-4. The dashboard supports PWA (Progressive Web App), which can provide a native app-like experience on mobile devices through "Add to Home Screen".
-5. The dashboard's upgrade button and auto-upgrade functionality require proper configuration of the core's UI download path ([mihomo](https://wiki.metacubex.one/config/general/#_9)), otherwise clicking update may result in updating to the core's default panel.
+| 参数 | 用途 |
+| --- | --- |
+| `hostname`、`port` | 后端地址和 API 端口 |
+| `protocol` | `http` 或 `https`，默认沿用面板协议 |
+| `secondaryPath` | 反向代理使用的额外路径 |
+| `secret` | 后端认证密钥 |
+| `disableUpgradeCore`、`disableTunMode` | 设为 `1`，分别隐藏内核升级按钮和 TUN 开关 |
 
-## 提示
+</details>
 
-1. 连接表格可被鼠标左键拖动，右键可复制单元格内容。
-2. 右键点击节点/节点组卡片可对节点/节点组进行测速。
-3. 面板的节点组排序是根据GLOBAL组中的节点顺序排序的，即按配置文件的顺序，如果你需要自定义顺序，可通过覆盖GLOBAL组指定顺序
-4. 面板支持PWA（Progressive Web App），可以在移动设备上通过"添加到主屏幕"获得类原生app的体验
-5. 面板的更新按钮和自动更新功能需要正确的配置核心的ui下载路径 ([mihomo](https://wiki.metacubex.one/config/general/#_9)), 否则可能会在点击更新后更新为核心默认面板
+<details>
+<summary>本地构建与测试</summary>
 
-## URL params format
+使用 Node.js 24 和项目指定的 pnpm。在仓库根目录运行以下命令。
 
-#### basic example
-
-http://host:port/#/setup?hostname=ipordomain&port=9090&secret=123456
-
-1. **`protocol`**
-   - Determines the protocol, `http` or `https`.
-   - Default: current page protocol
-   - The legacy `http` / `https` flag params (e.g. `?http=1`) are still supported for backward compatibility, but `protocol` takes precedence when both are present.
-
-2. **`hostname`**
-   - The Clash API's IP or domain.
-
-3. **`port`**
-   - The Clash API port.
-
-4. **`secondaryPath`**
-   - Optional path appended to the base URL.
-   - Default: An empty string.
-
-5. **`secret`**
-   - Password for authentication.
-
-6. **`disableUpgradeCore`**
-   - Set '1' to hide upgrade core button
-
-7. **`disableTunMode`**
-   - Set '1' to hide tun switch
-
-#### Automatic backend connection
-
-When no backends have been saved and `hostname` is not specified in the URL query, zashboard tries to connect to the Clash API at the page's origin (the same protocol, hostname, and port). This applies to pages served over HTTP or HTTPS. The `protocol` and `port` URL parameters do not change this address. URL parameters such as `secret`, `label`, `type`, `disableUpgradeCore`, and `disableTunMode` also apply to the detected backend.
-
-For example, with this mihomo configuration on remote server `192.168.1.1`:
-
-```yaml
-external-ui: ui
-external-ui-url: https://github.com/Zephyruso/zashboard/archive/refs/heads/gh-pages.zip
-external-controller: 0.0.0.0:9090
-secret: ''
+```sh
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
 ```
 
-Opening `http://192.168.1.1:9090/ui` automatically connects to `http://192.168.1.1:9090` and saves the backend if the API probe succeeds. If mihomo requires authentication, pass its secret using `http://192.168.1.1:9090/ui?secret=your-secret`.
+发布前先检查类型并构建。浏览器测试需要 Chrome 或 Chromium，具体用法见[测试说明](./test/README.md)。本地构建的文件位于 `dist/`。
 
-`http://127.0.0.1:9090` with an empty secret is probed at the same time as a fallback, and the same-origin backend takes priority. If a candidate rejects the secret, the form keeps that address so you only need to enter the secret. If no candidate responds, the form shows `http://127.0.0.1:9090` for manual configuration. Editing or submitting the form during detection cancels automatic connection.
+```sh
+corepack pnpm type-check
+corepack pnpm build
+corepack pnpm test:setup
+corepack pnpm test:verify
+corepack pnpm test:revision
+corepack pnpm test:switch
+```
 
-Saved backends and explicit URL backend parameters retain their existing behavior. Automatic same-origin detection does not override them.
+</details>
 
-### I code just for fun, not for money. If you really want to donate, please consider donating to [UNICEF](https://www.unicef.org/) to help hungry children.
+---
+
+<div align="center">
+  <p>感谢 <a href="https://github.com/Zephyruso/zashboard">Zephyruso</a> 多年来对 Zashboard 的用心开发与维护，也感谢所有为这个项目付出过的贡献者。</p>
+  <p><sup>♠ &nbsp; SpadesV 的个人自用版本 &nbsp; · &nbsp; 非官方发布 &nbsp; · &nbsp; <a href="./LICENSE">MIT License</a></sup></p>
+</div>

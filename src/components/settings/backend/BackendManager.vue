@@ -125,7 +125,6 @@
 </template>
 
 <script setup lang="ts">
-import { logoutDae } from '@/api/dae-auth'
 import { probeBackend } from '@/assembly/probe'
 import BackendStatusDot from '@/components/common/BackendStatusDot.vue'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
@@ -231,7 +230,6 @@ watch(
       port: backend.port,
       secondaryPath: backend.secondaryPath,
       password: backend.password,
-      ...(backend.username ? { username: backend.username } : {}),
       label: backend.label || '',
       disableUpgradeCore: backend.disableUpgradeCore || false,
       disableTunMode: backend.disableTunMode || false,
@@ -255,7 +253,6 @@ const switchTo = (uuid: string) => {
 const openEdit = (uuid: string) => openBackendManager({ mode: 'edit', uuid })
 
 const handleRemove = (backend: Backend) => {
-  logoutDae(backend)
   removeBackend(backend.uuid)
 }
 

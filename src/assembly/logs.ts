@@ -16,7 +16,6 @@ export const logLevel = useStorage<string>('config/log-level', LOG_LEVEL.Info)
 export const supportedLogLevels = computed(() => {
   const levels = [LOG_LEVEL.Debug, LOG_LEVEL.Info, LOG_LEVEL.Warning, LOG_LEVEL.Error]
 
-  if (can('traceLogLevel')) levels.unshift(LOG_LEVEL.Trace)
   if (can('silentLogLevel')) levels.push(LOG_LEVEL.Silent)
 
   return levels

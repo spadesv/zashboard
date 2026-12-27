@@ -6,7 +6,6 @@ import {
   disconnectAllClashAPI,
   disconnectClashByIdAPI,
   fetchClashVersion,
-  fetchHonkStatsAPI,
   fetchProxiesAPI,
   fetchProxyGroupLatencyAPI,
   fetchProxyLatencyAPI,
@@ -39,6 +38,7 @@ import {
 } from '@/api/clash'
 import { proxyMap } from '@/assembly/proxies/state'
 import { PROXY_TYPE } from '@/constant'
+import { activeBackend, backendSession } from '@/store/setup'
 import type { ClashConnectionRawMessage, Connection, Log } from '@/types'
 import { head } from 'lodash'
 import { shallowRef, watch } from 'vue'
@@ -52,6 +52,39 @@ import type {
 } from './types'
 
 const done = (request: Promise<unknown>): Promise<void> => request.then(() => undefined)
+
+// Keep the last valid snapshot only for the backend that supplied it.
+const optionalProviders = <T extends { name: string }>(
+  request: () => Promise<{ data: { providers: Record<string, T> } }>,
+  valid: (provider: T) => boolean = () => true,
+) => {
+  const snapshots = new WeakMap<object, T[]>()
+  return async (): Promise<T[]> => {
+    const session = backendSession
+    const backend = activeBackend.value
+    const response = await request().catch(() => undefined)
+    const providers = response?.data?.providers
+    if (!providers || typeof providers !== 'object' || Array.isArray(providers)) {
+      return backend ? (snapshots.get(backend) ?? []) : []
+    }
+    const items = Object.values(providers).filter(
+      (item) => typeof item?.name === 'string' && valid(item),
+    )
+    if (session === backendSession && backend && activeBackend.value === backend)
+      snapshots.set(backend, items)
+    return items
+  }
+}
+
+const proxyProviders = optionalProviders(
+  fetchProxyProviderAPI,
+  (item) =>
+    Array.isArray(item.proxies) &&
+    item.proxies.every(
+      (proxy) => typeof proxy?.name === 'string' && typeof proxy.type === 'string',
+    ),
+)
+const ruleProviders = optionalProviders(fetchRuleProvidersAPI)
 
 const asClash = (connection: Connection) => connection as ClashConnectionRawMessage
 
@@ -169,19 +202,15 @@ export const clashDriver: Driver = {
   metrics: {
     traffic: () => createClashWebSocket<TrafficSample>('traffic'),
     memory: () => createClashWebSocket<MemorySample>('memory'),
-    fetchRuntimeStats: async () => (await fetchHonkStatsAPI()).data,
   },
 
   proxies: {
     fetch: async () => {
-      const [proxyRes, providerRes] = await Promise.all([
-        fetchProxiesAPI(),
-        fetchProxyProviderAPI(),
-      ])
+      const [proxyRes, providers] = await Promise.all([fetchProxiesAPI(), proxyProviders()])
 
       return {
         proxies: proxyRes.data.proxies,
-        providers: Object.values(providerRes.data.providers).filter(
+        providers: providers.filter(
           (provider) => provider.name !== 'default' && provider.vehicleType !== 'Compatible',
         ),
       }
@@ -202,18 +231,18 @@ export const clashDriver: Driver = {
 
   rules: {
     fetch: async () => {
-      const [ruleRes, providerRes] = await Promise.all([fetchRulesAPI(), fetchRuleProvidersAPI()])
+      const [ruleRes, providers] = await Promise.all([fetchRulesAPI(), ruleProviders()])
 
       return {
         rules: ruleRes.data.rules.map((rule) => {
-          const proxy = rule.proxy
+          const proxy = typeof rule.proxy === 'string' ? rule.proxy : ''
 
           return {
             ...rule,
             proxy: proxy.startsWith('route(') ? proxy.slice(6, -1) : proxy,
           }
         }),
-        providers: Object.values(providerRes.data.providers),
+        providers,
       }
     },
     updateProvider: (name) => done(updateRuleProviderAPI(name)),

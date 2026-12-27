@@ -31,7 +31,6 @@ import {
   quickFilterRegex,
   renderConnections,
   searchHiddenColumns,
-  sourceIPFilter,
 } from '@/store/connections'
 import { connectionSearchHistory, isConnectionCard } from '@/store/settings'
 import {
@@ -69,18 +68,6 @@ const handlerClickCloseAll = () => {
 
   if (targets.length === activeConnections.value.length) {
     disconnectAll()
-    return
-  }
-
-  const sourceIPs = sourceIPFilter.value
-
-  if (
-    can('connectionsFilterClose') &&
-    sourceIPs?.length === 1 &&
-    !connectionFilter.value &&
-    !quickFilterEnabled.value
-  ) {
-    disconnectAll({ src: sourceIPs[0] })
     return
   }
 

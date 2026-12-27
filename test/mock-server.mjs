@@ -211,9 +211,15 @@ export const createMockServer = async ({
       rollLatencies()
       return json(res, { proxies })
     }
+    if (control.providerFailure && pathname === '/providers/proxies') return json(res, {})
+    if (control.providerFailure && pathname === '/providers/rules') {
+      res.writeHead(404, CORS)
+      return res.end()
+    }
     if (pathname === '/providers/proxies') return json(res, { providers })
     if (pathname === '/providers/rules') return json(res, { providers: {} })
-    if (pathname === '/rules') return json(res, { rules: [] })
+    if (pathname === '/rules')
+      return setTimeout(() => json(res, { rules: control.rules ?? [] }), control.ruleDelayMs ?? 0)
 
     // 单节点测速会更新内核里的 history,随后页面重新 GET /proxies 才能看到排序变化。
     // mock 也保留这个语义,否则只能测到请求成功,覆盖不到「测速后重排」这条真实链路。
@@ -254,6 +260,9 @@ export const createMockServer = async ({
   const liveSockets = new Set()
 
   server.on('upgrade', (req, socket) => {
+    socket.on('data', (chunk) => {
+      if ((chunk[0] & 15) === 8) socket.end(Buffer.from([136, 0]))
+    })
     liveSockets.add(socket)
     socket.on('close', () => liveSockets.delete(socket))
     const accept = createHash('sha1')

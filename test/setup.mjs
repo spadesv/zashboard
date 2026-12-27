@@ -330,6 +330,13 @@ try {
   })
 
   console.log('Saved backends')
+  await run('legacy Mihomo profile remains active alongside an unsupported profile', {
+    initial: [
+      { ...savedBackend, type: undefined },
+      { ...savedBackend, uuid: 'other', type: 'unsupported' },
+    ],
+    login: { uuid: 'saved', type: 'clash' },
+  })
   await run('active saved backend wins', {
     origin: 'online',
     local: 'online',

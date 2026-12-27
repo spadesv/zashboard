@@ -1,3 +1,4 @@
+import { backendSession } from '@/store/setup'
 import type { Config, DNSQuery } from '@/types'
 import { ref } from 'vue'
 import { driver } from './driver'
@@ -24,12 +25,15 @@ export const defaultConfig: Config = {
 export const configs = ref<Config>({ ...defaultConfig })
 
 export const fetchConfigs = async () => {
-  configs.value = await driver().config.fetch()
+  const session = backendSession
+  const result = await driver().config.fetch()
+  if (session === backendSession) configs.value = result
 }
 
 export const updateConfigs = async (cfg: Record<string, string | boolean | object | number>) => {
+  const session = backendSession
   await driver().config.patch(cfg)
-  fetchConfigs()
+  if (session === backendSession) await fetchConfigs()
 }
 
 export const reloadConfigs = () => driver().config.reload()

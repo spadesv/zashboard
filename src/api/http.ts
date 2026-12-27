@@ -1,34 +1,36 @@
 import { showNotification } from '@/helper/notification'
 import { getUrlFromBackend } from '@/helper/utils'
-import { activeBackend, activeUuid, backendManagerView, openBackendManager } from '@/store/setup'
+import {
+  activeBackend,
+  activeUuid,
+  backendManagerView,
+  backendSession,
+  openBackendManager,
+} from '@/store/setup'
 import axios, { AxiosError } from 'axios'
 import { nextTick } from 'vue'
-import { daeBearer, dropDaeSession, ensureDaeSession, isDaePasswordMode } from './dae-auth'
+const sessions = new WeakMap<object, number>()
+axios.interceptors.request.use(
+  (config) => {
+    sessions.set(config, backendSession)
+    const backend = activeBackend.value
 
-declare module 'axios' {
-  interface AxiosRequestConfig {
-    daeReauth?: boolean
-  }
-}
+    if (backend) {
+      config.baseURL = getUrlFromBackend(backend)
 
-axios.interceptors.request.use(async (config) => {
-  const backend = activeBackend.value
+      const token = backend.password
 
-  if (backend) {
-    config.baseURL = getUrlFromBackend(backend)
-
-    const token = isDaePasswordMode(backend)
-      ? await ensureDaeSession(backend).catch(() => '')
-      : backend.password
-
-    if (token) {
-      config.headers['Authorization'] = 'Bearer ' + token
-    } else {
-      delete config.headers['Authorization']
+      if (token) {
+        config.headers['Authorization'] = 'Bearer ' + token
+      } else {
+        delete config.headers['Authorization']
+      }
     }
-  }
-  return config
-})
+    return config
+  },
+  undefined,
+  { synchronous: true },
+)
 
 axios.interceptors.response.use(
   null,
@@ -37,32 +39,12 @@ axios.interceptors.response.use(
       message: string
     }>,
   ) => {
-    const backend = activeBackend.value
-    const config = error.config
-
     if (
       error.status === 401 &&
-      backend &&
-      isDaePasswordMode(backend) &&
-      config &&
-      !config.daeReauth
+      activeUuid.value &&
+      error.config &&
+      sessions.get(error.config) === backendSession
     ) {
-      const current = daeBearer(backend)
-
-      if (!current || config.headers?.Authorization === `Bearer ${current}`) {
-        dropDaeSession(backend)
-      }
-
-      try {
-        await ensureDaeSession(backend)
-
-        return await axios.request({ ...config, daeReauth: true })
-      } catch (retryError) {
-        if (axios.isAxiosError(retryError)) throw retryError
-      }
-    }
-
-    if (error.status === 401 && activeUuid.value) {
       const uuid = activeUuid.value
       const alreadyEditing =
         backendManagerView.value?.mode === 'edit' && backendManagerView.value.uuid === uuid

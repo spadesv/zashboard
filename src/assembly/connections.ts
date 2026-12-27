@@ -8,7 +8,7 @@ import { watchOnce } from '@vueuse/core'
 import dayjs from 'dayjs'
 import * as ipaddr from 'ipaddr.js'
 import { ref, shallowRef, watch } from 'vue'
-import { driver, type ConnectionAccessor, type ConnectionsFilter } from './driver'
+import { driver, type ConnectionAccessor } from './driver'
 
 export type ConnectionDisplayOptions = {
   mode: 'card' | 'table'
@@ -27,8 +27,7 @@ export const connectionAccessor = (): ConnectionAccessor => driver().connections
 
 export const disconnectById = (id: string) => driver().connections.disconnect(id)
 
-export const disconnectAll = (filter?: ConnectionsFilter) =>
-  driver().connections.disconnectAll(filter)
+export const disconnectAll = () => driver().connections.disconnectAll()
 
 export const blockConnectionById = (id: string) => driver().connections.block(id)
 

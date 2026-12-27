@@ -25,7 +25,7 @@ export const fetchWithLocalCache = async <T>(url: string, version: string): Prom
     }
   }
 
-  const response = await fetch(url)
+  const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
   if (!response.ok) {
     throw new Error(`Fetch failed: ${response.status} ${response.statusText}`)
   }

@@ -5,7 +5,6 @@ import type {
   Backend,
   Config,
   DNSQuery,
-  HonkStats,
   NodeRank,
   Proxy,
   ProxyProvider,
@@ -68,7 +67,9 @@ export const fetchProxyGroupLatencyAPI = (proxyName: string, url: string, timeou
 }
 
 export const fetchProxyProviderAPI = () => {
-  return axios.get<{ providers: Record<string, ProxyProvider> }>('/providers/proxies')
+  return axios.get<{ providers: Record<string, ProxyProvider> }>('/providers/proxies', {
+    timeout: 10000,
+  })
 }
 
 export const updateProxyProviderAPI = (name: string) => {
@@ -89,7 +90,9 @@ export const fetchRulesAPI = () => {
 }
 
 export const fetchRuleProvidersAPI = () => {
-  return axios.get<{ providers: Record<string, RuleProvider> }>('/providers/rules')
+  return axios.get<{ providers: Record<string, RuleProvider> }>('/providers/rules', {
+    timeout: 10000,
+  })
 }
 
 export const updateRuleProviderAPI = (name: string) => {
@@ -141,15 +144,23 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   const data = shallowRef<T>()
   const websocket = new ReconnectingWebSocket(resurl.toString())
 
+  const messageHandler = ({ data: message }: { data: string }) => {
+    try {
+      data.value = JSON.parse(message)
+    } catch {
+      // Ignore malformed frames without dropping the stream.
+    }
+  }
+
+  const buffered = debounce(messageHandler, 100, { maxWait: 500 })
+  websocket.onmessage = url === 'logs' ? messageHandler : buffered
   const close = () => {
+    // reconnectingwebsocket 1.x calls self.open even after close during backoff.
+    websocket.open = () => {}
+    websocket.onmessage = () => {}
+    buffered.cancel()
     websocket.close()
   }
-
-  const messageHandler = ({ data: message }: { data: string }) => {
-    data.value = JSON.parse(message)
-  }
-
-  websocket.onmessage = url === 'logs' ? messageHandler : debounce(messageHandler, 100)
 
   return {
     data,
@@ -279,8 +290,6 @@ export const flushSmartGroupWeightsAPI = () => {
 export const blockConnectionByIdAPI = (id: string) => {
   return axios.delete(`/connections/smart/${id}`)
 }
-
-export const fetchHonkStatsAPI = () => axios.get<HonkStats>('/stats')
 
 export const toggleRuleDisabledRefindAPI = (uuid: string) => {
   return axios.put(`/rules/${encodeURIComponent(uuid)}`)

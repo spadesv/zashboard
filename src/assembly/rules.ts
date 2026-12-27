@@ -1,3 +1,4 @@
+import { backendSession } from '@/store/setup'
 import type { Rule, RuleProvider } from '@/types'
 import { ref } from 'vue'
 import { driver } from './driver'
@@ -6,7 +7,9 @@ export const rules = ref<Rule[]>([])
 export const ruleProviderList = ref<RuleProvider[]>([])
 
 export const fetchRules = async () => {
+  const session = backendSession
   const payload = await driver().rules.fetch()
+  if (session !== backendSession) return
 
   rules.value = payload.rules
   ruleProviderList.value = payload.providers

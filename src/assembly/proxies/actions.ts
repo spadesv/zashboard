@@ -3,6 +3,7 @@ import { driver } from '@/assembly/driver'
 import { GLOBAL, IPV6_TEST_URL, NOT_CONNECTED, PROXY_TYPE } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
 import { automaticDisconnection, iconReflectList, IPv6test } from '@/store/settings'
+import { backendSession } from '@/store/setup'
 
 import type { Proxy } from '@/types'
 import { last } from 'lodash'
@@ -15,20 +16,22 @@ const getIPv6FromExtra = (proxy: Proxy) => {
   return (last(ipv6History)?.delay ?? NOT_CONNECTED) > NOT_CONNECTED
 }
 
-let fetchTime = 0
+let requestId = 0
 
 export const fetchProxies = async () => {
-  const nowTime = Date.now()
-
-  fetchTime = nowTime
+  const session = backendSession
+  const id = ++requestId
 
   const { proxies, providers } = await driver().proxies.fetch()
 
-  if (fetchTime !== nowTime) {
+  if (session !== backendSession || id !== requestId) {
     return
   }
 
-  const sortIndex = proxies[GLOBAL]?.all ?? []
+  const sortIndex = new Map<string, number>()
+  proxies[GLOBAL]?.all?.forEach((name, index) => {
+    if (!sortIndex.has(name)) sortIndex.set(name, index)
+  })
   const allProviderProxies: Record<string, Proxy> = {}
 
   for (const provider of providers) {
@@ -45,8 +48,8 @@ export const fetchProxies = async () => {
   proxyGroupList.value = Object.values(proxies)
     .filter((proxy) => proxy.all?.length && proxy.name !== GLOBAL)
     .sort((prev, next) => {
-      const prevIndex = sortIndex.indexOf(prev.name)
-      const nextIndex = sortIndex.indexOf(next.name)
+      const prevIndex = sortIndex.get(prev.name) ?? -1
+      const nextIndex = sortIndex.get(next.name) ?? -1
 
       if (prevIndex === -1 && nextIndex === -1) {
         return 0
@@ -86,16 +89,18 @@ export const fetchProxies = async () => {
 }
 
 export const handlerProxySelect = async (proxyGroupName: string, proxyName: string) => {
+  const session = backendSession
   try {
     const proxyGroup = proxyMap.value[proxyGroupName]
 
     if (proxyGroup.type.toLowerCase() === PROXY_TYPE.LoadBalance) return
     if (proxyGroup.now === proxyName) {
       await fetchProxies()
-      if (proxyGroup.now === proxyName) return
+      if (session !== backendSession || proxyMap.value[proxyGroupName]?.now === proxyName) return
     }
 
     await driver().proxies.select(proxyGroupName, proxyName)
+    if (session !== backendSession || !proxyMap.value[proxyGroupName]) return
     proxyMap.value[proxyGroupName].now = proxyName
 
     if (automaticDisconnection.value) {

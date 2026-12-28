@@ -1,0 +1,90 @@
+type Settings = Record<string, string>
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value)
+const isString = (value: unknown) => typeof value === 'string'
+const isBoolean = (value: unknown) => typeof value === 'boolean'
+const strings = (value: unknown) => Array.isArray(value) && value.every(isString)
+const records = (valid: (item: Record<string, unknown>) => boolean) => (value: unknown) =>
+  Array.isArray(value) && value.every((item) => isObject(item) && valid(item))
+const dictionary = (valid: (item: unknown) => boolean) => (value: unknown) =>
+  isObject(value) && Object.values(value).every(valid)
+const sorting = records(({ id, desc }) => isString(id) && isBoolean(desc))
+const folderRules = records((rule) =>
+  rule.type === 'auto'
+    ? ['nodeOnly', 'hasGroup'].includes(String(rule.value))
+    : (rule.type === 'regex' || rule.type === 'excludeRegex') && isString(rule.pattern),
+)
+const folders = records(
+  (item) =>
+    isString(item.id) &&
+    isString(item.name) &&
+    Number.isFinite(item.order) &&
+    folderRules(item.rules) &&
+    strings(item.manualIncludes),
+)
+
+// Backups contain localStorage strings, including serialized collections.
+const structures: Record<string, (value: unknown) => boolean> = {
+  'overview-card-order': records(({ card, visible }) => isString(card) && isBoolean(visible)),
+  'custom-themes': records((theme) => isString(theme.name) && Object.values(theme).every(isString)),
+  'source-ip-label-list': records(
+    ({ key, label, scope }) =>
+      isString(key) && isString(label) && (scope === undefined || strings(scope)),
+  ),
+  'icon-reflect-list': records(({ name, icon }) => isString(name) && isString(icon)),
+  'group-test-urls': records(({ name, url }) => isString(name) && isString(url)),
+  'proxy-folders': (value) =>
+    isObject(value) &&
+    folders(value.folders) &&
+    (value.activeId === undefined || isString(value.activeId)) &&
+    (value.seeded === undefined || isBoolean(value.seeded)),
+  'settings-menu-order': strings,
+  'keyboard-shortcuts': dictionary(isString),
+  'hidden-settings-items': dictionary(isBoolean),
+  'hidden-group-map': dictionary(isBoolean),
+  'connection-table-columns': strings,
+  'connection-card-lines': (value) => Array.isArray(value) && value.every(strings),
+  'table-column-width': dictionary(Number.isFinite),
+  'table-column-pinning': dictionary(strings),
+  'table-expanded': (value) => value === true || dictionary(isBoolean)(value),
+  'table-grouping': strings,
+  'table-sorting': sorting,
+  'rules-table-sorting': sorting,
+  'rule-providers-table-sorting': sorting,
+  'logs-table-sorting': sorting,
+}
+
+export const isDashboardSettings = (data: unknown): data is Settings => {
+  if (!isObject(data) || !Object.keys(data).length) return false
+  return Object.entries(data).every(([key, value]) => {
+    if (!/^config\/[^/]+$/.test(key) || !isString(value)) return false
+    const name = key.slice(7)
+    if (!Object.hasOwn(structures, name)) return true
+    try {
+      return structures[name](JSON.parse(value))
+    } catch {
+      return false
+    }
+  })
+}
+
+export const applyDashboardSettingsToStorage = (settings: unknown) => {
+  if (!isDashboardSettings(settings)) throw new Error('Invalid dashboard settings')
+  const previous = new Map<string, string | null>()
+  try {
+    for (const [key, value] of Object.entries(settings)) {
+      const old = localStorage.getItem(key)
+      if (old === value) continue
+      localStorage.setItem(key, value)
+      previous.set(key, old)
+    }
+  } catch (error) {
+    // Undo a partial import if storage fills up.
+    for (const [key, value] of [...previous].reverse()) {
+      if (value === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, value)
+    }
+    throw error
+  }
+}

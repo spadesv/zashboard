@@ -37,7 +37,7 @@ export interface EarthRoute {
   connections: number
   upload: number
   download: number
-  topHosts: EarthHostTraffic[]
+  hosts: EarthHostTraffic[]
 }
 
 export interface EarthEndpointInfo {
@@ -69,4 +69,5 @@ export type GeoWorkerResponse =
       error?: GeoDatabaseError
       recoveredCorruptCache?: boolean
     }
+  | { type: 'lookup-error'; id: number }
   | { type: 'lookup'; id: number; locations: Record<string, EarthLocation | null> }

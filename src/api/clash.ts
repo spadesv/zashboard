@@ -303,7 +303,9 @@ export const upgradeUIAPI = () => {
 }
 
 export const getStorageAPI = () => {
-  return axios.get<Record<string, unknown>>(`/storage/zashboard`)
+  return axios.get<Record<string, unknown> | null>(`/storage/zashboard`, {
+    params: { _: Date.now() },
+  })
 }
 
 export const setStorageAPI = (value: Record<string, string>) => {

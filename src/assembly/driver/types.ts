@@ -85,7 +85,7 @@ export interface SystemDriver {
   upgradeCore(channel: 'release' | 'alpha' | 'auto'): Promise<void>
   restartCore(): Promise<void>
   upgradeUI(): Promise<void>
-  getStorage(): Promise<Record<string, unknown>>
+  getStorage(): Promise<Record<string, unknown> | null>
   setStorage(value: Record<string, string>): Promise<void>
   deleteStorage(): Promise<void>
 }

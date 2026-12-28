@@ -51,13 +51,7 @@ export const getDashboardSettingsFromStorage = () => {
   return settings
 }
 
-export const applyDashboardSettingsToStorage = (settings: Record<string, unknown>) => {
-  for (const key in settings) {
-    if (key.startsWith('config/')) {
-      localStorage.setItem(key, settings[key] as string)
-    }
-  }
-}
+export { applyDashboardSettingsToStorage } from './dashboard-settings'
 
 export const exportSettings = () => {
   const settings = getDashboardSettingsFromStorage()

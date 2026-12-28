@@ -196,19 +196,6 @@ const download = async (background = false) => {
     return
   }
 
-  try {
-    await ensureStorageSpace()
-  } catch (error) {
-    if (!background) {
-      post({
-        type: 'status',
-        status: 'error',
-        error: error instanceof WorkerError ? error.code : 'space',
-      })
-    }
-    return
-  }
-
   const controller = new AbortController()
   downloadController = controller
 
@@ -219,6 +206,8 @@ const download = async (background = false) => {
   }
 
   try {
+    await ensureStorageSpace()
+    controller.signal.throwIfAborted()
     const response = await fetch(DBIP_CITY_URL, { signal: controller.signal })
 
     if (!response.ok || !response.body) {
@@ -279,7 +268,9 @@ const download = async (background = false) => {
     let committed: GeoIPFileManifest
 
     try {
-      committed = await geoIPChunkStore.activate(DATABASE_KEY, staged)
+      committed = await geoIPChunkStore.activate(DATABASE_KEY, staged, {
+        signal: controller.signal,
+      })
     } catch {
       await geoIPChunkStore.discard(DATABASE_KEY, staged.generation).catch(() => {})
       throw new WorkerError('storage')
@@ -334,7 +325,9 @@ const reloadReaderAfterFailure = (
 
     const nextReader = await createReader(manifest)
 
+    if (reader !== failedReader) return reader
     installReader(nextReader, manifest)
+    post({ type: 'status', status: 'ready' })
     return nextReader
   })()
     .catch(() => null)
@@ -409,7 +402,9 @@ self.onmessage = ({ data }: MessageEvent<GeoWorkerRequest>) => {
       downloadController?.abort()
       break
     case 'lookup':
-      void lookup(data.id, data.ips, data.locale)
+      void lookup(data.id, data.ips, data.locale).catch(() =>
+        post({ type: 'lookup-error', id: data.id }),
+      )
       break
   }
 }

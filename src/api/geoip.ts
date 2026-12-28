@@ -1,5 +1,6 @@
 import { IP_INFO_API } from '@/constant'
 import { IPInfoAPI } from '@/store/settings'
+import { backendSignal } from '@/store/setup'
 import * as ipaddr from 'ipaddr.js'
 
 export interface IPInfo {
@@ -16,14 +17,18 @@ export interface IPInfo {
 const coordinate = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
+class TransientError extends Error {}
+
 const ensureResponseOK = (response: Response, service: string) => {
   if (!response.ok) {
+    if ([408, 500, 502, 503, 504].includes(response.status))
+      throw new TransientError(response.statusText)
     throw new Error(`${service} lookup failed: ${response.status}`)
   }
 }
 
-export const getIPFromIpipnetAPI = async () => {
-  const response = await fetch('https://myip.ipip.net/json', { cache: 'no-store' })
+export const getIPFromIpipnetAPI = async (signal?: AbortSignal) => {
+  const response = await fetch('https://myip.ipip.net/json', { signal, cache: 'no-store' })
   ensureResponseOK(response, IP_INFO_API.IPIP)
 
   return (await response.json()) as {
@@ -35,8 +40,9 @@ export const getIPFromIpipnetAPI = async () => {
   }
 }
 
-export const getIPFromIpsbAPI = async (ip = '') => {
+export const getIPFromIpsbAPI = async (ip = '', signal?: AbortSignal) => {
   const response = await fetch('https://api.ip.sb/geoip' + (ip ? `/${ip}` : ''), {
+    signal,
     cache: 'no-store',
   })
   ensureResponseOK(response, IP_INFO_API.IPSB)
@@ -54,8 +60,9 @@ export const getIPFromIpsbAPI = async (ip = '') => {
   }
 }
 
-const getIPFromIPWhoisAPI = async (ip = '') => {
+const getIPFromIPWhoisAPI = async (ip = '', signal?: AbortSignal) => {
   const response = await fetch('https://ipwho.is' + (ip ? `/${ip}` : ''), {
+    signal,
     cache: 'no-store',
   })
   ensureResponseOK(response, IP_INFO_API.IPWHOIS)
@@ -81,8 +88,9 @@ const getIPFromIPWhoisAPI = async (ip = '') => {
       }
 }
 
-const getIPFromIPapiisAPI = async (ip = '') => {
+const getIPFromIPapiisAPI = async (ip = '', signal?: AbortSignal) => {
   const response = await fetch('https://api.ipapi.is' + (ip ? `/?q=${ip}` : ''), {
+    signal,
     cache: 'no-store',
   })
   ensureResponseOK(response, IP_INFO_API.IPAPI)
@@ -102,14 +110,18 @@ const getIPFromIPapiisAPI = async (ip = '') => {
       }
 }
 
-export const getIPInfo = async (ip = '', api: IP_INFO_API = IPInfoAPI.value): Promise<IPInfo> => {
+export const getIPInfo = async (
+  ip = '',
+  api: IP_INFO_API = IPInfoAPI.value,
+  signal?: AbortSignal,
+): Promise<IPInfo> => {
   switch (api) {
     case IP_INFO_API.IPIP:
       if (ip) {
         throw new Error('IPIP.net only supports public IP detection')
       }
 
-      const ipip = await getIPFromIpipnetAPI()
+      const ipip = await getIPFromIpipnetAPI(signal)
 
       if (ipip.ret !== 'ok' || !ipaddr.isValid(ipip.data?.ip)) {
         throw new Error('IPIP.net lookup failed')
@@ -128,7 +140,7 @@ export const getIPInfo = async (ip = '', api: IP_INFO_API = IPInfoAPI.value): Pr
         longitude: null,
       }
     case IP_INFO_API.IPAPI:
-      const ipapi = await getIPFromIPapiisAPI(ip)
+      const ipapi = await getIPFromIPapiisAPI(ip, signal)
 
       if ('error' in ipapi) {
         throw new Error(`ipapi.is lookup failed: ${ipapi.error}`)
@@ -145,7 +157,7 @@ export const getIPInfo = async (ip = '', api: IP_INFO_API = IPInfoAPI.value): Pr
         longitude: coordinate(ipapi.lon),
       }
     case IP_INFO_API.IPWHOIS:
-      const ipwhois = await getIPFromIPWhoisAPI(ip)
+      const ipwhois = await getIPFromIPWhoisAPI(ip, signal)
 
       if (!ipwhois.success) {
         throw new Error(`IPWhois lookup failed: ${ipwhois.message}`)
@@ -163,7 +175,7 @@ export const getIPInfo = async (ip = '', api: IP_INFO_API = IPInfoAPI.value): Pr
       }
     case IP_INFO_API.IPSB:
     default:
-      const ipsb = await getIPFromIpsbAPI(ip)
+      const ipsb = await getIPFromIpsbAPI(ip, signal)
 
       return {
         ip: ipsb.ip,
@@ -178,12 +190,62 @@ export const getIPInfo = async (ip = '', api: IP_INFO_API = IPInfoAPI.value): Pr
   }
 }
 
-export const getPublicIPInfo = async (api: IP_INFO_API): Promise<IPInfo> => {
-  const info = await getIPInfo('', api)
-
-  if (!ipaddr.isValid(info.ip)) {
-    throw new Error(`${api} returned an invalid public IP`)
+const probe = async (api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => {
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted()
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    signal.addEventListener('abort', cancel, { once: true })
+    const timer = setTimeout(cancel, 6000)
+    try {
+      const info = await getIPInfo('', api, controller.signal)
+      controller.signal.throwIfAborted()
+      if (!ipaddr.isValid(info.ip)) throw new Error(`${api} returned an invalid public IP`)
+      return info
+    } catch (error) {
+      const transient =
+        controller.signal.aborted || error instanceof TypeError || error instanceof TransientError
+      if (signal.aborted || attempt || !transient) throw error
+    } finally {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', cancel)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 350))
   }
+}
 
-  return info
+type Probe = { controller: AbortController; promise: Promise<IPInfo>; users: number }
+const pending = new Map<IP_INFO_API, Probe>()
+
+// The network card and globe can share a probe until the last consumer leaves.
+export const getPublicIPInfo = async (api: IP_INFO_API, signal?: AbortSignal) => {
+  signal?.throwIfAborted()
+  let request = pending.get(api)
+  if (!request || request.controller.signal.aborted) {
+    const session = backendSignal.value
+    const controller = new AbortController()
+    const cancel = () => controller.abort()
+    session.addEventListener('abort', cancel, { once: true })
+    const promise = probe(api, controller.signal).finally(() => {
+      session.removeEventListener('abort', cancel)
+      if (pending.get(api)?.controller === controller) pending.delete(api)
+    })
+    request = { controller, promise, users: 0 }
+    pending.set(api, request)
+  }
+  const current = request
+  current.users++
+  const release = () => {
+    if (--current.users === 0) current.controller.abort()
+  }
+  signal?.addEventListener('abort', release, { once: true })
+  try {
+    const info = await current.promise
+    signal?.throwIfAborted()
+    current.controller.signal.throwIfAborted()
+    return info
+  } finally {
+    signal?.removeEventListener('abort', release)
+    if (!signal?.aborted) release()
+  }
 }

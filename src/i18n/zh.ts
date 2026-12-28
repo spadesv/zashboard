@@ -324,6 +324,9 @@ const zh: LANG_MESSAGE = {
 
   importFromFile: '从文件导入设置',
   importFromUrl: '从 URL 导入设置',
+  invalidDashboardSettings: '面板设置格式无效。',
+  settingsVerificationFailed: '核心回读的设置与上传内容不一致。',
+  noSettingsBackup: '核心中没有面板备份。',
   uploadSettingsSuccess: '设置上传成功',
   uploadSettingsIconReflectListRemoved:
     '自定义图标数据过长，上传时已自动移除这部分内容，请精简后重试。',

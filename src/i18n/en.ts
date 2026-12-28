@@ -334,6 +334,9 @@ const en = {
 
   importFromFile: 'Import settings from file',
   importFromUrl: 'Import settings from URL',
+  invalidDashboardSettings: 'Invalid dashboard settings.',
+  settingsVerificationFailed: 'The settings read back from the core do not match the upload.',
+  noSettingsBackup: 'No dashboard backup found on the core.',
   uploadSettingsSuccess: 'Settings uploaded successfully',
   uploadSettingsIconReflectListRemoved:
     'Custom icon data was too large and has been removed during upload. Please reduce it and try again.',

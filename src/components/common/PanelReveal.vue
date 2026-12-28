@@ -1,7 +1,7 @@
 <template>
   <template v-if="active">
     <div
-      class="fixed inset-0 z-40 overflow-hidden bg-black/40"
+      class="panel-reveal-backdrop fixed inset-0 z-40 overflow-hidden"
       :class="!ready && 'invisible'"
       style="opacity: 0"
       ref="backdropRef"
@@ -278,6 +278,18 @@ onBeforeUnmount(reset)
 </script>
 
 <style scoped>
+.panel-reveal-backdrop {
+  background-color: rgb(0 0 0 / 40%);
+}
+
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .panel-reveal-backdrop {
+    background-color: rgb(0 0 0 / 30%);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+
 .panel-reveal-panel :deep(.panel-reveal-clip) {
   position: relative;
   display: flex;

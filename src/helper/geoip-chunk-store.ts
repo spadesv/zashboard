@@ -309,6 +309,7 @@ export interface StageGeoIPStreamOptions {
 }
 
 export interface ActivateGeoIPFileOptions {
+  signal?: AbortSignal
   retainPrevious?: boolean
 }
 
@@ -424,7 +425,19 @@ export const geoIPChunkStore = {
 
     try {
       await new Promise<void>((resolve, reject) => {
+        const signal = options.signal
+        signal?.throwIfAborted()
         const transaction = database.transaction(MANIFEST_STORE, 'readwrite')
+        const cancel = () => {
+          // A completed transaction can no longer be cancelled.
+          try {
+            transaction.abort()
+          } catch {}
+        }
+        signal?.addEventListener('abort', cancel, { once: true })
+        const cleanup = () => signal?.removeEventListener('abort', cancel)
+        transaction.addEventListener('complete', cleanup)
+        transaction.addEventListener('abort', cleanup)
         const store = transaction.objectStore(MANIFEST_STORE)
         const request = store.get(key)
 

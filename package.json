@@ -1,6 +1,6 @@
 {
   "name": "zashboard",
-  "version": "3.31.0-r3",
+  "version": "3.31.0-r4",
   "description": "A Dashboard Using Clash API",
   "license": "MIT",
   "type": "module",
@@ -21,6 +21,7 @@
     "test:bench": "node test/bench.mjs",
     "test:collapse": "node test/collapse.mjs",
     "test:isolation": "node test/isolation.mjs",
+    "test:maintenance": "node test/maintenance.mjs",
     "test:measurements": "node test/measurements.mjs",
     "test:mock": "node test/mock-server.mjs",
     "test:revision": "node test/revision.mjs",

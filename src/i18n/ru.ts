@@ -337,6 +337,9 @@ const ru: LANG_MESSAGE = {
 
   importFromFile: 'Импортировать настройки из файла',
   importFromUrl: 'Импортировать настройки из URL',
+  invalidDashboardSettings: 'Неверный формат настроек панели.',
+  settingsVerificationFailed: 'Настройки в ядре не совпадают с загруженными.',
+  noSettingsBackup: 'В ядре нет резервной копии настроек панели.',
   uploadSettingsSuccess: 'Настройки успешно отправлены',
   uploadSettingsIconReflectListRemoved:
     'Данные пользовательских иконок слишком велики и были удалены при отправке. Уменьшите их размер и попробуйте снова.',

@@ -1,6 +1,7 @@
 import type { IPInfo } from '@/api/geoip'
 import type { IP_INFO_API } from '@/constant'
-import { ref } from 'vue'
+import { backendSignal } from '@/store/setup'
+import { ref, watch } from 'vue'
 
 export type IPCheckResult = {
   api: IP_INFO_API | null
@@ -9,18 +10,23 @@ export type IPCheckResult = {
   info: IPInfo | null
 }
 
-export const ipCheckPrimaryResult = ref<IPCheckResult>({
+export const emptyIPResult = (): IPCheckResult => ({
   api: null,
   ip: [],
   ipWithPrivacy: [],
   info: null,
 })
-export const ipCheckSecondaryResult = ref<IPCheckResult>({
-  api: null,
-  ip: [],
-  ipWithPrivacy: [],
-  info: null,
-})
+export const ipCheckPrimaryResult = ref(emptyIPResult())
+export const ipCheckSecondaryResult = ref(emptyIPResult())
+
+watch(
+  backendSignal,
+  () => {
+    ipCheckPrimaryResult.value = emptyIPResult()
+    ipCheckSecondaryResult.value = emptyIPResult()
+  },
+  { flush: 'sync' },
+)
 
 export const getCachedPublicIPInfo = (api: IP_INFO_API) =>
   [ipCheckPrimaryResult.value, ipCheckSecondaryResult.value].find(

@@ -324,6 +324,9 @@ const zhTW: LANG_MESSAGE = {
 
   importFromFile: '從檔案匯入設定',
   importFromUrl: '從 URL 匯入設定',
+  invalidDashboardSettings: '面板設定格式無效。',
+  settingsVerificationFailed: '核心回讀的設定與上傳內容不一致。',
+  noSettingsBackup: '核心中沒有面板備份。',
   uploadSettingsSuccess: '設定上傳成功',
   uploadSettingsIconReflectListRemoved:
     '自訂圖示資料過長，上傳時已自動移除這部分內容，請精簡後再試。',

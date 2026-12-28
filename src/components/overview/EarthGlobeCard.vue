@@ -412,6 +412,9 @@ const dnsRequests = new Map<string, Promise<string | null>>()
 const dnsLookupLimit = pLimit(6)
 const lookupRequests = new Map<number, (locations: Record<string, EarthLocation | null>) => void>()
 let lookupID = 0
+let locationGeneration = 0
+let workerTimer: ReturnType<typeof setTimeout> | undefined
+let originController: AbortController | undefined
 let worker: Worker | null = null
 let refreshTimer: ReturnType<typeof setTimeout> | null = null
 let refreshRunning = false
@@ -497,7 +500,43 @@ const tooltipStyle = computed<CSSProperties>(() => ({
   top: `${Math.min(window.innerHeight - 100, tooltipPosition.value.y + 12)}px`,
 }))
 
-const postWorker = (message: GeoWorkerRequest) => worker?.postMessage(message)
+const invalidateLocations = () => {
+  locationGeneration++
+  locationCache.clear()
+  for (const resolve of lookupRequests.values()) resolve({})
+  lookupRequests.clear()
+  hoveredEndpoint.value = null
+  routeCount.value = 0
+  renderer.value?.setRoutes([])
+}
+
+const stopWorker = () => {
+  clearTimeout(workerTimer)
+  worker?.terminate()
+  worker = null
+  invalidateLocations()
+}
+
+const workerFailed = () => {
+  stopWorker()
+  databaseStatus.value = 'error'
+  databaseError.value = 'unknown'
+  routesLoading.value = false
+}
+
+const waitForWorker = () => {
+  clearTimeout(workerTimer)
+  workerTimer = setTimeout(workerFailed, 60_000)
+}
+
+const postWorker = (message: GeoWorkerRequest) => {
+  try {
+    if (!worker) throw new Error('GeoIP worker unavailable')
+    worker.postMessage(message)
+  } catch {
+    workerFailed()
+  }
+}
 
 const resolveHostname = (hostname: string) => {
   const cached = dnsCache.get(hostname)
@@ -558,7 +597,8 @@ const resolveDestinationIPs = async (hostnames: string[]) => {
   return Object.fromEntries(entries)
 }
 
-const lookupLocations = async (ips: string[], locale: string) => {
+const lookupLocations = async (ips: string[], locale: string, generation: number) => {
+  if (disposed || generation !== locationGeneration) return {}
   const result: Record<string, EarthLocation | null> = {}
   const missing: string[] = []
 
@@ -571,10 +611,15 @@ const lookupLocations = async (ips: string[], locale: string) => {
   if (missing.length > 0) {
     const id = ++lookupID
     const locations = await new Promise<Record<string, EarthLocation | null>>((resolve) => {
-      lookupRequests.set(id, resolve)
+      const timeout = setTimeout(workerFailed, 15_000)
+      lookupRequests.set(id, (locations) => {
+        clearTimeout(timeout)
+        resolve(locations)
+      })
       postWorker({ type: 'lookup', id, ips: missing, locale })
     })
 
+    if (disposed || generation !== locationGeneration) return {}
     for (const [ip, location] of Object.entries(locations)) {
       locationCache.set(ip, location)
       result[ip] = location
@@ -610,6 +655,7 @@ const refreshRoutes = async () => {
     routesLoading.value = true
     const snapshot = activeConnections.value
     const signal = backendSignal.value
+    const generation = locationGeneration
     const routeOriginIP = originIP.value
     const routeOriginRequestID = originRequestID
     const preferredOrigin: EarthLocationHint | null =
@@ -627,7 +673,7 @@ const refreshRoutes = async () => {
         snapshot,
         routeOriginIP,
         language.value,
-        lookupLocations,
+        (ips, locale) => lookupLocations(ips, locale, generation),
         preferredOrigin,
         resolveDestinationIPs,
       )
@@ -635,6 +681,7 @@ const refreshRoutes = async () => {
       if (
         !disposed &&
         !signal.aborted &&
+        generation === locationGeneration &&
         routeOriginRequestID === originRequestID &&
         routeOriginIP === originIP.value
       ) {
@@ -646,6 +693,7 @@ const refreshRoutes = async () => {
       if (
         !disposed &&
         !signal.aborted &&
+        generation === locationGeneration &&
         routeOriginRequestID === originRequestID &&
         routeOriginIP === originIP.value
       ) {
@@ -669,6 +717,7 @@ const scheduleRouteRefresh = () => {
 }
 
 const loadOrigin = async (force = false) => {
+  originController?.abort()
   const requestID = ++originRequestID
   const api = earthIPInfoAPI.value
   const cached = force ? null : getCachedPublicIPInfo(api)
@@ -688,7 +737,8 @@ const loadOrigin = async (force = false) => {
   renderer.value?.setRoutes([])
 
   try {
-    const result = await getPublicIPInfo(api)
+    originController = new AbortController()
+    const result = await getPublicIPInfo(api, originController.signal)
 
     if (!isValidIP(result.ip)) throw new Error('Invalid origin IP')
     if (disposed || requestID !== originRequestID || api !== earthIPInfoAPI.value) return
@@ -706,37 +756,44 @@ const loadOrigin = async (force = false) => {
 }
 
 const downloadDatabase = () => {
+  if (databaseStatus.value === 'downloading') return
   databaseError.value = undefined
+  databaseStatus.value = 'downloading'
+  downloadedBytes.value = 0
+  waitForWorker()
   postWorker({ type: 'download' })
 }
 const cancelDatabaseDownload = () => postWorker({ type: 'cancel' })
 const retry = () => {
-  if (databaseStatus.value === 'error') downloadDatabase()
+  if (databaseStatus.value === 'error') {
+    if (worker) downloadDatabase()
+    else startWorker()
+  }
   if (originStatus.value === 'error') void loadOrigin(true)
   if (databaseStatus.value === 'ready' && originStatus.value === 'ready') scheduleRouteRefresh()
 }
 
 const handleWorkerMessage = ({ data }: MessageEvent<GeoWorkerResponse>) => {
+  if (data.type === 'lookup-error') {
+    if (lookupRequests.has(data.id)) workerFailed()
+    return
+  }
   if (data.type === 'lookup') {
     lookupRequests.get(data.id)?.(data.locations)
     lookupRequests.delete(data.id)
     return
   }
 
+  clearTimeout(workerTimer)
+  if (['checking', 'loading-cache', 'downloading'].includes(data.status)) waitForWorker()
   databaseStatus.value = data.status
   if (data.error) databaseError.value = data.error
   if (data.recoveredCorruptCache) recoveredCorruptCache.value = true
   if (data.received != null) downloadedBytes.value = data.received
   if (data.total != null) downloadTotalBytes.value = data.total
 
-  if (data.status === 'ready') {
-    locationCache.clear()
-    scheduleRouteRefresh()
-  }
-  if (data.status !== 'ready' && data.status !== 'downloading') {
-    routeCount.value = 0
-    renderer.value?.setRoutes([])
-  }
+  if (data.status !== 'downloading') invalidateLocations()
+  if (data.status === 'ready') scheduleRouteRefresh()
 }
 
 const handleEndpointHover = (info: EarthEndpointInfo | null, x?: number, y?: number) => {
@@ -784,18 +841,21 @@ watch(
   () => {
     dnsCache.clear()
     dnsRequests.clear()
-    routeCount.value = 0
-    renderer.value?.setRoutes([])
+    invalidateLocations()
     void loadOrigin()
   },
   { flush: 'sync' },
 )
 watch(activeConnections, scheduleRouteRefresh)
-watch(earthIPInfoAPI, () => void loadOrigin())
-watch(language, () => {
-  locationCache.clear()
-  scheduleRouteRefresh()
-})
+watch(earthIPInfoAPI, () => void loadOrigin(), { flush: 'sync' })
+watch(
+  language,
+  () => {
+    invalidateLocations()
+    scheduleRouteRefresh()
+  },
+  { flush: 'sync' },
+)
 watch(reducedMotion, (value) => renderer.value?.setReducedMotion(value))
 watch(earthProjection, (value) => renderer.value?.setProjection(value))
 watch(earthVisualMode, (value) => renderer.value?.setVisualMode(value))
@@ -808,12 +868,31 @@ watch(
   { flush: 'post' },
 )
 
+const startWorker = () => {
+  databaseStatus.value = 'checking'
+  databaseError.value = undefined
+  try {
+    const current = new Worker(new URL('./earth/geoip.worker.ts', import.meta.url), {
+      type: 'module',
+    })
+    worker = current
+    current.onmessage = (event) => {
+      if (worker === current) handleWorkerMessage(event)
+    }
+    current.onerror = current.onmessageerror = () => {
+      if (worker === current) workerFailed()
+    }
+    waitForWorker()
+    postWorker({ type: 'init' })
+  } catch {
+    workerFailed()
+  }
+}
+
 const initialize = async () => {
   if (disposed) return
 
-  worker = new Worker(new URL('./earth/geoip.worker.ts', import.meta.url), { type: 'module' })
-  worker.addEventListener('message', handleWorkerMessage)
-  postWorker({ type: 'init' })
+  startWorker()
   void loadOrigin()
 
   await nextTick()
@@ -881,13 +960,10 @@ onBeforeUnmount(() => {
   if (initIdleHandle !== null) cancelIdleCallback(initIdleHandle)
   renderer.value?.dispose()
   renderer.value = undefined
-  worker?.removeEventListener('message', handleWorkerMessage)
-  worker?.terminate()
-  worker = null
+  originController?.abort()
+  stopWorker()
   dnsCache.clear()
   dnsRequests.clear()
-  for (const resolve of lookupRequests.values()) resolve({})
-  lookupRequests.clear()
 })
 </script>
 

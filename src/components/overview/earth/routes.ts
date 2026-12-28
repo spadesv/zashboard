@@ -1,7 +1,7 @@
 import { connectionAccessor } from '@/assembly/connections'
 import type { Connection } from '@/types'
 import * as ipaddr from 'ipaddr.js'
-import type { EarthHostTraffic, EarthLocation, EarthLocationHint, EarthRoute } from './types'
+import type { EarthLocation, EarthLocationHint, EarthRoute } from './types'
 
 type LocatedCoordinates = { latitude: number; longitude: number }
 
@@ -74,12 +74,6 @@ const extractCandidates = (connections: readonly Connection[]): RouteCandidate[]
 
 const coordinateKey = ({ latitude, longitude }: EarthLocation) =>
   `${latitude.toFixed(4)},${longitude.toFixed(4)}`
-
-const mergeTopHosts = (...groups: EarthHostTraffic[][]) =>
-  groups
-    .flat()
-    .sort((left, right) => right.downloaded - left.downloaded)
-    .slice(0, 5)
 
 const hasValidCoordinates = (
   location: Pick<EarthLocationHint, 'latitude' | 'longitude'> | EarthLocation | null,
@@ -186,10 +180,7 @@ export const buildEarthRoutes = async (
       existing.connections += 1
       existing.upload += candidate.upload
       existing.download += candidate.download
-      existing.topHosts = mergeTopHosts(
-        existing.topHosts,
-        candidate.host ? [{ host: candidate.host, downloaded: candidate.downloaded }] : [],
-      )
+      existing.hosts.push({ host: candidate.host, downloaded: candidate.downloaded })
     } else {
       aggregated.set(key, {
         key,
@@ -198,9 +189,7 @@ export const buildEarthRoutes = async (
         connections: 1,
         upload: candidate.upload,
         download: candidate.download,
-        topHosts: candidate.host
-          ? [{ host: candidate.host, downloaded: candidate.downloaded }]
-          : [],
+        hosts: [{ host: candidate.host, downloaded: candidate.downloaded }],
       })
     }
   }

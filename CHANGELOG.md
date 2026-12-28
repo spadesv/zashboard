@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.31.0-r4 (unreleased)
+
+### Features
+
+- Blur the backdrop of two-column proxy groups on mobile.
+- Precache flag and WOFF fonts for offline use.
+
+### Bug Fixes
+
+- Limit IP lookup retries and ignore stale results.
+- Validate dashboard backups and verify uploads to Mihomo.
+- Keep topology tooltips and empty states in sync while paused.
+- Rank domains by total downloads and recover from GeoIP worker failures.
+
 ## 3.31.0-r3
 
 ### Features

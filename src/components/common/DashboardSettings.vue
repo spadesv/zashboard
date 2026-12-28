@@ -261,19 +261,18 @@ const handlerClickResetSettings = () => {
   resetSettings()
 }
 
-const handlerJsonUpload = () => {
-  showNotification({
-    content: 'importing',
-  })
+const handlerJsonUpload = async () => {
   const file = inputRef.value?.files?.[0]
   if (!file) return
-  const reader = new FileReader()
-  reader.onload = async () => {
-    const settings = JSON.parse(reader.result as string)
-    applyDashboardSettingsToStorage(settings)
-    location.reload()
+  inputRef.value!.value = ''
+  try {
+    applyDashboardSettingsToStorage(JSON.parse(await file.text()))
+  } catch {
+    showNotification({ content: 'invalidDashboardSettings', type: 'alert-error' })
+    return
   }
-  reader.readAsText(file)
+  showNotification({ content: 'importing' })
+  location.reload()
 }
 
 const importSettingsFromFile = () => {

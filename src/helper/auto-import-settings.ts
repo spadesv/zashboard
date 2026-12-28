@@ -2,10 +2,10 @@ import { getSyncedSettings } from '@/assembly/storage'
 import { useStorage } from '@/composables/use-storage'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
-import { applyDashboardSettingsToStorage } from '@/helper/utils'
 import { i18n } from '@/i18n'
 import { backendSignal } from '@/store/setup'
-import { isEmpty } from 'lodash'
+import { isPlainObject } from 'lodash'
+import { applyDashboardSettingsToStorage, isDashboardSettings } from './dashboard-settings'
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
 export const DEFAULT_SETTINGS_URL = './zashboard-settings.json'
@@ -81,9 +81,12 @@ export const syncSettingsFromCore = async ({
   const signal = backendSignal.value
   const data = await getSyncedSettings()
 
-  if (!data || isEmpty(data)) {
+  if (signal.aborted) return false
+  if (data == null || (isPlainObject(data) && !Object.keys(data).length)) {
+    if (notify) showNotification({ content: 'noSettingsBackup', type: 'alert-warning' })
     return false
   }
+  if (!isDashboardSettings(data)) throw new Error(i18n.global.t('invalidDashboardSettings'))
 
   data['config/auto-sync-settings'] = JSON.stringify(autoSyncSettings.value)
 
@@ -132,27 +135,22 @@ export const importSettingsFromUrl = async ({
   force?: boolean
   confirm?: boolean
 } = {}) => {
-  const res = await fetch(importSettingsUrl.value)
+  const url = importSettingsUrl.value
   const errorHandler = () => {
     showNotification({
       content: 'importFailed',
-      params: { url: res.url },
+      params: { url },
       type: 'alert-error',
     })
   }
-  if (!res.ok) {
-    errorHandler()
-    return false
-  }
-  let settings: Record<string, unknown> = {}
+  let settings: Record<string, string>
   try {
-    settings = await res.json()
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(res.statusText)
+    const data: unknown = await res.json()
+    if (!isDashboardSettings(data)) throw new Error('Invalid dashboard settings')
+    settings = data
   } catch {
-    errorHandler()
-    return false
-  }
-
-  if (!settings) {
     errorHandler()
     return false
   }
@@ -171,17 +169,15 @@ export const importSettingsFromUrl = async ({
     return false
   }
 
-  showNotification({
-    content: 'importing',
-  })
-  autoImportSettingsHash.value = newHash
-
-  for (const key in settings) {
-    if (key === IMPORT_SETTINGS_URL_KEY && !settings[key]) {
-      continue
-    }
-    localStorage.setItem(key, settings[key] as string)
+  if (!settings[IMPORT_SETTINGS_URL_KEY]) delete settings[IMPORT_SETTINGS_URL_KEY]
+  try {
+    applyDashboardSettingsToStorage(settings)
+  } catch {
+    errorHandler()
+    return false
   }
+  showNotification({ content: 'importing' })
+  autoImportSettingsHash.value = newHash
   location.reload()
   return true
 }

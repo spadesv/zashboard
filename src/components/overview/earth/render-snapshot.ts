@@ -2,16 +2,22 @@ import * as THREE from 'three/webgpu'
 import type { EarthRenderEndpoint, EarthRenderSnapshot } from './renderer-types'
 import type { EarthHostTraffic, EarthRoute } from './types'
 
-const mergeTopHosts = (...groups: readonly EarthHostTraffic[][]) =>
-  groups
-    .flat()
-    .sort((left, right) => right.downloaded - left.downloaded)
-    .slice(0, 5)
+// Rank only after direct and proxied traffic have reached the same endpoint.
+const topHosts = (hosts: EarthHostTraffic[]) => {
+  const totals = new Map<string, EarthHostTraffic>()
+  for (const item of hosts) {
+    const key = item.host.toLowerCase()
+    const total = totals.get(key)
+    if (total) total.downloaded += item.downloaded
+    else totals.set(key, { ...item })
+  }
+  return [...totals.values()].sort((a, b) => b.downloaded - a.downloaded).slice(0, 5)
+}
 
 const cloneRoute = (route: EarthRoute): EarthRoute => ({
   ...route,
   path: route.path.map((point) => ({ ...point })),
-  topHosts: route.topHosts.map((host) => ({ ...host })),
+  hosts: route.hosts,
 })
 
 export const createEarthRenderSnapshot = (incomingRoutes: readonly EarthRoute[]) => {
@@ -33,7 +39,7 @@ export const createEarthRenderSnapshot = (incomingRoutes: readonly EarthRoute[])
         existing.direct &&= route.direct
         existing.connections += route.connections
         if (point.role === 'destination') {
-          existing.topHosts = mergeTopHosts(existing.topHosts, route.topHosts)
+          existing.topHosts = existing.topHosts.concat(route.hosts)
         }
       } else {
         endpoints.set(key, {
@@ -43,7 +49,7 @@ export const createEarthRenderSnapshot = (incomingRoutes: readonly EarthRoute[])
           country: point.country,
           role: point.role,
           connections: route.connections,
-          topHosts: point.role === 'destination' ? [...route.topHosts] : [],
+          topHosts: point.role === 'destination' ? route.hosts : [],
           latitude: point.latitude,
           longitude: point.longitude,
           position: new THREE.Vector3(),
@@ -51,6 +57,8 @@ export const createEarthRenderSnapshot = (incomingRoutes: readonly EarthRoute[])
       }
     }
   }
+
+  for (const endpoint of endpoints.values()) endpoint.topHosts = topHosts(endpoint.topHosts)
 
   return {
     signature,

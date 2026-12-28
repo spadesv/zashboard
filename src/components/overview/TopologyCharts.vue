@@ -103,6 +103,7 @@ import { backgroundImage } from '@/helper/indexeddb'
 import { getIPLabelFromMap } from '@/helper/source-ip'
 import { isMiddleScreen } from '@/helper/utils'
 import { filteredActiveConnections } from '@/store/connections'
+import { backendSignal } from '@/store/setup'
 import { topologyApplyConnectionFilter } from '@/store/settings'
 import {
   ArrowsPointingInIcon,
@@ -112,9 +113,9 @@ import {
 } from '@heroicons/vue/24/outline'
 import { useWindowSize } from '@vueuse/core'
 import type { CSSProperties } from 'vue'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { buildTopologyData } from './topology'
+import { buildTopologyData, type TopologyData } from './topology'
 
 const { t } = useI18n()
 const chartRef = ref<HTMLElement>()
@@ -154,8 +155,10 @@ const chartSurfaceStyle = computed<CSSProperties>(() => {
   }
 })
 
-const topologyData = computed(() =>
-  buildTopologyData(
+const topologyData = shallowRef<TopologyData>({ nodes: [], links: [] })
+watchEffect(() => {
+  if (isPaused.value) return
+  topologyData.value = buildTopologyData(
     (topologyApplyConnectionFilter.value
       ? filteredActiveConnections.value
       : activeConnections.value
@@ -171,8 +174,8 @@ const topologyData = computed(() =>
       proxyChainExit: t('proxyChainExit'),
       unknown: t('unknown'),
     },
-  ),
-)
+  )
+})
 const isEmpty = computed(() => topologyData.value.nodes.length === 0)
 
 const options = computed<EChartOption>(() => ({
@@ -263,7 +266,7 @@ const options = computed<EChartOption>(() => ({
   ],
 }))
 
-const { resize } = useEChart(chartRef, options, {
+const { chart, resize } = useEChart(chartRef, options, {
   paused: isPaused,
   isEmpty,
   onInit: (chart) => {
@@ -283,6 +286,17 @@ const { resize } = useEChart(chartRef, options, {
     }
   },
 })
+
+watch(
+  backendSignal,
+  () => {
+    isTooltipVisible.value = false
+    topologyData.value = { nodes: [], links: [] }
+    chart.value?.dispatchAction({ type: 'hideTip' })
+    chart.value?.clear()
+  },
+  { flush: 'sync' },
+)
 
 watch([isFullScreen, shouldRotate, windowWidth, windowHeight], () => {
   nextTick(resize)

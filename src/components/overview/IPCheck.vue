@@ -75,14 +75,20 @@
 <script setup lang="ts">
 import SelectInput from '@/components/common/SelectInput.vue'
 import { getPublicIPInfo, type IPInfo } from '@/api/geoip'
-import { ipCheckPrimaryResult, ipCheckSecondaryResult, type IPCheckResult } from '@/helper/overview'
+import { backendSignal } from '@/store/setup'
+import {
+  emptyIPResult,
+  ipCheckPrimaryResult,
+  ipCheckSecondaryResult,
+  type IPCheckResult,
+} from '@/helper/overview'
 import { IP_INFO_API } from '@/constant'
 import { useTooltip } from '@/composables/use-tooltip'
 import { autoIPCheck, ipCheckPrimaryAPI, ipCheckSecondaryAPI } from '@/store/settings'
 import { BoltIcon, EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import * as ipaddr from 'ipaddr.js'
 import type { Ref } from 'vue'
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -92,9 +98,6 @@ const handlerShowPrivacyTip = (e: Event) => {
   showTip(e, t('ipScreenshotTip'))
 }
 const apiOptions = Object.values(IP_INFO_API).map((value) => ({ value, label: value }))
-
-type Slot = 'primary' | 'secondary'
-const requestIDs: Record<Slot, number> = { primary: 0, secondary: 0 }
 
 const queryingResult = (api: IP_INFO_API): IPCheckResult => ({
   api,
@@ -145,47 +148,62 @@ const successResult = (info: IPInfo, api: IP_INFO_API): IPCheckResult => {
   }
 }
 
-const querySlot = async (slot: Slot, apiRef: Ref<IP_INFO_API>, resultRef: Ref<IPCheckResult>) => {
-  const api = apiRef.value
-  const requestID = ++requestIDs[slot]
-  resultRef.value = queryingResult(api)
-
-  try {
-    const info = await getPublicIPInfo(api)
-
-    if (requestID !== requestIDs[slot] || api !== apiRef.value) return
-    resultRef.value = successResult(info, api)
-  } catch {
-    if (requestID !== requestIDs[slot] || api !== apiRef.value) return
-    resultRef.value = failedResult(api)
+const useProbe = (source: Ref<IP_INFO_API>, result: Ref<IPCheckResult>) => {
+  let pending: AbortController | undefined
+  let marker: IPCheckResult | undefined
+  const cancel = () => {
+    pending?.abort()
+    pending = undefined
   }
+  const query = async () => {
+    if (pending) return
+    const api = source.value
+    const request = new AbortController()
+    pending = request
+    result.value = queryingResult(api)
+    // The shared result also identifies the latest query across component instances.
+    marker = result.value
+    const token = marker
+    const current = () => !request.signal.aborted && result.value === token && api === source.value
+    try {
+      const info = await getPublicIPInfo(api, request.signal)
+      if (current()) result.value = successResult(info, api)
+    } catch {
+      if (current()) result.value = failedResult(api)
+    } finally {
+      if (pending === request) pending = undefined
+    }
+  }
+  watch(
+    source,
+    () => {
+      cancel()
+      void query()
+    },
+    { flush: 'sync' },
+  )
+  watch(
+    backendSignal,
+    () => {
+      cancel()
+      if (autoIPCheck.value) void query()
+    },
+    { flush: 'sync' },
+  )
+  onMounted(() => {
+    if (autoIPCheck.value && (!result.value.info || result.value.api !== source.value)) void query()
+  })
+  onBeforeUnmount(() => {
+    if (pending && result.value === marker) result.value = emptyIPResult()
+    cancel()
+  })
+  return query
 }
 
+const primary = useProbe(ipCheckPrimaryAPI, ipCheckPrimaryResult)
+const secondary = useProbe(ipCheckSecondaryAPI, ipCheckSecondaryResult)
 const getIPs = () => {
-  void querySlot('primary', ipCheckPrimaryAPI, ipCheckPrimaryResult)
-  void querySlot('secondary', ipCheckSecondaryAPI, ipCheckSecondaryResult)
+  void primary()
+  void secondary()
 }
-
-watch(ipCheckPrimaryAPI, () => void querySlot('primary', ipCheckPrimaryAPI, ipCheckPrimaryResult))
-watch(
-  ipCheckSecondaryAPI,
-  () => void querySlot('secondary', ipCheckSecondaryAPI, ipCheckSecondaryResult),
-)
-
-onMounted(() => {
-  if (!autoIPCheck.value) return
-
-  if (
-    ipCheckPrimaryResult.value.ip.length === 0 ||
-    ipCheckPrimaryResult.value.api !== ipCheckPrimaryAPI.value
-  ) {
-    void querySlot('primary', ipCheckPrimaryAPI, ipCheckPrimaryResult)
-  }
-  if (
-    ipCheckSecondaryResult.value.ip.length === 0 ||
-    ipCheckSecondaryResult.value.api !== ipCheckSecondaryAPI.value
-  ) {
-    void querySlot('secondary', ipCheckSecondaryAPI, ipCheckSecondaryResult)
-  }
-})
 </script>

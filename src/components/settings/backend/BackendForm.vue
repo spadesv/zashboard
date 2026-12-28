@@ -64,6 +64,20 @@
         v-model="model.password"
       />
     </div>
+    <label
+      v-if="!model.disableUpgradeCore"
+      class="flex items-center gap-2 text-sm"
+    >
+      <input
+        type="checkbox"
+        class="checkbox checkbox-sm"
+        v-model="model.allowCoreUpgrade"
+      />
+      <span>
+        {{ $t('allowCoreUpgrade') }}
+        <span class="text-base-content/70 block text-xs">{{ $t('coreUpgradeHint') }}</span>
+      </span>
+    </label>
   </div>
 </template>
 
@@ -72,6 +86,14 @@ import SelectInput from '@/components/common/SelectInput.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import type { Backend } from '@/types'
 import { QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
+import { watch } from 'vue'
 
 const model = defineModel<Omit<Backend, 'uuid'>>({ required: true })
+
+watch(
+  () => [model.value.protocol, model.value.host, model.value.port, model.value.secondaryPath],
+  () => {
+    model.value.allowCoreUpgrade = false
+  },
+)
 </script>

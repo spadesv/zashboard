@@ -62,6 +62,7 @@ import { useElementSize } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{
+  provider?: string
   nodes: string[]
   now?: string
   groupName?: string
@@ -109,7 +110,7 @@ const showDots = computed(() => {
   )
 })
 
-const latencyMap = latencyMapOf(() => props.groupName)
+const latencyMap = latencyMapOf(() => props.groupName, props.provider)
 const latencyList = computed(() =>
   props.nodes.map((name) => latencyMap.value.get(name) ?? NOT_CONNECTED),
 )

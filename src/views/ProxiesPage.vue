@@ -42,6 +42,8 @@
 </template>
 
 <script setup lang="ts">
+import { backendSignal } from '@/store/setup'
+import { notifyRequestError } from '@/helper/request-error'
 import { proxiesTabShow } from '@/store/proxies'
 import VirtualColumn from '@/components/common/VirtualColumn.vue'
 import ProxiesCtrl from '@/components/controls/ProxiesCtrl'
@@ -233,8 +235,9 @@ onMounted(() => {
     syncScrollMargin()
     restoreScrollPosition()
   })
+  const signal = backendSignal.value
   setTimeout(() => {
-    fetchProxies()
+    if (!signal.aborted) fetchProxies().catch(notifyRequestError)
   })
 })
 

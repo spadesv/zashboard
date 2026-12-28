@@ -11,6 +11,12 @@
         v-if="state === 'loading'"
         class="latency-state loading loading-dots loading-xs text-base-content/80"
       ></span>
+      <span
+        v-else-if="state === 'failure'"
+        class="latency-state"
+        :title="$t(failure === 'timeout' ? 'speedtestTimeout' : 'testFailed')"
+        >{{ failure === 'timeout' ? '⏱' : '×' }}</span
+      >
       <BoltIcon
         v-else-if="state === 'empty'"
         class="latency-state text-base-content h-3 w-3"
@@ -30,7 +36,7 @@
 import { NOT_CONNECTED } from '@/constant'
 import { getColorForLatency } from '@/helper'
 import { useTooltip } from '@/composables/use-tooltip'
-import { getHistoryByName, getLatencyByName } from '@/assembly/proxies'
+import { getFailure, getHistoryByName, getLatencyByName } from '@/assembly/proxies'
 import { BoltIcon } from '@heroicons/vue/24/outline'
 import { CountUp } from 'countup.js'
 import dayjs from 'dayjs'
@@ -38,7 +44,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 
 const { showTip } = useTooltip()
 const handlerHistoryTip = (e: Event) => {
-  const history = getHistoryByName(props.name ?? '', props.groupName)
+  const history = getHistoryByName(props.name ?? '', props.groupName, props.provider)
 
   if (!history.length) return
 
@@ -51,7 +57,7 @@ const handlerHistoryTip = (e: Event) => {
     const latency = document.createElement('div')
 
     time.textContent = dayjs(item.time).format('YYYY-MM-DD HH:mm:ss')
-    latency.textContent = item.delay + 'ms'
+    latency.textContent = item.delay ? item.delay + 'ms' : '×'
     latency.className = getColorForLatency(item.delay)
 
     itemDiv.classList.add('flex', 'items-center', 'gap-2')
@@ -67,12 +73,13 @@ const handlerHistoryTip = (e: Event) => {
 }
 
 const props = defineProps<{
+  provider?: string
   name?: string
   loading?: boolean
   groupName?: string
 }>()
 const latencyRef = ref<HTMLElement | null>(null)
-const latency = computed(() => getLatencyByName(props.name ?? '', props.groupName))
+const latency = computed(() => getLatencyByName(props.name ?? '', props.groupName, props.provider))
 let countUp: CountUp | null = null
 let shownLatency = latency.value
 
@@ -119,10 +126,12 @@ const color = computed(() => {
   return getColorForLatency(latency.value)
 })
 
-type LatencyState = 'loading' | 'empty' | 'value'
+const failure = computed(() => getFailure(props.name ?? '', props.groupName, props.provider))
+type LatencyState = 'failure' | 'loading' | 'empty' | 'value'
 
 const state = computed<LatencyState>(() => {
   if (props.loading) return 'loading'
+  if (failure.value) return 'failure'
   if (latency.value === NOT_CONNECTED || !latency.value) return 'empty'
   return 'value'
 })

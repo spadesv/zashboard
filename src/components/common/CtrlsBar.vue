@@ -18,7 +18,7 @@ defineProps<{
 }>()
 
 const ctrlsBarRef = ref<HTMLDivElement | null>(null)
-const { bottom: ctrlsBarBottom } = useElementBounding(ctrlsBarRef)
+const { bottom: ctrlsBarBottom } = useElementBounding(ctrlsBarRef, { updateTiming: 'next-frame' })
 
 watch(
   ctrlsBarBottom,

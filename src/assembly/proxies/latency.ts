@@ -1,237 +1,207 @@
 import { can } from '@/assembly/backend'
 import { driver } from '@/assembly/driver'
-import { IPV6_TEST_URL, NOT_CONNECTED, PROXY_TYPE, SPEEDTEST_MODE } from '@/constant'
+import { IPV6_TEST_URL, PROXY_TYPE, SPEEDTEST_MODE } from '@/constant'
 import { isProxyGroup } from '@/helper'
 import { showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { i18n } from '@/i18n'
 import { independentLatencyTest, IPv6test, speedtestMode, speedtestTimeout } from '@/store/settings'
+import { backendSignal } from '@/store/setup'
+import axios from 'axios'
 import pLimit from 'p-limit'
 import { fetchProxies } from './actions'
 import {
-  getHistoryByName,
-  getLatencyByName,
+  beginTest,
   getNowProxyNodeName,
   getProviderNameByProxy,
   getTestUrl,
+  identity,
   IPv6Map,
   isLatencyTestable,
+  providerNodes,
   proxyGroupList,
   proxyMap,
   speedtestUrlWithDefault,
 } from './state'
 
-const testNodeLatency = (proxyName: string, url: string, timeout: number) => {
-  const providerName = getProviderNameByProxy(proxyName)
+const limiter = pLimit(5)
+const tipKey = 'testLatencyOneByOneWithTip'
+const label = (name: string, url: string) =>
+  independentLatencyTest.value ? name + '\n@' + url : name
+const valid = (delay: number) => Number.isFinite(delay) && delay > 0
+const failure = (error: unknown) =>
+  axios.isAxiosError(error) &&
+  (error.response?.status === 504 || error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT')
+    ? 'timeout'
+    : 'failed'
 
-  if (providerName) {
-    return driver().proxies.testProviderNode(providerName, proxyName, url, timeout)
-  }
-
-  return driver().proxies.testNode(proxyName, url, timeout)
+// Reserve identity before entering the queue. A later click supersedes queued and in-flight results.
+const prepare = (name: string, url: string, provider?: string) => {
+  const now = provider ? name : getNowProxyNodeName(name)
+  const target = independentLatencyTest.value ? name : now
+  const source = provider ?? getProviderNameByProxy(target)
+  const test = beginTest(target, url, source)
+  return { name, now, target, source, ...test }
 }
-
-const latencyTestForSingle = async (proxyName: string, url: string, timeout: number) => {
-  const now = getNowProxyNodeName(proxyName)
-
+type Test = ReturnType<typeof prepare>
+const single = async (test: Test, url: string, timeout: number) => {
+  const { now, target, source, current, finish } = test
+  const request = (node: string, provider: string, url: string, timeout: number) =>
+    provider
+      ? driver().proxies.testProviderNode(provider, node, url, timeout)
+      : driver().proxies.testNode(node, url, timeout)
+  if (!current()) return
   if (IPv6test.value) {
-    try {
-      IPv6Map.value[now] = (await testNodeLatency(now, IPV6_TEST_URL, 2000)) > NOT_CONNECTED
-    } catch {
-      IPv6Map.value[now] = false
-    }
+    const provider = now === target ? source : getProviderNameByProxy(now)
+    const ipv6 = await request(now, provider, IPV6_TEST_URL, 2000).then(valid, () => false)
+    if (!current()) return
+    IPv6Map.value[identity(now, provider)] = ipv6
   }
-
-  return await testNodeLatency(independentLatencyTest.value ? proxyName : now, url, timeout)
-}
-
-const getNameForNotification = (name: string, url: string) => {
-  if (independentLatencyTest.value) {
-    return `${name}\n@${url}`
+  try {
+    const delay = await request(target, source, url, timeout)
+    if (!current()) return
+    if (!valid(delay)) throw new Error('Invalid delay')
+    finish({ delay })
+    return true
+  } catch (error) {
+    if (!current()) return
+    finish({ failure: failure(error) })
+    return false
   }
-
-  return name
 }
-
+const refresh = () => fetchProxies().catch(notifyRequestError)
 export const proxyLatencyTest = async (
-  proxyName: string,
+  name: string,
   url = speedtestUrlWithDefault.value,
   timeout = speedtestTimeout.value,
+  provider?: string,
 ) => {
   if (!can('latencyTest')) return
-
-  try {
-    await latencyTestForSingle(proxyName, url, timeout)
-  } catch {
+  const signal = backendSignal.value
+  const ok = await single(prepare(name, url, provider), url, timeout)
+  if (signal.aborted || ok === undefined) return
+  if (!ok)
     showNotification({
       content: 'testFailedTip',
-      params: {
-        name: getNameForNotification(proxyName, url),
-      },
+      params: { name: label(name, url) },
       type: 'alert-error',
     })
-  } finally {
-    await fetchProxies()
-  }
+  await refresh()
 }
 
-const setHistory = (proxyName: string, delay: number, groupName?: string) => {
-  const history = getHistoryByName(proxyName, groupName)
-
-  history.push({
-    time: new Date().toISOString(),
-    delay,
+const report = (name: string, url: string, total: number, failed: number) => {
+  showNotification({
+    content: 'testFinishedResultTip',
+    key: tipKey + name,
+    params: {
+      name: label(name, url),
+      total: String(total),
+      success: String(total - failed),
+      failed: String(failed),
+    },
+    type: failed ? 'alert-warning' : 'alert-success',
   })
 }
-
-const TIP_KEY = 'testLatencyOneByOneWithTip'
-const limiter = pLimit(5)
-
-const testLatencyOneByOneWithTip = async (
-  tipName: string,
-  nodes: string[],
-  url = speedtestUrlWithDefault.value,
-  groupName?: string,
-) => {
-  const total = nodes.length
-  let testDone = 0
-  let testFailed = 0
-
-  await Promise.allSettled(
-    nodes.map((name) =>
+const batch = async (name: string, tests: Test[], url: string) => {
+  const signal = backendSignal.value
+  let done = 0,
+    failed = 0,
+    skipped = 0
+  await Promise.all(
+    tests.map((test) =>
       limiter(async () => {
-        try {
-          const delay = await latencyTestForSingle(
-            name,
-            url,
-            Math.min(2000, speedtestTimeout.value),
-          )
-
-          setHistory(name, delay, groupName)
-        } catch {
-          testFailed++
-          setHistory(name, NOT_CONNECTED, groupName)
-        } finally {
-          testDone++
-          showNotification({
-            content: 'testFinishedTip',
-            key: TIP_KEY + tipName,
-            params: {
-              name: getNameForNotification(tipName, url),
-              total: total.toString(),
-              number: testDone.toString(),
-            },
-            type: 'alert-info',
-            timeout: 0,
-          })
+        if (signal.aborted) return
+        const ok = await single(test, url, Math.min(2000, speedtestTimeout.value))
+        if (signal.aborted) return
+        if (ok === undefined) {
+          skipped++
+          return
         }
+        if (!ok) failed++
+        done++
+        showNotification({
+          content: 'testFinishedTip',
+          key: tipKey + name,
+          params: { name: label(name, url), total: String(tests.length), number: String(done) },
+          type: 'alert-info',
+          timeout: 0,
+        })
       }),
     ),
   )
-
-  await fetchProxies().catch(() => {})
-
-  showNotification({
-    content: 'testFinishedResultTip',
-    key: TIP_KEY + tipName,
-    params: {
-      name: getNameForNotification(tipName, url),
-      total: total.toString(),
-      success: `${total - testFailed}`,
-      failed: `${testFailed}`,
-    },
-    type: testFailed ? 'alert-warning' : 'alert-success',
-    timeout: 3000,
-  })
+  if (signal.aborted) return
+  await refresh()
+  if (!signal.aborted) report(name, url, tests.length - skipped, failed)
 }
-
-export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
+export const proxyGroupLatencyTest = async (name: string) => {
   if (!can('latencyTest')) return
-
-  const proxyNode = proxyMap.value[proxyGroupName]
-  const all = (proxyNode.all ?? []).filter(isLatencyTestable)
-  const url = getTestUrl(proxyGroupName)
-
+  const signal = backendSignal.value
+  const group = proxyMap.value[name]
+  if (!group) return
+  const all = (group.all ?? []).filter(isLatencyTestable)
+  const url = getTestUrl(name)
+  const tests = all.map((node) => prepare(node, url))
   if (
     speedtestMode.value === SPEEDTEST_MODE.DASHBOARD &&
     can('nodeLatencyTest') &&
     [PROXY_TYPE.Selector, PROXY_TYPE.LoadBalance, PROXY_TYPE.Smart].includes(
-      proxyNode.type.toLowerCase() as PROXY_TYPE,
+      group.type.toLowerCase() as PROXY_TYPE,
     )
   ) {
-    if (proxyNode.fixed) {
-      driver()
-        .proxies.clearFixed(proxyGroupName)
-        .catch(() => {})
-    }
-    return testLatencyOneByOneWithTip(proxyGroupName, all, url, proxyGroupName)
+    if (group.fixed) driver().proxies.clearFixed(name).catch(notifyRequestError)
+    return batch(name, tests, url)
   }
-
   const timeout = Math.max(5000, speedtestTimeout.value)
-
+  const request = (address: string) => driver().proxies.testGroup(name, address, timeout)
   if (IPv6test.value) {
-    try {
-      const ipv6LatencyResult = await driver().proxies.testGroup(
-        proxyGroupName,
-        IPV6_TEST_URL,
-        timeout,
-      )
-
-      all?.forEach((name) => {
-        IPv6Map.value[getNowProxyNodeName(name)] = ipv6LatencyResult[name] > NOT_CONNECTED
-      })
-    } catch {
-      all?.forEach((name) => {
-        IPv6Map.value[getNowProxyNodeName(name)] = false
-      })
-    }
+    const ipv6 = await request(IPV6_TEST_URL).catch(() => null)
+    if (signal.aborted) return
+    for (const test of tests)
+      if (test.current()) IPv6Map.value[identity(test.now)] = valid(ipv6?.[test.name] ?? 0)
   }
   try {
-    await driver().proxies.testGroup(proxyGroupName, url, timeout)
-  } catch (e) {
-    notifyRequestError(e)
-    return
-  } finally {
-    await fetchProxies()
+    const data = await request(url)
+    if (signal.aborted) return
+    let failed = 0
+    for (const test of tests) {
+      const delay = data[test.name]
+      if (valid(delay)) test.finish({ delay })
+      else {
+        failed++
+        test.finish({ failure: 'failed' })
+      }
+    }
+    report(name, url, tests.length, failed)
+  } catch (error) {
+    if (signal.aborted) return
+    for (const test of tests) test.finish({ failure: failure(error) })
+    notifyRequestError(error)
   }
-
-  const total = all.length
-  const testFailed = all.filter(
-    (name) => getLatencyByName(name, proxyGroupName) === NOT_CONNECTED,
-  ).length
-
-  showNotification({
-    content: 'testFinishedResultTip',
-    key: TIP_KEY + proxyGroupName,
-    params: {
-      name: getNameForNotification(proxyGroupName, url),
-      total: total.toString(),
-      success: `${total - testFailed}`,
-      failed: `${testFailed}`,
-    },
-    type: testFailed ? 'alert-warning' : 'alert-success',
-    timeout: 3000,
-  })
+  await refresh()
 }
 
 export const allProxiesLatencyTest = async () => {
   if (!can('latencyTest')) return
-
+  const signal = backendSignal.value
   if (independentLatencyTest.value || !can('nodeLatencyTest')) {
     const limit = pLimit(3)
-
-    return await Promise.all(
-      proxyGroupList.value.map((proxyGroupName) =>
-        limit(async () => {
-          await proxyGroupLatencyTest(proxyGroupName)
-        }),
+    return Promise.all(
+      proxyGroupList.value.map((name) =>
+        limit(() => (signal.aborted ? undefined : proxyGroupLatencyTest(name))),
       ),
     )
   }
-
-  const proxyNode = Object.keys(proxyMap.value).filter(
-    (proxy) => !isProxyGroup(proxy) && isLatencyTestable(proxy),
-  )
-
-  return testLatencyOneByOneWithTip(i18n.global.t('all'), proxyNode)
+  const url = speedtestUrlWithDefault.value
+  const tests: Test[] = []
+  const seen = new Set<string>()
+  const add = (name: string, provider?: string) => {
+    const key = identity(name, provider)
+    if (seen.has(key) || isProxyGroup(name) || !isLatencyTestable(name)) return
+    seen.add(key)
+    tests.push(prepare(name, url, provider))
+  }
+  for (const name of Object.keys(proxyMap.value)) add(name)
+  for (const [provider, nodes] of providerNodes.value)
+    for (const name of nodes.keys()) add(name, provider)
+  return batch(i18n.global.t('all'), tests, url)
 }

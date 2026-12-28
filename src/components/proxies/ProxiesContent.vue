@@ -13,6 +13,7 @@ import ProxyNodeCard from './ProxyNodeCard.vue'
 const GAP = 8
 
 const props = defineProps<{
+  provider?: string
   name?: string
   now?: string
   renderProxies: string[]
@@ -262,6 +263,7 @@ onBeforeUnmount(cancelCorrect)
           :key="node"
           :name="node"
           :group-name="name"
+          :provider="provider"
           :active="node === now"
           @click.stop="name && handlerProxySelect(name, node)"
         />

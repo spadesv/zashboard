@@ -167,7 +167,10 @@ const subscribeConnections = (): Stream<ConnectionsPayload> => {
   const data = shallowRef<ConnectionsPayload>()
 
   const unwatch = watch(ws.data, (raw) => {
-    if (!raw) return
+    if (!raw) {
+      data.value = undefined
+      return
+    }
 
     data.value = {
       connections: raw.connections ?? [],

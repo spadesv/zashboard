@@ -142,6 +142,7 @@ const setAlert = (
   params: Record<string, string>,
   type: NotificationType,
   alertKey: string,
+  literal: boolean,
 ): HTMLElement | null => {
   const kind = getNotificationKind(type)
 
@@ -162,7 +163,7 @@ const setAlert = (
 
   const contentDiv = document.createElement('div')
   contentDiv.className = 'app-toast__content'
-  contentDiv.innerHTML = t(content, params)
+  contentDiv.textContent = literal ? content : t(content, params)
 
   const closeButton = document.createElement('button')
   closeButton.type = 'button'
@@ -201,6 +202,17 @@ export const dismissNotification = (key: string) => {
   closeAlert(alertData.alert, key)
 }
 
+export const dismissBackendProgress = () => {
+  for (const key of alertMap.keys()) {
+    if (
+      key === 'updateFinishedTip' ||
+      key.startsWith('action:') ||
+      key.startsWith('testLatencyOneByOneWithTip')
+    )
+      dismissNotification(key)
+  }
+}
+
 export const notifyActionPending = (label: string) => {
   const key = `action:${label}`
 
@@ -218,11 +230,13 @@ export const notifyActionPending = (label: string) => {
 export const showNotification = ({
   content,
   params = {},
+  literal = false,
   key,
   type = 'alert-warning',
   timeout = 3000,
 }: {
   content: string
+  literal?: boolean
   params?: Record<string, string>
   key?: string
   type?: NotificationType
@@ -234,14 +248,14 @@ export const showNotification = ({
     const { alert, timer } = alertMap.get(alertKey)!
     clearTimeout(timer)
 
-    const progressBar = setAlert(alert, content, params, type, alertKey)
+    const progressBar = setAlert(alert, content, params, type, alertKey, literal)
     setTimer(alert, timeout, alertKey, progressBar)
     return
   }
 
   const alert = document.createElement('div')
 
-  const progressBar = setAlert(alert, content, params, type, alertKey)
+  const progressBar = setAlert(alert, content, params, type, alertKey, literal)
   toastRef?.value?.insertBefore(alert, toastRef?.value?.firstChild)
   setTimer(alert, timeout, alertKey, progressBar)
 }

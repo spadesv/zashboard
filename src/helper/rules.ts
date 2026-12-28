@@ -2,6 +2,7 @@ import { activeConnections, disconnectById } from '@/assembly/connections'
 import { fetchRules, ruleProviderList, toggleRuleDisabled } from '@/assembly/rules'
 import { getConnectionRulePayload } from '@/helper'
 import { disconnectOnRuleDisable } from '@/store/settings'
+import { backendSession } from '@/store/setup'
 import type { Rule } from '@/types'
 
 export const isRuleDisabled = (rule: Rule) => {
@@ -35,10 +36,12 @@ export const isUpdateableRuleSet = (rule: Rule) => {
 }
 
 export const toggleRuleDisabledWithSideEffects = async (rule: Rule) => {
+  const session = backendSession
   const willBeDisabled = !isRuleDisabled(rule)
 
   await toggleRuleDisabled(rule, willBeDisabled)
 
+  if (session !== backendSession) return
   if (willBeDisabled && disconnectOnRuleDisable.value) {
     const matchingConnections = activeConnections.value.filter((conn) => {
       const ruleTypeMatches = conn.rule === rule.type

@@ -5,6 +5,7 @@ import {
   activeUuid,
   backendManagerView,
   backendSession,
+  backendSignal,
   openBackendManager,
 } from '@/store/setup'
 import axios, { AxiosError } from 'axios'
@@ -12,6 +13,12 @@ import { nextTick } from 'vue'
 const sessions = new WeakMap<object, number>()
 axios.interceptors.request.use(
   (config) => {
+    config.signal = backendSignal.value
+    config.timeout ||= config.params?.timeout
+      ? Number(config.params.timeout) + 5000
+      : config.method === 'get'
+        ? 15000
+        : 60000
     sessions.set(config, backendSession)
     const backend = activeBackend.value
 
@@ -33,12 +40,17 @@ axios.interceptors.request.use(
 )
 
 axios.interceptors.response.use(
-  null,
+  (response) => {
+    if (sessions.get(response.config) !== backendSession) throw new axios.CanceledError()
+    return response
+  },
   async (
     error: AxiosError<{
       message: string
     }>,
   ) => {
+    if (error.config && sessions.get(error.config) !== backendSession)
+      throw new axios.CanceledError()
     if (
       error.status === 401 &&
       activeUuid.value &&
@@ -52,7 +64,8 @@ axios.interceptors.response.use(
       if (!alreadyEditing) {
         openBackendManager({ mode: 'edit', uuid })
         nextTick(() => {
-          showNotification({ content: 'unauthorizedTip' })
+          if (activeUuid.value === uuid && sessions.get(error.config!) === backendSession)
+            showNotification({ content: 'unauthorizedTip' })
         })
       }
     }

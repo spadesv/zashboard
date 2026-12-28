@@ -1,4 +1,5 @@
 import { driver } from '@/assembly/driver'
+import { backendSession } from '@/store/setup'
 import type { NodeRank } from '@/types'
 import { ref } from 'vue'
 
@@ -18,7 +19,16 @@ const restructWeights = (proxyName: string, weights: NodeRank[]) => {
   smartOrderMap.value[proxyName] = smartOrder
 }
 
+let latest = 0
+export const resetSmartWeights = () => {
+  latest++
+  smartWeightsMap.value = {}
+  smartOrderMap.value = {}
+}
+
 export const initSmartWeights = async () => {
+  const session = backendSession
+  const request = ++latest
   let smartWeights: Record<string, NodeRank[]> | null = null
 
   try {
@@ -27,6 +37,7 @@ export const initSmartWeights = async () => {
     smartWeights = null
   }
 
+  if (session !== backendSession || request !== latest) return
   smartWeightsMap.value = {}
   smartOrderMap.value = {}
 

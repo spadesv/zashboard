@@ -14,8 +14,12 @@ import {
 } from '@/store/settings'
 import { computed, type ComputedRef } from 'vue'
 
-export function useRenderProxyList(proxies: ComputedRef<string[]>, groupName?: string) {
-  const latencyMap = latencyMapOf(groupName)
+export function useRenderProxyList(
+  proxies: ComputedRef<string[]>,
+  groupName?: string,
+  provider?: string,
+) {
+  const latencyMap = latencyMapOf(groupName, provider)
 
   const renderProxies = computed(() => {
     const filtered = filterProxies(proxies.value, groupName, latencyMap.value)

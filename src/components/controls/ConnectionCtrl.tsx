@@ -20,6 +20,7 @@ import {
   hasExpandedConnectionCardGroups,
   toggleAllConnectionCardGroups,
 } from '@/helper/connection-card-groups'
+import { notifyRequestError } from '@/helper/request-error'
 import {
   connectionCardGroupKey,
   connectionFilter,
@@ -67,12 +68,12 @@ const handlerClickCloseAll = () => {
   }
 
   if (targets.length === activeConnections.value.length) {
-    disconnectAll()
+    disconnectAll().catch(notifyRequestError)
     return
   }
 
   targets.forEach((conn) => {
-    disconnectById(conn.id)
+    disconnectById(conn.id).catch(notifyRequestError)
   })
 }
 

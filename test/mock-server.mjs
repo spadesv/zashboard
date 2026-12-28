@@ -182,6 +182,7 @@ export const createMockServer = async ({
       })
     })
 
+  const counters = { tests: 0, restarts: 0, versions: 0, upgrades: 0 }
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost')
 
@@ -190,6 +191,14 @@ export const createMockServer = async ({
       return res.end()
     }
 
+    if (pathname === '/version') counters.versions++
+    if (pathname === '/restart') counters.restarts++
+    if (pathname === '/upgrade') counters.upgrades++
+    if (pathname.endsWith('/delay') || pathname.endsWith('/healthcheck')) counters.tests++
+    if (pathname === '/configs' && req.method === 'PUT' && control.reloadError) {
+      res.writeHead(500, CORS)
+      return res.end(JSON.stringify({ message: control.reloadError }))
+    }
     // 测试脚本用来切换上面那两个开关
     if (pathname === '/__mock/control') {
       Object.assign(control, await readBody(req))
@@ -238,6 +247,10 @@ export const createMockServer = async ({
     }
 
     // 测速类端点(节点 / 组 / provider healthcheck)
+    if (pathname.startsWith('/group/') && pathname.endsWith('/delay')) {
+      const group = proxies[decodeURIComponent(pathname.split('/')[2])]
+      return json(res, Object.fromEntries(group.all.map((name) => [name, control.latencyValue])))
+    }
     if (pathname.endsWith('/delay') || pathname.includes('/healthcheck')) {
       return setTimeout(() => json(res, { delay: control.latencyValue }), control.latencyDelayMs)
     }
@@ -314,6 +327,10 @@ export const createMockServer = async ({
 
   return {
     ...fixture,
+    disconnectStreams: () => {
+      for (const socket of liveSockets) socket.destroy()
+    },
+    counters,
     url: `http://127.0.0.1:${actualPort}`,
     port: actualPort,
     close: () =>

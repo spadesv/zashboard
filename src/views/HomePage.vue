@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { notifyRequestError } from '@/helper/request-error'
 import { isBackendAvailable } from '@/assembly/probe'
 import { startBackendSession } from '@/assembly/session'
 import SideBar from '@/components/sidebar/SideBar.vue'
@@ -94,7 +95,7 @@ import { renderRoutes } from '@/helper'
 import { isMiddleScreen } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { isSidebarCollapsed } from '@/store/settings'
-import { activeBackend, activeUuid } from '@/store/setup'
+import { activeBackend, backendSignal } from '@/store/setup'
 import { useDocumentVisibility, useElementBounding } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
@@ -141,10 +142,10 @@ watch(
   async () => {
     if (!activeBackend.value || documentVisible.value !== 'visible') return
 
-    const uuid = activeBackend.value.uuid
+    const signal = backendSignal.value
 
     if (await isBackendAvailable(activeBackend.value)) return
-    if (uuid === activeUuid.value) startBackendSession()
+    if (!signal.aborted) startBackendSession()
   },
   {
     immediate: true,
@@ -153,7 +154,7 @@ watch(
 
 watch(documentVisible, () => {
   if (documentVisible.value !== 'visible') return
-  fetchProxies()
+  fetchProxies().catch(notifyRequestError)
 })
 
 checkUIUpdate()

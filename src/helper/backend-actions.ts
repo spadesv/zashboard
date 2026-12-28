@@ -1,4 +1,4 @@
-import { can } from '@/assembly/backend'
+import { can, coreUpgradeAllowed } from '@/assembly/backend'
 import {
   fetchConfigs,
   flushDNSCache,
@@ -15,12 +15,13 @@ import { notifyActionPending, showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { isSettingHidden } from '@/helper/settings'
 import { i18n } from '@/i18n'
-import { activeBackend } from '@/store/setup'
+import { activeBackend, backendSignal } from '@/store/setup'
 import {
   ArrowDownTrayIcon,
   ArrowPathIcon,
   ArrowPathRoundedSquareIcon,
   ArrowUpCircleIcon,
+  LockClosedIcon,
   PencilSquareIcon,
   TrashIcon,
 } from '@heroicons/vue/24/outline'
@@ -32,6 +33,7 @@ export type BackendAction = {
   key: string
   label: string
   icon: Component
+  locked?: boolean
   running: boolean
   opensModal: boolean
   run: () => void
@@ -41,9 +43,9 @@ export const showUpgradeCoreModal = ref(false)
 export const showUpdateConfigModal = ref(false)
 
 const reloadAll = () => {
-  fetchConfigs()
-  fetchRules()
-  fetchProxies()
+  fetchConfigs().catch(notifyRequestError)
+  fetchRules().catch(notifyRequestError)
+  fetchProxies().catch(notifyRequestError)
 }
 
 const isCoreRestarting = ref(false)
@@ -61,18 +63,21 @@ const runOnce = async (
   afterSuccess?: () => void,
   confirm?: { title: string; message: string },
 ) => {
+  const signal = backendSignal.value
   if (running.value) return
   if (confirm) {
     const { confirmed } = await showConfirmDialog({
+      signal,
       title: i18n.global.t(confirm.title),
       message: i18n.global.t(confirm.message),
     })
-    if (!confirmed) return
+    if (!confirmed || signal.aborted || running.value) return
   }
   running.value = true
   const notifyKey = notifyActionPending(label)
   try {
     await request()
+    if (signal.aborted) return
     afterSuccess?.()
     showNotification({
       key: notifyKey,
@@ -80,7 +85,7 @@ const runOnce = async (
       type: 'alert-success',
     })
   } catch (e) {
-    notifyRequestError(e, notifyKey)
+    if (!signal.aborted) notifyRequestError(e, notifyKey)
   } finally {
     running.value = false
   }
@@ -95,10 +100,13 @@ export const backendActions = computed<BackendAction[]>(() => {
     actions.push({
       key: k.upgradeCore,
       label: 'upgradeCore',
-      icon: ArrowUpCircleIcon,
+      icon: coreUpgradeAllowed.value ? ArrowUpCircleIcon : LockClosedIcon,
+      locked: !coreUpgradeAllowed.value,
       running: false,
       opensModal: true,
-      run: () => (showUpgradeCoreModal.value = true),
+      run: () => {
+        if (coreUpgradeAllowed.value) showUpgradeCoreModal.value = true
+      },
     })
   }
 
@@ -115,7 +123,12 @@ export const backendActions = computed<BackendAction[]>(() => {
           isCoreRestarting,
           restartCore,
           'restartCoreSuccess',
-          () => setTimeout(reloadAll, 500),
+          () => {
+            const signal = backendSignal.value
+            setTimeout(() => {
+              if (!signal.aborted) reloadAll()
+            }, 500)
+          },
           { title: 'restartCore', message: 'restartCoreConfirm' },
         ),
     })
@@ -202,7 +215,13 @@ export const backendActions = computed<BackendAction[]>(() => {
     })
   }
 
-  return actions
+  const signal = backendSignal.value
+  return actions.map((action) => ({
+    ...action,
+    run: () => {
+      if (!signal.aborted) action.run()
+    },
+  }))
 })
 
 export const menuBackendActions = computed(() =>

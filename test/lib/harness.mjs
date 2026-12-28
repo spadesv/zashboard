@@ -93,10 +93,17 @@ export const startHarness = async ({
     // 起不来就当场说清楚:多半是 dist 太旧、mock 没连上,或者路由守卫把页面留在了 /setup
     // 轮询间隔放宽些:限速跑基准时,每次 evaluate 都在跟被测页面抢主线程
     const ready = await waitFor(
-      async () =>
-        await page.evaluate(
-          `Boolean(document.querySelector('.overflow-y-scroll')) && location.hash.includes('proxies')`,
-        ),
+      async () => {
+        try {
+          return await page.evaluate(
+            `Boolean(document.querySelector('.overflow-y-scroll')) && location.hash.includes('proxies')`,
+          )
+        } catch (error) {
+          // Page.reload can invalidate the previous document during this readiness probe.
+          if (error.message.includes('Inspected target navigated or closed')) return false
+          throw error
+        }
+      },
       { timeout: 30000, interval: 200 },
     )
 

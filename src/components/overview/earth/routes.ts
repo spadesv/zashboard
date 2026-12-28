@@ -17,7 +17,8 @@ interface RouteCandidate {
 
 const normalizeIP = (value: string) => {
   try {
-    return ipaddr.parse(value).toNormalizedString()
+    const ip = ipaddr.process(value)
+    return ip.range() === 'unicast' ? ip.toNormalizedString() : null
   } catch {
     return null
   }
@@ -55,7 +56,7 @@ const extractCandidates = (connections: readonly Connection[]): RouteCandidate[]
     const destination = destinationIP(accessor.destination(connection))
     const rawHost = accessor.hostname(connection).trim().replace(/\.$/, '')
 
-    if (!destination && !rawHost) continue
+    if (!destination && (!rawHost || ipaddr.isValid(rawHost))) continue
 
     candidates.push({
       destinationIP: destination,
@@ -169,17 +170,19 @@ export const buildEarthRoutes = async (
   for (const candidate of resolvedCandidates) {
     const destination = locations[candidate.destinationIP]
 
-    if (!destination) continue
+    if (!destination || !hasValidCoordinates(destination)) continue
 
     const path: EarthRoute['path'] = [
       { ...origin, role: 'origin' },
       { ...destination, role: 'destination' },
     ]
-    const key = path.map((point) => `${point.role}:${coordinateKey(point)}`).join('>')
+    const key =
+      String(candidate.direct) +
+      ':' +
+      path.map((point) => `${point.role}:${coordinateKey(point)}`).join('>')
     const existing = aggregated.get(key)
 
     if (existing) {
-      existing.direct &&= candidate.direct
       existing.connections += 1
       existing.upload += candidate.upload
       existing.download += candidate.download

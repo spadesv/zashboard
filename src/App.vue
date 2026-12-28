@@ -25,7 +25,7 @@ import { backgroundImage } from './helper/indexeddb'
 import { initNotification } from './helper/notification'
 import { getBackendFromUrl } from './helper/utils'
 import { emoji, font, theme } from './store/settings'
-import { backendList, setActiveBackend } from './store/setup'
+import { backendSignal, backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
 const app = ref<HTMLElement>()
@@ -96,6 +96,14 @@ const autoSwitchToURLBackendIfExists = () => {
   }
 }
 
+watch(
+  backendSignal,
+  () => {
+    showUpgradeCoreModal.value = false
+    showUpdateConfigModal.value = false
+  },
+  { flush: 'sync' },
+)
 autoSwitchToURLBackendIfExists()
 
 onMounted(async () => {
@@ -135,8 +143,14 @@ useKeyboard()
     <BackendSwitchToast />
     <BackendConnectionError />
     <BackendManager />
-    <UpgradeCoreModal v-model="showUpgradeCoreModal" />
-    <UpdateConfigModal v-model="showUpdateConfigModal" />
+    <UpgradeCoreModal
+      v-if="showUpgradeCoreModal"
+      v-model="showUpgradeCoreModal"
+    />
+    <UpdateConfigModal
+      v-if="showUpdateConfigModal"
+      v-model="showUpdateConfigModal"
+    />
     <ConfirmDialogHost />
     <div
       ref="toast"

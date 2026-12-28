@@ -54,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import { backendSignal } from '@/store/setup'
 import { loadConfigs } from '@/assembly/config'
 import { notifyActionPending, showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
@@ -63,6 +64,7 @@ import { fetchRules } from '@/assembly/rules'
 import { onMounted, ref } from 'vue'
 import DialogWrapper from '../../common/DialogWrapper.vue'
 
+const signal = backendSignal.value
 const modalValue = defineModel<boolean>()
 
 const isReady = ref(false)
@@ -76,17 +78,18 @@ const forceUpdate = ref(false)
 const isUpdating = ref(false)
 
 const reloadAll = () => {
-  fetchConfigs()
-  fetchRules()
-  fetchProxies()
+  fetchConfigs().catch(notifyRequestError)
+  fetchRules().catch(notifyRequestError)
+  fetchProxies().catch(notifyRequestError)
 }
 
 const handleUpdateConfigs = async () => {
-  if (isUpdating.value) return
+  if (signal.aborted || isUpdating.value) return
   isUpdating.value = true
   const notifyKey = notifyActionPending('updateConfigs')
   try {
     await loadConfigs({ path: configPath.value, payload: configPayload.value }, forceUpdate.value)
+    if (signal.aborted) return
     reloadAll()
     modalValue.value = false
     showNotification({
@@ -95,7 +98,7 @@ const handleUpdateConfigs = async () => {
       type: 'alert-success',
     })
   } catch (e) {
-    notifyRequestError(e, notifyKey)
+    if (!signal.aborted) notifyRequestError(e, notifyKey)
   } finally {
     isUpdating.value = false
   }

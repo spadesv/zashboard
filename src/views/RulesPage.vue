@@ -67,6 +67,7 @@
 </template>
 
 <script setup lang="ts">
+import { notifyRequestError } from '@/helper/request-error'
 import { renderRules, renderRulesProvider, rulesTabShow } from '@/store/rules'
 import VirtualScroller from '@/components/common/VirtualScroller.vue'
 import RulesCtrl from '@/components/controls/RulesCtrl'
@@ -80,7 +81,7 @@ import { ruleDisplayStyle } from '@/store/settings'
 import type { Rule } from '@/types'
 import { computed, provide, ref } from 'vue'
 
-fetchRules()
+fetchRules().catch(notifyRequestError)
 
 const expandedRule = ref<string | null>(null)
 provide('expandedRule', expandedRule)

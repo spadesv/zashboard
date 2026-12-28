@@ -1,14 +1,21 @@
 import { can } from '@/assembly/backend'
-import { useStorage } from '@/composables/use-storage'
 import { NOT_CONNECTED, PROXY_TYPE, TEST_URL } from '@/constant'
 import { groupTestUrls, independentLatencyTest, speedtestUrl } from '@/store/settings'
 import type { Proxy, ProxyProvider } from '@/types'
 import { last } from 'lodash'
-import { computed, effectScope, ref, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  effectScope,
+  ref,
+  shallowReactive,
+  toValue,
+  type ComputedRef,
+  type MaybeRefOrGetter,
+} from 'vue'
 
 export const proxyGroupList = ref<string[]>([])
 export const proxyMap = ref<Record<string, Proxy>>({})
-export const IPv6Map = useStorage<Record<string, boolean>>('cache/ipv6-map', {})
+export const IPv6Map = ref<Record<string, boolean>>({})
 export const proxyProviederList = ref<ProxyProvider[]>([])
 
 export type LatencyMap = Map<string, number>
@@ -38,97 +45,98 @@ export const getLatencyFromHistory = (history?: Proxy['history']) => {
   return last(history)?.delay ?? NOT_CONNECTED
 }
 
-const DEFAULT_TEST_URL_BUCKET = ''
-
+type Result = { delay?: number; failure?: 'timeout' | 'failed'; at: number }
+const results = shallowReactive(new Map<string, Result>())
+const latest = new Map<string, symbol>()
 const latencyMapCache = new Map<string, ComputedRef<LatencyMap>>()
-
-const readHistory = (proxyName: string, testUrl: string) => {
-  const proxyNode = proxyMap.value[proxyName]
-
-  if (testUrl !== DEFAULT_TEST_URL_BUCKET) {
-    if (!proxyNode) {
-      return undefined
-    }
-
-    if (proxyNode.extra) {
-      return proxyNode.extra[testUrl]?.history
-    }
-  }
-
-  return proxyMap.value[getNowProxyNodeName(proxyName)]?.history
-}
-
 const latencyScope = effectScope(true)
 
-const getLatencyMap = (testUrl: string) => {
-  let latencyMap = latencyMapCache.get(testUrl)
-
-  if (!latencyMap) {
-    latencyMap = latencyScope.run(() =>
+export const providerNodes = computed(
+  () =>
+    new Map(
+      proxyProviederList.value.map((provider) => [
+        provider.name,
+        new Map(provider.proxies.map((node) => [node.name, node])),
+      ]),
+    ),
+)
+export const nodeFor = (name: string, provider?: string) =>
+  provider ? providerNodes.value.get(provider)?.get(name) : proxyMap.value[name]
+export const identity = (name: string, provider?: string) =>
+  JSON.stringify([provider ?? getProviderNameByProxy(name), name])
+const keyOf = (name: string, url: string, provider?: string) =>
+  JSON.stringify([identity(name, provider), url])
+export const resetLatency = () => {
+  results.clear()
+  latest.clear()
+  latencyMapCache.clear()
+  IPv6Map.value = {}
+}
+export const pruneLatency = () => {
+  // Allow subsequent automatic health checks to take over on later snapshots.
+  for (const [key, result] of results) if (Date.now() - result.at > 60000) results.delete(key)
+}
+export const beginTest = (name: string, url: string, provider?: string) => {
+  const key = keyOf(name, url, provider)
+  const token = Symbol()
+  latest.set(key, token)
+  const current = () => latest.get(key) === token
+  const finish = (result: Omit<Result, 'at'>) => {
+    if (!current()) return
+    latest.delete(key)
+    results.set(key, { ...result, at: Date.now() })
+  }
+  return { current, finish }
+}
+const target = (name: string, provider?: string) =>
+  provider || independentLatencyTest.value ? name : getNowProxyNodeName(name)
+const readHistory = (name: string, url: string, provider?: string) => {
+  const node = nodeFor(name, provider)
+  if (node?.extra?.[url]?.history?.length) return node.extra[url].history
+  if (node?.extra && independentLatencyTest.value && can('independentLatency'))
+    return node.extra[url]?.history ?? []
+  return node?.history ?? []
+}
+export const getHistoryByName = (name: string, group?: string, provider?: string) =>
+  readHistory(target(name, provider), getTestUrl(group), provider)
+export const getFailure = (name: string, group?: string, provider?: string) => {
+  const measurement = results.get(keyOf(target(name, provider), getTestUrl(group), provider))
+  if (measurement) return measurement.failure
+  return last(getHistoryByName(name, group, provider))?.delay === 0 ? 'failed' : undefined
+}
+const getLatencyMap = (url: string, provider?: string) => {
+  const key = JSON.stringify([url, provider])
+  let map = latencyMapCache.get(key)
+  if (!map) {
+    map = latencyScope.run(() =>
       computed(() => {
         const result: LatencyMap = new Map()
-
-        for (const name of Object.keys(proxyMap.value)) {
-          result.set(name, getLatencyFromHistory(readHistory(name, testUrl)))
+        const names = provider
+          ? (providerNodes.value.get(provider)?.keys() ?? [])
+          : Object.keys(proxyMap.value)
+        for (const name of names) {
+          const node = target(name, provider)
+          const measured = results.get(keyOf(node, url, provider))
+          result.set(
+            name,
+            measured
+              ? (measured.delay ?? NOT_CONNECTED)
+              : getLatencyFromHistory(readHistory(node, url, provider)),
+          )
         }
-
         return result
       }),
     )!
-    latencyMapCache.set(testUrl, latencyMap)
+    latencyMapCache.set(key, map)
   }
-
-  return latencyMap
+  return map
 }
-
-const getTestUrlBucket = (groupName?: string) => {
-  if (groupName && independentLatencyTest.value && can('independentLatency')) {
-    return getTestUrl(groupName)
-  }
-
-  return DEFAULT_TEST_URL_BUCKET
-}
-
-export const latencyMapOf = (groupName?: MaybeRefOrGetter<string | undefined>) =>
-  computed(() => getLatencyMap(getTestUrlBucket(toValue(groupName))).value)
-
-export const getLatencyByName = (proxyName: string, groupName?: string) => {
-  return getLatencyMap(getTestUrlBucket(groupName)).value.get(proxyName) ?? NOT_CONNECTED
-}
-
-export const getHistoryByName = (proxyName: string, groupName?: string) => {
-  if (groupName && independentLatencyTest.value && can('independentLatency')) {
-    const proxyNode = proxyMap.value[proxyName]
-    const url = getTestUrl(groupName)
-
-    if (!proxyNode) {
-      return []
-    }
-
-    if (!proxyNode?.extra) {
-      const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]
-
-      return nowNode?.history
-    }
-
-    if (!proxyNode.extra?.[url]) {
-      proxyNode.extra[url] = {
-        history: [],
-        alive: true,
-      }
-    }
-
-    return proxyNode?.extra?.[url]?.history
-  }
-
-  const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]
-
-  return nowNode?.history
-}
-
-export const getIPv6ByName = (proxyName: string) => {
-  return IPv6Map.value[getNowProxyNodeName(proxyName)]
-}
+export const latencyMapOf = (group?: MaybeRefOrGetter<string | undefined>, provider?: string) =>
+  computed(() => getLatencyMap(getTestUrl(toValue(group)), provider).value)
+export const getLatencyByName = (name: string, group?: string, provider?: string) =>
+  getLatencyMap(getTestUrl(group), provider).value.get(name) ?? NOT_CONNECTED
+export const getIPv6ByName = (name: string, provider?: string) =>
+  IPv6Map.value[identity(provider ? name : getNowProxyNodeName(name), provider)]
 
 export const getNowProxyNodeName = (name: string) => {
   let node = proxyMap.value[name]
@@ -137,7 +145,10 @@ export const getNowProxyNodeName = (name: string) => {
     return name
   }
 
-  while (node.now && node.now !== node.name) {
+  if (!node.now) return node.name
+  const seen = new Set<string>()
+  while (node.now && node.now !== node.name && !seen.has(node.name)) {
+    seen.add(node.name)
     const nextNode = proxyMap.value[node.now]
 
     if (!nextNode) {
@@ -161,7 +172,7 @@ export const getProxyGroupChains = (name: string) => {
 
   while (
     proxyNode.now &&
-    proxyNode.now !== proxyNode.name &&
+    !result.includes(proxyNode.now) &&
     proxyGroupList.value.includes(proxyNode.now)
   ) {
     result.push(proxyNode.now)
@@ -188,12 +199,8 @@ export const getProviderNameByProxy = (proxyName: string) => {
   const hinted = proxyMap.value[proxyName]?.['provider-name']
 
   if (hinted) {
-    return proxyProviederList.value.some((provider) => provider.name === hinted) ? hinted : ''
+    return providerNodes.value.has(hinted) ? hinted : ''
   }
 
-  return (
-    proxyProviederList.value.find((provider) =>
-      provider.proxies.some((proxy) => proxy.name === proxyName),
-    )?.name ?? ''
-  )
+  return ''
 }

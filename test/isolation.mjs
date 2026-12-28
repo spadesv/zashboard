@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict'
+import { sleep, waitFor } from './lib/cdp.mjs'
+import { startHarness } from './lib/harness.mjs'
+import { serveDirectory } from './lib/static-server.mjs'
+import { createMockServer } from './mock-server.mjs'
+
+const app = process.argv[2] ? await serveDirectory(process.argv[2]) : null
+const h = await startHarness({ groups: 2, nodes: 25, connections: 2, appUrl: app?.url })
+const b = await createMockServer({ groups: 3, nodes: 25, connections: 2 })
+try {
+  const page = await h.openProxiesPage({ settings: { 'config/language': 'en-US' } })
+  const run = (expr) => page.evaluate(expr)
+  const until = async (expr) =>
+    assert.notEqual(await waitFor(() => run(expr), { timeout: 6000 }), null, expr)
+  await h.setMockControl({ latencyDelayMs: 750, reloadError: '<b data-audit>plain text</b>' })
+  await run(
+    `(()=>{let [a]=JSON.parse(localStorage['setup/api-list']);localStorage['setup/api-list']=JSON.stringify([a,{...a,port:'${b.port}',uuid:'b',label:'other'}])})()`,
+  )
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `
+  localStorage['config/auto-upgrade-core']='true'
+  localStorage.removeItem('cache/https://api.github.com/repos/MetaCubeX/mihomo/releases/latest')
+  const originalFetch = window.fetch
+  window.fetch = (url,...args) => String(url).startsWith('https://api.github.com/')
+    ? Promise.resolve(Response.json({tag_name:'v1.20.0', assets:[{name:'mihomo-v1.20.0'}]}))
+    : originalFetch(url,...args)
+  window.streams=[]
+  window.WebSocket=class extends WebSocket{
+   constructor(...args){super(...args);streams.push(this)}
+  }
+  window.errors=[]
+  addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
+  `,
+  })
+  await page.reload()
+  await page.waitForCards(1, 6000)
+  const live = 'streams.filter(s=>s.readyState===1)'
+  await until(live + '.length===4')
+  await sleep(1600)
+  const initial = h.mock.counters.versions
+  h.mock.disconnectStreams()
+  await until('streams.length>=8 && ' + live + '.length===4')
+  await until('streams.slice(0,4).every(s=>s.readyState===3)')
+  assert.notEqual(await waitFor(() => h.mock.counters.versions > initial, { timeout: 5000 }), null)
+  assert.deepEqual(await run(live + '.map(s=>new URL(s.url).pathname).sort()'), [
+    '/connections',
+    '/logs',
+    '/memory',
+    '/traffic',
+  ])
+  const change = async (id) => {
+    for (const type of ['keyDown', 'keyUp'])
+      await page.call('Input.dispatchKeyEvent', { type, key: 'n', code: 'KeyN' })
+    await until(`localStorage['setup/active-uuid']==='${id}'`)
+  }
+  const bolt = `document.querySelector('button.btn-circle path[d^="m3.75 13.5"]')`
+  await until(bolt + '!=null')
+  await run(bolt + '.closest("button").click()')
+  assert.notEqual(await waitFor(() => h.mock.counters.tests >= 4), null)
+  await change('b')
+  await sleep(1800)
+  console.log('batch', h.mock.counters, b.counters)
+  await change('perf')
+  await run("location.hash='#/settings?section=backendSettings'")
+  const button = (label) => `document.querySelector('button[aria-label="${label}"]')`
+  await until(button('Reload configs') + '!=null')
+  await run(button('Reload configs') + '.click()')
+  await until("document.body.innerText.includes('plain text')")
+  const literal = await run("document.body.textContent.includes('<b data-audit>plain text</b>')")
+  const parsed = await run("!!document.querySelector('.app-toast [data-audit]')")
+  await run(button('Restart core') + '.click()')
+  const confirm = `[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Confirm')`
+  await until(confirm + '!=null')
+  await change('b')
+  await sleep(400)
+  await run(confirm + '?.click()')
+  await sleep(700)
+  console.log({ parsed, A: h.mock.counters, B: b.counters })
+  assert.equal(b.counters.restarts + h.mock.counters.restarts, 0)
+  assert.equal(b.counters.tests, 0)
+  assert.equal(parsed, false)
+  assert.ok(literal)
+  const upgrade = button('Upgrade core')
+  const textButton = (text) =>
+    `[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(text)})`
+  await until(upgrade + '?.disabled')
+  await until('document.querySelector(".indicator .animate-ping")!=null')
+  await run(upgrade + '.click()')
+  assert.equal(await run(textButton('Upgrade to stable release') + '!=null'), false)
+  assert.equal(b.counters.upgrades + h.mock.counters.upgrades, 0)
+
+  // Grant permission only on the first profile, leaving the second on its old defaults.
+  await change('perf')
+  await until(upgrade + '?.disabled')
+  const appearance = () =>
+    run(
+      `(b=>[b.offsetWidth,b.offsetHeight,getComputedStyle(b).color,getComputedStyle(b).backgroundColor,b.querySelector('svg').getBoundingClientRect().width])(${upgrade})`,
+    )
+  const locked = await appearance()
+  const lock = await run(upgrade + ".querySelector('path').getAttribute('d')")
+  await run("document.querySelector('button.btn.w-full.justify-between').click()")
+  await until(textButton('Manage backends') + '!=null')
+  await run(textButton('Manage backends') + '.click()')
+  await until(button('Edit backend') + '!=null')
+  await run(button('Edit backend') + '.click()')
+  const permission = `[...document.querySelectorAll('label')].find(l=>l.innerText.includes('Allow dashboard to upgrade the core'))?.querySelector('input')`
+  await until(permission + '!=null')
+  assert.equal(await run(permission + '.checked'), false)
+  await run(permission + '.click()')
+  await until(textButton('Save') + '?.disabled===false')
+  await run(textButton('Save') + '.click()')
+  await until(upgrade + '?.disabled===false')
+  assert.notEqual(await waitFor(() => h.mock.counters.upgrades === 1, { timeout: 5000 }), null)
+  assert.notEqual(await run(upgrade + ".querySelector('path').getAttribute('d')"), lock)
+  assert.deepEqual(await appearance(), locked)
+  await run(button('close') + '.click()')
+  const automatic = `document.querySelector('[data-setting-key$=".autoUpgradeCore"] input')`
+  await until(automatic + '?.checked')
+  await run(automatic + '.click()')
+  await until("localStorage['config/auto-upgrade-core']==='false'")
+  await run(upgrade + '.click()')
+  const stable = textButton('Upgrade to stable release')
+  await until(stable + '!=null')
+  await run(stable + '.click()')
+  await until(confirm + '!=null')
+  await change('b')
+  await until(upgrade + '?.disabled')
+  await run(confirm + '?.click()')
+  await until(stable + '==null')
+  await change('perf')
+  await until(upgrade + '?.disabled===false')
+  await until('document.querySelector(".indicator .animate-ping")!=null')
+  assert.equal(await run(automatic + '.checked'), false)
+  assert.equal(h.mock.counters.upgrades, 1)
+  assert.equal(b.counters.upgrades, 0)
+  console.log('Core upgrades', {
+    authorized: h.mock.counters.upgrades,
+    locked: b.counters.upgrades,
+  })
+  assert.deepEqual(await run('errors'), [])
+} finally {
+  await h.close()
+  await b.close()
+  await app?.close()
+}

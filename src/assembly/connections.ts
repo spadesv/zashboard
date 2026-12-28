@@ -33,15 +33,31 @@ export const blockConnectionById = (id: string) => driver().connections.block(id
 
 let cancel: (() => void) | undefined
 
-export const initConnections = () => {
+export const initConnections = (resync: () => void, initiallyOffline: boolean) => {
   stopConnections()
 
   const accessor = connectionAccessor()
   const source = driver().connections.subscribe()
   let previousMap = new Map<string, Connection>()
 
+  let disconnected = initiallyOffline
+  let lastFrame = 0
   const unwatch = watch(source.data, (payload) => {
-    if (!payload) return
+    if (!payload) {
+      previousMap.clear()
+      activeConnections.value = []
+      lastFrame = 0
+      disconnected = true
+      return
+    }
+    if (disconnected) {
+      disconnected = false
+      resync()
+    }
+    const now = performance.now()
+    const seconds = (now - lastFrame) / 1000
+    lastFrame = now
+    const rate = (delta: number) => (seconds > 0 ? Math.max(0, Math.round(delta / seconds)) : 0)
 
     if (payload.downloadTotal != null && payload.uploadTotal != null) {
       downloadTotal.value = payload.downloadTotal
@@ -54,10 +70,10 @@ export const initConnections = () => {
       const previous = previousMap.get(connection.id)
 
       connection.downloadSpeed = previous
-        ? accessor.download(connection) - accessor.download(previous)
+        ? rate(accessor.download(connection) - accessor.download(previous))
         : 0
       connection.uploadSpeed = previous
-        ? accessor.upload(connection) - accessor.upload(previous)
+        ? rate(accessor.upload(connection) - accessor.upload(previous))
         : 0
 
       previousMap.delete(connection.id)
@@ -86,8 +102,9 @@ export const initConnections = () => {
     }
   })
 
+  let stopIdle: (() => void) | undefined
   if (autoDisconnectIdleUDP.value) {
-    watchOnce(activeConnections, () => {
+    stopIdle = watchOnce(activeConnections, () => {
       activeConnections.value
         .filter((conn) => accessor.network(conn) !== 'tcp')
         .forEach((conn) => {
@@ -102,6 +119,7 @@ export const initConnections = () => {
   }
 
   cancel = () => {
+    stopIdle?.()
     unwatch()
     source.close()
   }

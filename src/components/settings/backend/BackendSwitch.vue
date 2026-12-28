@@ -114,8 +114,9 @@
           <button
             v-for="action in menuActions"
             :key="action.key"
-            class="hover:bg-base-200 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:opacity-50"
-            :disabled="action.running"
+            class="hover:bg-base-200 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+            :class="{ 'disabled:opacity-50': action.running }"
+            :disabled="action.running || action.locked"
             @click="runAction(action)"
           >
             <span
@@ -277,7 +278,7 @@ const hoverOpenActions = (event: PointerEvent) => {
 }
 
 const runAction = (action: BackendAction) => {
-  if (action.running) return
+  if (action.running || action.locked) return
 
   action.run()
   if (action.opensModal) close()

@@ -44,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { backendSignal } from '@/store/setup'
 import { upgradeCore } from '@/assembly/version'
 import { handlerUpgradeSuccess } from '@/helper'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
@@ -59,12 +60,13 @@ import DialogWrapper from '../../common/DialogWrapper.vue'
 const { t } = useI18n()
 
 const reloadAll = () => {
-  fetchConfigs()
-  fetchRules()
-  fetchProxies()
+  fetchConfigs().catch(notifyRequestError)
+  fetchRules().catch(notifyRequestError)
+  fetchProxies().catch(notifyRequestError)
 }
 
 const upgradingType = ref<'release' | 'alpha' | 'auto'>('auto')
+const signal = backendSignal.value
 const modalValue = defineModel<boolean>()
 
 const isReady = ref(false)
@@ -83,22 +85,24 @@ const handlerClickUpgradeCore = async (type: 'release' | 'alpha' | 'auto') => {
   if (isCoreUpgrading.value) return
 
   const { confirmed } = await showConfirmDialog({
+    signal,
     title: t(UPGRADE_LABELS[type]),
-    message: t('upgradeCoreConfirm'),
+    message: t('standaloneOnly') + '\n' + t('upgradeCoreConfirm'),
   })
 
-  if (!confirmed || isCoreUpgrading.value) return
+  if (signal.aborted || !confirmed || isCoreUpgrading.value) return
 
   upgradingType.value = type
   isCoreUpgrading.value = true
   const notifyKey = notifyActionPending(UPGRADE_LABELS[type])
   try {
     await upgradeCore(type)
+    if (signal.aborted) return
     reloadAll()
     modalValue.value = false
     handlerUpgradeSuccess(notifyKey)
   } catch (e) {
-    notifyRequestError(e, notifyKey)
+    if (!signal.aborted) notifyRequestError(e, notifyKey)
   } finally {
     isCoreUpgrading.value = false
   }

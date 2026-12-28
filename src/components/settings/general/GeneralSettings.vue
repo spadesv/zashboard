@@ -180,6 +180,8 @@
 
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
+import { backendSignal } from '@/store/setup'
+import { dismissNotification } from '@/helper/notification'
 import { upgradeUI } from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
@@ -257,14 +259,22 @@ const showDashboardUpgrade = computed(() => can('dashboardUpgrade'))
 const isUIUpgrading = ref(false)
 const handlerClickUpgradeUI = async () => {
   if (isUIUpgrading.value) return
+  const signal = backendSignal.value
   isUIUpgrading.value = true
   const notifyKey = notifyActionPending('upgradeDashboard')
   try {
-    await upgradeUI()
+    const upgraded = await upgradeUI()
+    if (signal.aborted) return
+    if (!upgraded) {
+      dismissNotification(notifyKey)
+      return
+    }
     handlerUpgradeSuccess(notifyKey)
-    setTimeout(() => window.location.reload(), 1000)
+    setTimeout(() => {
+      if (!signal.aborted) window.location.reload()
+    }, 1000)
   } catch (error) {
-    notifyRequestError(error, notifyKey)
+    if (!signal.aborted) notifyRequestError(error, notifyKey)
   } finally {
     isUIUpgrading.value = false
   }

@@ -72,3 +72,10 @@ export const can = (cap: Cap): boolean => {
 
   return clashCaps.value[cap] === true
 }
+
+export const coreUpgradeAllowed = computed(
+  () =>
+    can('coreUpgrade') &&
+    !activeBackend.value?.disableUpgradeCore &&
+    activeBackend.value?.allowCoreUpgrade === true,
+)

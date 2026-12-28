@@ -6,10 +6,12 @@ import { driver } from './driver'
 export const rules = ref<Rule[]>([])
 export const ruleProviderList = ref<RuleProvider[]>([])
 
+let request = 0
 export const fetchRules = async () => {
+  const id = ++request
   const session = backendSession
   const payload = await driver().rules.fetch()
-  if (session !== backendSession) return
+  if (id !== request || session !== backendSession) return
 
   rules.value = payload.rules
   ruleProviderList.value = payload.providers

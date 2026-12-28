@@ -1,19 +1,23 @@
 import MetacubexLogo from '@/assets/images/metacubex.jpg'
 import { MIHOMO, MIHOMO_CHANNEL } from '@/constant'
 import { fetchWithLocalCache } from '@/helper/cache'
-import { getRequestErrorMessage } from '@/helper/request-error'
+import { showConfirmDialog } from '@/helper/confirm-dialog'
+import { showNotification } from '@/helper/notification'
+import { getRequestErrorMessage, notifyRequestError } from '@/helper/request-error'
 import { isNewerRevision, isNewerStableCore } from '@/helper/revision'
+import { i18n } from '@/i18n'
 import { autoUpgradeCore, autoUpgradeDashboard, checkUpgradeCore } from '@/store/settings'
-import { activeBackend, backendSession } from '@/store/setup'
+import { activeBackend, backendSession, backendSignal } from '@/store/setup'
 import type { Backend } from '@/types'
 import { computed, nextTick, ref } from 'vue'
-import { can, core, Core, resetCore } from './backend'
+import { can, core, Core, coreUpgradeAllowed, resetCore } from './backend'
+import { configs } from './config'
 import { driver } from './driver'
 
 export const version = ref()
 export const isCoreUpdateAvailable = ref(false)
 export const isUIUpdateAvailable = ref(false)
-export const zashboardVersion = ref(__APP_VERSION__)
+export const zashboardVersion = ref('v' + __APP_VERSION__)
 
 export type BackendProbe = {
   uuid: string
@@ -54,12 +58,39 @@ export const mihomo = computed<[MIHOMO, string] | undefined>(() => {
 
 export const restartCore = () => driver().system.restartCore()
 
-export const upgradeCore = (channel: 'release' | 'alpha' | 'auto') =>
-  driver().system.upgradeCore(channel)
+export const upgradeCore = (channel: 'release' | 'alpha' | 'auto') => {
+  if (!coreUpgradeAllowed.value) throw new Error(i18n.global.t('standaloneOnly'))
+  return driver().system.upgradeCore(channel)
+}
 
-export const upgradeUI = () => driver().system.upgradeUI()
+const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
+export const upgradeUI = async (automatic = false) => {
+  const signal = backendSignal.value
+  const backend = activeBackend.value
+  if (!backend || !can('dashboardUpgrade')) return false
+  const configured = configs.value['external-ui-url']
+  if (configured !== source) {
+    if (automatic || configured) {
+      showNotification({
+        content: i18n.global.t('unknownUISource') + '\n' + source,
+        literal: true,
+        type: 'alert-warning',
+        timeout: 9000,
+      })
+      return false
+    }
+    const { confirmed } = await showConfirmDialog({
+      signal,
+      title: i18n.global.t('upgradeDashboard'),
+      message: i18n.global.t('verifyUISource') + '\n' + source,
+    })
+    if (!confirmed || signal.aborted || backend !== activeBackend.value) return false
+  }
+  await driver().system.upgradeUI()
+  return !signal.aborted
+}
 
-const probeBackendVersion = async (backend: Backend) => {
+const probeBackendVersion = async (backend: Backend, allowUpgrade: boolean) => {
   const session = backendSession
   const startAt = Date.now()
   let versionString: string
@@ -93,10 +124,10 @@ const probeBackendVersion = async (backend: Backend) => {
   if (!can('coreUpdateCheck') || !checkUpgradeCore.value || backend.disableUpgradeCore) return
 
   // Local streams must not wait for GitHub.
-  void checkCoreUpdate(backend, session).catch(() => {})
+  void checkCoreUpdate(backend, session, allowUpgrade).catch(() => {})
 }
 
-const checkCoreUpdate = async (backend: Backend, session: number) => {
+const checkCoreUpdate = async (backend: Backend, session: number, allowUpgrade: boolean) => {
   const available = await fetchIsCoreUpdateAvailable()
   if (
     session !== backendSession ||
@@ -107,8 +138,13 @@ const checkCoreUpdate = async (backend: Backend, session: number) => {
     return
   isCoreUpdateAvailable.value = available
 
-  if (isCoreUpdateAvailable.value && autoUpgradeCore.value) {
-    upgradeCore('auto').catch(() => {})
+  if (
+    allowUpgrade &&
+    coreUpgradeAllowed.value &&
+    isCoreUpdateAvailable.value &&
+    autoUpgradeCore.value
+  ) {
+    upgradeCore('auto').catch(notifyRequestError)
   }
 }
 
@@ -119,7 +155,7 @@ export const coreReady = async () => {
   await probe
 }
 
-export const probeActiveBackend = () => {
+export const probeActiveBackend = (allowUpgrade = true) => {
   const backend = activeBackend.value
 
   resetCore()
@@ -129,7 +165,7 @@ export const probeActiveBackend = () => {
     ? { uuid: backend.uuid, status: 'probing', latency: 0, message: '' }
     : undefined
 
-  probe = backend ? probeBackendVersion(backend).catch(() => {}) : Promise.resolve()
+  probe = backend ? probeBackendVersion(backend, allowUpgrade).catch(() => {}) : Promise.resolve()
   return probe
 }
 
@@ -161,15 +197,16 @@ const fetchIsCoreUpdateAvailable = async () => {
 
 export const checkUIUpdate = async () => {
   const backend = activeBackend.value
+  const session = backendSession
   const release = await fetchWithLocalCache<{ tag_name: string }>(
     'https://api.github.com/repos/spadesv/zashboard/releases/latest',
     zashboardVersion.value,
   ).catch(() => null)
 
-  if (activeBackend.value !== backend) return
+  if (session !== backendSession || activeBackend.value !== backend) return
   isUIUpdateAvailable.value = isNewerRevision(zashboardVersion.value, release?.tag_name)
 
   if (backend && isUIUpdateAvailable.value && autoUpgradeDashboard.value) {
-    upgradeUI().catch(() => {})
+    upgradeUI(true).catch(notifyRequestError)
   }
 }

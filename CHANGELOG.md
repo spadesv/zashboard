@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.31.0-r2 (review candidate)
+
+- Cancel stale controller actions, requests and latency queues on session changes.
+- Prefer measured delays and keep provider and test URL identities separate.
+- Render notification text literally and separate direct and proxied map routes.
+- Refresh controller data after reconnect and verify update targets before upgrades.
+- Require per-backend permission for manual and automatic core upgrades.
+- Update the Vite development server to 8.1.7.
+
 ## 3.31.0-r1 (personal fork)
 
 - Close pending reconnects on switch and discard late controller responses.

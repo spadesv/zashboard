@@ -25,6 +25,7 @@
 3. **打开面板。** 在控制器地址后加上 `/ui/`，例如 `http://192.168.1.1:9090/ui/`。首次打开会尝试连接同一地址的后端，按提示输入 API 密钥即可。
 
 > 面板更新包由 Mihomo 的 `external-ui-url` 指定。若仍指向上游，点击更新可能会覆盖当前版本。
+> 本分支下载地址为 `https://github.com/spadesv/zashboard/releases/latest/download/dist.zip`。若控制器未返回下载地址，面板会跳过自动更新，手动操作前请在 Mihomo 配置中核对。由 Nikki 或 APK 管理的内核应通过包管理器更新。每个后端默认禁止手动和自动升级内核。独立安装的内核可在编辑后端时勾选「允许面板升级内核」，自动升级仍由单独的开关控制。
 
 ### 日常使用
 
@@ -75,6 +76,9 @@ corepack pnpm test:setup
 corepack pnpm test:verify
 corepack pnpm test:revision
 corepack pnpm test:switch
+corepack pnpm test:collapse
+corepack pnpm test:isolation
+corepack pnpm test:measurements
 ```
 
 </details>

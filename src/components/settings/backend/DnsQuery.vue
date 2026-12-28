@@ -83,6 +83,8 @@
 </template>
 
 <script lang="ts" setup>
+import { backendSignal } from '@/store/setup'
+import { watch } from 'vue'
 import { queryDNS } from '@/assembly/config'
 import { getIPInfo, type IPInfo } from '@/api/geoip'
 import { notifyRequestError } from '@/helper/request-error'
@@ -124,19 +126,32 @@ const saveQueryName = (name: string) => {
   dnsQueryNameHistory.value = nextHistory.slice(0, 8)
 }
 
+let request = 0
+watch(
+  backendSignal,
+  () => {
+    request++
+    details.value = null
+    resultList.value = []
+  },
+  { flush: 'sync' },
+)
 const query = async () => {
+  const id = ++request
   saveQueryName(form.name)
 
   try {
     const data = await queryDNS(form)
 
+    if (id !== request) return
     resultList.value = data.Answer
 
     const ipAnswer = resultList.value?.find(({ type }) => type === 1 || type === 28)
 
-    details.value = ipAnswer ? await getIPInfo(ipAnswer.data) : null
+    const info = ipAnswer ? await getIPInfo(ipAnswer.data) : null
+    if (id === request) details.value = info
   } catch (e) {
-    notifyRequestError(e)
+    if (id === request) notifyRequestError(e)
   }
 }
 </script>

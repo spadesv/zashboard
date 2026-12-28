@@ -59,10 +59,16 @@
       </div>
     </template>
     <template v-slot:preview>
-      <ProxyPreview :nodes="renderProxies" />
+      <ProxyPreview
+        :provider="name"
+        :nodes="renderProxies"
+      />
     </template>
     <template v-slot:content>
-      <ProxiesContent :render-proxies="renderProxies" />
+      <ProxiesContent
+        :provider="name"
+        :render-proxies="renderProxies"
+      />
     </template>
   </CollapseCard>
 </template>
@@ -94,7 +100,7 @@ const proxyProvider = computed(() =>
   proxyProviederList.value.find((group) => group.name === props.name)!,
 )
 const allProxies = computed(() => proxyProvider.value.proxies.map((node) => node.name) ?? [])
-const { renderProxies, proxiesCount } = useRenderProxyList(allProxies)
+const { renderProxies, proxiesCount } = useRenderProxyList(allProxies, undefined, props.name)
 
 const subscriptionInfo = computed(() => {
   const info = proxyProvider.value.subscriptionInfo

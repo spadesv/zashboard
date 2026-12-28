@@ -24,10 +24,12 @@ export const defaultConfig: Config = {
 
 export const configs = ref<Config>({ ...defaultConfig })
 
+let request = 0
 export const fetchConfigs = async () => {
+  const id = ++request
   const session = backendSession
   const result = await driver().config.fetch()
-  if (session === backendSession) configs.value = result
+  if (id === request && session === backendSession) configs.value = result
 }
 
 export const updateConfigs = async (cfg: Record<string, string | boolean | object | number>) => {

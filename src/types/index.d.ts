@@ -10,10 +10,12 @@ export type Backend = {
   uuid: string
   label?: string
   disableUpgradeCore?: boolean
+  allowCoreUpgrade?: boolean
   disableTunMode?: boolean
 }
 
 export type Config = {
+  'external-ui-url'?: string
   port: number
   'socks-port': number
   'redir-port': number

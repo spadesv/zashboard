@@ -2,7 +2,7 @@ import { useStorage } from '@/composables/use-storage'
 import type { Backend } from '@/types'
 import { isEqual, omit } from 'lodash'
 import { v4 as uuid } from 'uuid'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { sourceIPLabelList } from './settings'
 
 const savedBackends = useStorage<Backend[]>('setup/api-list', [])
@@ -34,7 +34,15 @@ export const activeBackend = computed(() =>
 
 // A retry or A → B → A switch invalidates work even if the UUID matches again.
 export let backendSession = 0
-export const beginBackendSession = () => ++backendSession
+let controller = new AbortController()
+export const backendSignal = shallowRef(controller.signal)
+export const beginBackendSession = () => {
+  backendSession++
+  controller.abort()
+  controller = new AbortController()
+  backendSignal.value = controller.signal
+  return backendSession
+}
 
 export const setActiveBackend = (uuid: string) => {
   activeUuid.value = uuid

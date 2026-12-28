@@ -120,6 +120,14 @@ const ru: LANG_MESSAGE = {
   expire: 'Истекает',
   noExpire: 'Нет',
   updated: 'Обновлено',
+  standaloneOnly:
+    'Только для автономного ядра. Для Nikki/APK отмените и используйте менеджер пакетов.',
+  allowCoreUpgrade: 'Разрешить панели обновлять ядро',
+  coreUpgradeHint: 'Оставьте выключенным, если ядро обновляется через менеджер пакетов.',
+  verifyUISource:
+    'Mihomo /upgrade/ui использует external-ui-url. Неверный адрес заменит эту версию. Сначала проверьте адрес в конфигурации',
+  unknownUISource:
+    'Автообновление панели пропущено. Проверьте external-ui-url перед ручным обновлением.',
   upgradeDashboard: 'Обновить панель до новой версии',
   reloadConfigs: 'Перезагрузить конфигурации',
   updateConfigs: 'Обновить конфигурации',
@@ -255,10 +263,10 @@ const ru: LANG_MESSAGE = {
     'Учитываются только соединения, открытые во время работы панели. \nВремя начала записи: {statsStartTime}',
   manual: 'Ручной',
   tableWidthMode: 'Режим ширины таблицы',
-  testFailed: 'Тест задержки таймаут',
+  testFailed: 'Ошибка теста',
   testFinishedTip: '{name}\n{number}/{total} Тест завершен',
-  testFinishedResultTip: '{name}\nТест завершен: {success} Успешно, {failed} Таймаут',
-  testFailedTip: '{name}\nТест задержки таймаут',
+  testFinishedResultTip: '{name}\nТест завершен: {success} Успешно, {failed} Ошибок',
+  testFailedTip: '{name}\nОшибка теста',
   updateFinishedTip: '{number} Обновление завершено',
 
   independentLatencyTest: 'Независимый тест задержки',

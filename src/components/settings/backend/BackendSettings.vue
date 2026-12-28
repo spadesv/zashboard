@@ -46,8 +46,12 @@
         >
           <div class="setting-item-label">{{ $t(action.label) }}</div>
           <button
-            :class="['btn btn-sm min-w-11', action.key === k.upgradeCore && 'btn-neutral']"
-            :disabled="action.running"
+            :class="[
+              'btn btn-sm min-w-11',
+              action.key === k.upgradeCore &&
+                'btn-neutral disabled:bg-neutral disabled:text-neutral-content',
+            ]"
+            :disabled="action.running || action.locked"
             :aria-label="$t(action.label)"
             @click="action.run()"
           >
@@ -135,7 +139,9 @@
         >
           <div class="setting-item-label">{{ $t('autoUpgradeCore') }}</div>
           <input
-            v-model="autoUpgradeCore"
+            :checked="coreUpgradeAllowed && autoUpgradeCore"
+            :disabled="!coreUpgradeAllowed"
+            @change="autoUpgradeCore = !autoUpgradeCore"
             class="toggle"
             type="checkbox"
           />
@@ -158,7 +164,7 @@
 </template>
 
 <script setup lang="ts">
-import { can } from '@/assembly/backend'
+import { can, coreUpgradeAllowed } from '@/assembly/backend'
 import { configs, updateConfigs } from '@/assembly/config'
 import { coreBrand, isCoreUpdateAvailable } from '@/assembly/version'
 import BackendVersion from '@/components/common/BackendVersion.vue'

@@ -1,6 +1,6 @@
 {
   "name": "zashboard",
-  "version": "3.31.0-r1",
+  "version": "3.31.0-r2",
   "description": "A Dashboard Using Clash API",
   "license": "MIT",
   "type": "module",
@@ -19,6 +19,9 @@
     "prepare": "husky",
     "preview": "vite preview",
     "test:bench": "node test/bench.mjs",
+    "test:collapse": "node test/collapse.mjs",
+    "test:isolation": "node test/isolation.mjs",
+    "test:measurements": "node test/measurements.mjs",
     "test:mock": "node test/mock-server.mjs",
     "test:revision": "node test/revision.mjs",
     "test:setup": "node test/setup.mjs",
@@ -84,7 +87,7 @@
     "tailwind-merge": "^3.6.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~6.0.3",
-    "vite": "^8.1.5",
+    "vite": "8.1.7",
     "vue-tsc": "^3.3.8"
   },
   "packageManager": "pnpm@11.20.0+sha512.9a6f330a95b66446ea088faf1521405a8a01f07fde7124cc9958dfed52d4bb436737e65b08f85f37b46fcba375092558ac51262b816844b22f63406ed166bfee"

@@ -7,8 +7,15 @@ import { backendSession } from '@/store/setup'
 
 import type { Proxy } from '@/types'
 import { last } from 'lodash'
-import { initSmartWeights } from './smart'
-import { IPv6Map, proxyGroupList, proxyMap, proxyProviederList } from './state'
+import { initSmartWeights, resetSmartWeights } from './smart'
+import {
+  identity,
+  IPv6Map,
+  proxyGroupList,
+  proxyMap,
+  proxyProviederList,
+  pruneLatency,
+} from './state'
 
 const getIPv6FromExtra = (proxy: Proxy) => {
   const ipv6History = proxy.extra?.[IPV6_TEST_URL]?.history
@@ -28,6 +35,7 @@ export const fetchProxies = async () => {
     return
   }
 
+  pruneLatency()
   const sortIndex = new Map<string, number>()
   proxies[GLOBAL]?.all?.forEach((name, index) => {
     if (!sortIndex.has(name)) sortIndex.set(name, index)
@@ -74,8 +82,8 @@ export const fetchProxies = async () => {
     if (iconReflect) {
       proxyMap.value[name].icon = iconReflect.icon
     }
-    if (IPv6test.value && getIPv6FromExtra(proxy)) {
-      IPv6Map.value[name] = true
+    if (IPv6test.value && proxy.extra?.[IPV6_TEST_URL]?.history?.length) {
+      IPv6Map.value[identity(name)] ??= getIPv6FromExtra(proxy)
     }
 
     if (proxy.type.toLowerCase() === PROXY_TYPE.Smart) {
@@ -85,7 +93,7 @@ export const fetchProxies = async () => {
 
   if (includesSmartGroup) {
     initSmartWeights()
-  }
+  } else resetSmartWeights()
 }
 
 export const handlerProxySelect = async (proxyGroupName: string, proxyName: string) => {
@@ -108,7 +116,7 @@ export const handlerProxySelect = async (proxyGroupName: string, proxyName: stri
         .filter((c) => connectionAccessor().chains(c).includes(proxyGroupName))
         .forEach((c) => disconnectById(c.id).catch(() => {}))
     }
-    fetchProxies()
+    fetchProxies().catch(notifyRequestError)
   } catch (e) {
     notifyRequestError(e)
   }

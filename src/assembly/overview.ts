@@ -44,7 +44,10 @@ export const initSatistic = () => {
   const unwatchMemory = watch(
     () => memoryWsData.value,
     (data) => {
-      if (!data) return
+      if (!data) {
+        memory.value = 0
+        return
+      }
       const timestamp = Date.now().valueOf()
 
       if (data.inuse === 0) {
@@ -70,7 +73,10 @@ export const initSatistic = () => {
   const unwatchTraffic = watch(
     () => trafficWsData.value,
     (data) => {
-      if (!data) return
+      if (!data) {
+        downloadSpeed.value = uploadSpeed.value = 0
+        return
+      }
 
       const timestamp = Date.now().valueOf()
 

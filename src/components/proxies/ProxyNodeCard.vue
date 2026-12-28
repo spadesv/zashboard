@@ -36,6 +36,7 @@
         :name="node.name"
         :loading="isLatencyTesting"
         :group-name="groupName"
+        :provider="provider"
         @click.stop="handlerLatencyTest"
       />
     </div>
@@ -43,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { backendSignal } from '@/store/setup'
 import { smartWeightsMap } from '@/assembly/proxies'
 import { PROXY_CARD_SIZE, PROXY_SORT_TYPE } from '@/constant'
 import { checkTruncation } from '@/helper/tooltip'
@@ -52,7 +54,7 @@ import {
   scrollNodeIntoViewKey,
 } from '@/helper/proxies-scroll'
 import { proxyLatencyTest } from '@/assembly/proxies'
-import { getIPv6ByName, getTestUrl, proxyMap } from '@/assembly/proxies'
+import { getIPv6ByName, getTestUrl, nodeFor } from '@/assembly/proxies'
 import { IPv6test, proxyCardSize, proxySortType, truncateProxyName } from '@/store/settings'
 import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -61,12 +63,13 @@ import ProxyIcon from './ProxyIcon.vue'
 
 const { t } = useI18n()
 const props = defineProps<{
+  provider?: string
   name: string
   active?: boolean
   groupName?: string
 }>()
 
-const node = computed(() => proxyMap.value[props.name])
+const node = computed(() => nodeFor(props.name, props.provider)!)
 const isLatencyTesting = ref(false)
 const typeFormatter = (type: string) => {
   type = type.toLowerCase()
@@ -81,7 +84,7 @@ const typeDescription = computed(() => {
   const type = typeFormatter(node.value.type)
   const smartUsage = smartWeightsMap.value[props.groupName ?? '']?.[props.name]
   const smartDesc = smartUsage ? t(smartUsage) : ''
-  const isV6 = IPv6test.value && getIPv6ByName(node.value.name) ? 'IPv6' : ''
+  const isV6 = IPv6test.value && getIPv6ByName(node.value.name, props.provider) ? 'IPv6' : ''
   const isUDP = node.value.udp ? (node.value.xudp ? 'xudp' : 'udp') : ''
 
   return [type, isUDP, smartDesc, isV6].filter(Boolean).join(isSmallCard.value ? '/' : ' / ')
@@ -103,14 +106,16 @@ const cardClass = computed(() => [
 const handlerLatencyTest = async () => {
   if (isLatencyTesting.value) return
 
+  const signal = backendSignal.value
   isLatencyTesting.value = true
   try {
-    await proxyLatencyTest(props.name, getTestUrl(props.groupName))
+    await proxyLatencyTest(props.name, getTestUrl(props.groupName), undefined, props.provider)
     isLatencyTesting.value = false
   } catch {
     isLatencyTesting.value = false
   }
 
+  if (signal.aborted) return
   if ([PROXY_SORT_TYPE.LATENCY_ASC, PROXY_SORT_TYPE.LATENCY_DESC].includes(proxySortType.value)) {
     highlightProxyNode(props.name)
     await nextTick()

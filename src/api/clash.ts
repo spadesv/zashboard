@@ -1,3 +1,4 @@
+import { coreUpgradeAllowed } from '@/assembly/backend'
 import type { ProbeResult } from '@/helper/connectivity'
 import { getUrlFromBackend } from '@/helper/utils'
 import { activeBackend } from '@/store/setup'
@@ -100,7 +101,7 @@ export const updateRuleProviderAPI = (name: string) => {
 }
 
 export const disconnectClashByIdAPI = (id: string) => {
-  return axios.delete(`/connections/${id}`)
+  return axios.delete(`/connections/${encodeURIComponent(id)}`)
 }
 
 export const disconnectAllClashAPI = () => {
@@ -129,6 +130,7 @@ export const queryDNSAPI = (params: { name: string; type: string }) => {
   })
 }
 
+export const streamFailure = shallowRef(0)
 export const createClashWebSocket = <T>(url: string, searchParams?: Record<string, string>) => {
   const backend = activeBackend.value!
   const resurl = new URL(`${getUrlFromBackend(backend).replace('http', 'ws')}/${url}`)
@@ -142,11 +144,44 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   }
 
   const data = shallowRef<T>()
-  const websocket = new ReconnectingWebSocket(resurl.toString())
+  const websocket = new ReconnectingWebSocket(resurl.toString(), [], {
+    timeoutInterval: 8000,
+    maxReconnectAttempts: 12,
+  })
+  let idle: ReturnType<typeof setTimeout> | undefined
+  let failures = 0
+  let openedAt = 0
+  const armTimeout = () => {
+    if (url === 'logs') return // log streams can legitimately be quiet
+    clearTimeout(idle)
+    idle = setTimeout(() => {
+      data.value = undefined
+      buffered.cancel()
+      websocket.refresh()
+    }, 12000)
+  }
+  websocket.onopen = () => {
+    openedAt = Date.now()
+    armTimeout()
+  }
+  websocket.onconnecting = () => {
+    clearTimeout(idle)
+    buffered.cancel()
+    data.value = undefined
+    // The library resets its retry counter even on an immediately closed handshake.
+    if (openedAt && Date.now() - openedAt > 30000) failures = 0
+    openedAt = 0
+    if (++failures > 12) {
+      websocket.open = () => {}
+      streamFailure.value++
+    }
+  }
 
   const messageHandler = ({ data: message }: { data: string }) => {
     try {
       data.value = JSON.parse(message)
+      failures = 0
+      armTimeout()
     } catch {
       // Ignore malformed frames without dropping the stream.
     }
@@ -156,6 +191,8 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   websocket.onmessage = url === 'logs' ? messageHandler : buffered
   const close = () => {
     // reconnectingwebsocket 1.x calls self.open even after close during backoff.
+    clearTimeout(idle)
+    websocket.onopen = websocket.onconnecting = () => {}
     websocket.open = () => {}
     websocket.onmessage = () => {}
     buffered.cancel()
@@ -251,6 +288,7 @@ export const updateGeoDataAPI = () => {
 }
 
 export const upgradeCoreAPI = (type: 'release' | 'alpha' | 'auto') => {
+  if (!coreUpgradeAllowed.value) return Promise.reject(new Error('Core upgrades are disabled'))
   const url = type === 'auto' ? '/upgrade' : `/upgrade?channel=${type}`
 
   return axios.post(url)

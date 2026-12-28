@@ -118,6 +118,14 @@ const en = {
   expire: 'Expires',
   noExpire: 'No expiry',
   updated: 'Updated',
+  standaloneOnly:
+    'Only upgrade standalone cores. For Nikki/APK, cancel and use the package manager.',
+  allowCoreUpgrade: 'Allow dashboard to upgrade the core',
+  coreUpgradeHint: 'Leave this off for cores managed by a package manager.',
+  verifyUISource:
+    'Mihomo /upgrade/ui uses external-ui-url. An incorrect URL may replace this fork. Continue only after verifying this source in the controller configuration',
+  unknownUISource:
+    'Automatic dashboard upgrade skipped. Verify external-ui-url before upgrading manually.',
   upgradeDashboard: 'Upgrade dashboard',
   reloadConfigs: 'Reload configs',
   updateConfigs: 'Update configs',
@@ -254,7 +262,7 @@ const en = {
   tableWidthMode: 'Table width mode',
   testFailed: 'Test failed',
   testFinishedTip: '{name}\n{number}/{total} tests completed',
-  testFinishedResultTip: '{name}\nTest completed: {success} succeeded, {failed} timed out',
+  testFinishedResultTip: '{name}\nTest completed: {success} succeeded, {failed} failed',
   testFailedTip: '{name}\nTest failed',
   updateFinishedTip: '{number} update(s) finished',
 

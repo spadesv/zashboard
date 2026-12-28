@@ -1,6 +1,7 @@
 import { readonly, ref } from 'vue'
 
 export type ConfirmDialogOptions = {
+  signal?: AbortSignal
   title?: string
   message: string
   link?: {
@@ -38,10 +39,25 @@ export const confirmDialogState = readonly(activeConfirmDialog)
 
 export const showConfirmDialog = (options: ConfirmDialogOptions) => {
   return new Promise<ConfirmDialogResult>((resolve) => {
-    confirmDialogQueue.push({
-      ...options,
-      resolve,
-    })
+    const cancel = () => {
+      if (
+        activeConfirmDialog.value?.signal === options.signal &&
+        activeConfirmDialog.value?.resolve === finish
+      ) {
+        resolveConfirmDialog('dismiss')
+        return
+      }
+      const index = confirmDialogQueue.findIndex((item) => item.resolve === finish)
+      if (index >= 0) confirmDialogQueue.splice(index, 1)
+      finish({ confirmed: false, checked: false, action: 'dismiss' })
+    }
+    const finish = (result: ConfirmDialogResult) => {
+      options.signal?.removeEventListener('abort', cancel)
+      resolve(result)
+    }
+    if (options.signal?.aborted) return cancel()
+    options.signal?.addEventListener('abort', cancel)
+    confirmDialogQueue.push({ ...options, resolve: finish })
     showNextConfirmDialog()
   })
 }

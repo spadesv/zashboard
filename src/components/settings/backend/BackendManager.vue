@@ -231,6 +231,7 @@ watch(
       secondaryPath: backend.secondaryPath,
       password: backend.password,
       label: backend.label || '',
+      allowCoreUpgrade: backend.allowCoreUpgrade === true,
       disableUpgradeCore: backend.disableUpgradeCore || false,
       disableTunMode: backend.disableTunMode || false,
     }

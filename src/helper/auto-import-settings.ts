@@ -4,6 +4,7 @@ import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
 import { applyDashboardSettingsToStorage } from '@/helper/utils'
 import { i18n } from '@/i18n'
+import { backendSignal } from '@/store/setup'
 import { isEmpty } from 'lodash'
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
@@ -46,6 +47,7 @@ const confirmSettingsOverride = async (
   }
 
   const { confirmed, checked } = await showConfirmDialog({
+    signal: isSync ? backendSignal.value : undefined,
     title: i18n.global.t(isSync ? 'syncSettings' : 'importSettings'),
     message: i18n.global.t(messageKey, {
       keys: overriddenKeys.join('\n'),
@@ -76,6 +78,7 @@ export const syncSettingsFromCore = async ({
   confirm?: boolean
   preserveAutoSyncSetting?: boolean
 } = {}) => {
+  const signal = backendSignal.value
   const data = await getSyncedSettings()
 
   if (!data || isEmpty(data)) {
@@ -86,6 +89,7 @@ export const syncSettingsFromCore = async ({
 
   const newHash = await calculateSettingsHash(data)
 
+  if (signal.aborted) return false
   if (!force && autoSyncSettingsHash.value === newHash) {
     return false
   }
@@ -94,10 +98,11 @@ export const syncSettingsFromCore = async ({
     confirm &&
     !(await confirmSettingsOverride(getOverriddenSettingKeys(data), 'syncSettingsConfirm'))
   ) {
-    autoSyncSettingsHash.value = newHash
+    if (!signal.aborted) autoSyncSettingsHash.value = newHash
     return false
   }
 
+  if (signal.aborted) return false
   applyDashboardSettingsToStorage(data)
   autoSyncSettingsHash.value = newHash
 

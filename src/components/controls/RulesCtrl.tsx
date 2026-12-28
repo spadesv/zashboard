@@ -3,6 +3,7 @@ import { fetchRules, ruleProviderList, rules, updateRuleProvider } from '@/assem
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { LIST_DISPLAY_STYLE, RULE_TAB_TYPE } from '@/constant'
 import { showNotification } from '@/helper/notification'
+import { notifyRequestError } from '@/helper/request-error'
 import { rulesFilter, rulesTabShow } from '@/store/rules'
 import {
   disconnectOnRuleDisable,
@@ -10,6 +11,7 @@ import {
   displayNowNodeInRule,
   ruleDisplayStyle,
 } from '@/store/settings'
+import { backendSignal } from '@/store/setup'
 import { ArrowPathIcon, WrenchScrewdriverIcon } from '@heroicons/vue/24/outline'
 import { computed, defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -32,6 +34,7 @@ export default defineComponent({
 
     const handlerClickUpgradeAllProviders = async () => {
       if (isUpgrading.value) return
+      const signal = backendSignal.value
       isUpgrading.value = true
       try {
         let updateCount = 0
@@ -39,6 +42,7 @@ export default defineComponent({
         await Promise.all(
           ruleProviderList.value.map((provider) =>
             updateRuleProvider(provider.name).then(() => {
+              if (signal.aborted) return
               updateCount++
 
               const isFinished = updateCount === ruleProviderList.value.length
@@ -55,10 +59,10 @@ export default defineComponent({
             }),
           ),
         )
-        await fetchRules()
-        isUpgrading.value = false
-      } catch {
-        await fetchRules()
+      } catch (error) {
+        if (!signal.aborted) notifyRequestError(error, 'updateFinishedTip')
+      } finally {
+        if (!signal.aborted) await fetchRules().catch(notifyRequestError)
         isUpgrading.value = false
       }
     }

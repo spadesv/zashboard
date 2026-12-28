@@ -345,6 +345,7 @@
 import { activeConnections } from '@/assembly/connections'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
+import { backendSignal } from '@/store/setup'
 import { queryDNS } from '@/assembly/config'
 import { getPublicIPInfo, type IPInfo } from '@/api/geoip'
 import { getCachedPublicIPInfo } from '@/helper/overview'
@@ -507,13 +508,16 @@ const resolveHostname = (hostname: string) => {
 
   if (pending) return pending
 
+  const signal = backendSignal.value
   const request = dnsLookupLimit(async () => {
     for (const { type, answerType } of [
       { type: 'A', answerType: 1 },
       { type: 'AAAA', answerType: 28 },
     ]) {
       try {
+        if (disposed || signal.aborted) return null
         const data = await queryDNS({ name: hostname, type })
+        if (disposed || signal.aborted) return null
 
         for (const answer of data.Answer ?? []) {
           const ip = answer.type === answerType ? normalizeIP(answer.data) : null
@@ -529,9 +533,12 @@ const resolveHostname = (hostname: string) => {
       } catch {}
     }
 
+    if (disposed || signal.aborted) return null
     dnsCache.set(hostname, { ip: null, expiresAt: Date.now() + 30_000 })
     return null
-  }).finally(() => dnsRequests.delete(hostname))
+  }).finally(() => {
+    if (dnsRequests.get(hostname) === request) dnsRequests.delete(hostname)
+  })
 
   dnsRequests.set(hostname, request)
   return request
@@ -560,6 +567,7 @@ const lookupLocations = async (ips: string[], locale: string) => {
     else missing.push(ip)
   }
 
+  if (disposed) return result
   if (missing.length > 0) {
     const id = ++lookupID
     const locations = await new Promise<Record<string, EarthLocation | null>>((resolve) => {
@@ -601,6 +609,7 @@ const refreshRoutes = async () => {
 
     routesLoading.value = true
     const snapshot = activeConnections.value
+    const signal = backendSignal.value
     const routeOriginIP = originIP.value
     const routeOriginRequestID = originRequestID
     const preferredOrigin: EarthLocationHint | null =
@@ -625,6 +634,7 @@ const refreshRoutes = async () => {
 
       if (
         !disposed &&
+        !signal.aborted &&
         routeOriginRequestID === originRequestID &&
         routeOriginIP === originIP.value
       ) {
@@ -635,6 +645,7 @@ const refreshRoutes = async () => {
     } catch {
       if (
         !disposed &&
+        !signal.aborted &&
         routeOriginRequestID === originRequestID &&
         routeOriginIP === originIP.value
       ) {
@@ -680,14 +691,14 @@ const loadOrigin = async (force = false) => {
     const result = await getPublicIPInfo(api)
 
     if (!isValidIP(result.ip)) throw new Error('Invalid origin IP')
-    if (requestID !== originRequestID || api !== earthIPInfoAPI.value) return
+    if (disposed || requestID !== originRequestID || api !== earthIPInfoAPI.value) return
 
     originIP.value = result.ip
     originAPIInfo.value = result
     originStatus.value = 'ready'
     scheduleRouteRefresh()
   } catch {
-    if (requestID !== originRequestID || api !== earthIPInfoAPI.value) return
+    if (disposed || requestID !== originRequestID || api !== earthIPInfoAPI.value) return
     originStatus.value = 'error'
     originIP.value = ''
     originAPIInfo.value = null
@@ -768,6 +779,17 @@ const handleKeydown = (event: KeyboardEvent) => {
   if (event.key === 'Escape' && expanded.value) expanded.value = false
 }
 
+watch(
+  backendSignal,
+  () => {
+    dnsCache.clear()
+    dnsRequests.clear()
+    routeCount.value = 0
+    renderer.value?.setRoutes([])
+    void loadOrigin()
+  },
+  { flush: 'sync' },
+)
 watch(activeConnections, scheduleRouteRefresh)
 watch(earthIPInfoAPI, () => void loadOrigin())
 watch(language, () => {
@@ -864,6 +886,7 @@ onBeforeUnmount(() => {
   worker = null
   dnsCache.clear()
   dnsRequests.clear()
+  for (const resolve of lookupRequests.values()) resolve({})
   lookupRequests.clear()
 })
 </script>

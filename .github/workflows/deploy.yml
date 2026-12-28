@@ -27,6 +27,8 @@ jobs:
           test -s dist/index.html
           pnpm test:revision
           pnpm test:switch
+          pnpm test:isolation
+          pnpm test:measurements
           test ! -e dist.zip
           zip -qr dist.zip dist
           unzip -tq dist.zip
@@ -37,9 +39,13 @@ jobs:
         with:
           files: dist.zip
           body: |
-            基于上游未发布的 3.31.0，供个人使用的 Mihomo 面板修订版。感谢 Zephyruso 和所有贡献者。
+            Mihomo dashboard based on upstream 3.31.0. Thanks to Zephyruso and all contributors.
 
-            修复后端切换时旧连接重连、迟到响应覆盖数据和稳定版内核更新误判。
+            Fix stale backend actions, latency results, notification rendering and map totals.
+            Refresh controller data after reconnect and check the dashboard update source.
+            Require explicit permission per backend for manual and automatic core upgrades.
+
+            Commit `${{ github.sha }}`
 
             SHA-256 `${{ env.SHA256 }}`
           fail_on_unmatched_files: true

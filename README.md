@@ -1,9 +1,8 @@
 <div align="center">
   <h1>Zashboard</h1>
-  <p><em>一块面板，查看家中网络的实时流量、连接与分流规则。</em></p>
+  <p><em>一款简洁、精致的 Mihomo 网络监控与管理面板。</em></p>
   <p>
     <a href="https://github.com/spadesv/zashboard/releases/latest/download/dist.zip"><strong>下载 dist.zip</strong></a>
-    &nbsp; · &nbsp; <a href="#接入-mihomo">接入 Mihomo</a>
     &nbsp; · &nbsp; <a href="./CHANGELOG.md">更新记录</a>
   </p>
   <br>
@@ -16,16 +15,12 @@
 
 ### 关于这个 Fork
 
-基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有界面，专注于 Mihomo。个人修订按 `-r1`、`-r2` 递增。
+基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有设计与使用体验，专注于 Mihomo 的兼容性、稳定性与长期维护。修订版本以 `-r1`、`-r2` 递增。
 
-### 接入 Mihomo
+### 更新说明
 
-1. **找到面板目录。** 查看 Mihomo 配置中的 `external-ui`。如果填的是 `ui`，通常对应 Mihomo 工作目录下的 `ui/`。已有面板请先备份。
-2. **放入文件。** 解压 `dist.zip`，将 `dist/` **里面的内容**放入面板目录。以 Nikki 为例，入口文件应位于 `/etc/nikki/run/ui/index.html`。
-3. **打开面板。** 在控制器地址后加上 `/ui/`，例如 `http://192.168.1.1:9090/ui/`。首次打开会尝试连接同一地址的后端，按提示输入 API 密钥即可。
-
-> 面板更新包由 Mihomo 的 `external-ui-url` 指定。若仍指向上游，点击更新可能会覆盖当前版本。
-> 本分支下载地址为 `https://github.com/spadesv/zashboard/releases/latest/download/dist.zip`。若控制器未返回下载地址，面板会跳过自动更新，手动操作前请在 Mihomo 配置中核对。由 Nikki 或 APK 管理的内核应通过包管理器更新。每个后端默认禁止手动和自动升级内核。独立安装的内核可在编辑后端时勾选「允许面板升级内核」，自动升级仍由单独的开关控制。
+- **面板更新**：请将 Mihomo 的 `external-ui-url` 指向本分支的 [dist.zip](https://github.com/spadesv/zashboard/releases/latest/download/dist.zip)，避免更新时覆盖为其他面板。无法核实下载地址时，面板会跳过自动更新，手动更新前请核对配置。
+- **内核更新**：默认禁止面板升级内核。独立安装的 Mihomo 可在编辑后端时勾选「允许面板升级内核」，自动升级仍由单独的开关控制；由 Nikki 或其他软件包管理器维护的内核，请通过软件包管理器更新。
 
 ### 日常使用
 
@@ -35,6 +30,7 @@
 | 在设备间切换 | 在侧边栏选择后端，或用 `P` / `N` 切到上一台或下一台 |
 | 测试延迟 | 右键点击代理组或单个节点 |
 | 调整连接表格 | 拖动表头调整列顺序，右键点击单元格复制内容 |
+| 添加到主屏幕 | 通过支持 PWA 的浏览器安装面板，获得类似原生应用的体验 |
 
 <details>
 <summary>通过链接指定后端</summary>
@@ -87,5 +83,5 @@ corepack pnpm test:measurements
 
 <div align="center">
   <p>感谢 <a href="https://github.com/Zephyruso/zashboard">Zephyruso</a> 多年来对 Zashboard 的用心开发与维护，也感谢所有为这个项目付出过的贡献者。</p>
-  <p><sup>♠ &nbsp; SpadesV 的个人自用版本 &nbsp; · &nbsp; 非官方发布 &nbsp; · &nbsp; <a href="./LICENSE">MIT License</a></sup></p>
+  <p><sup>♠ &nbsp; SpadesV 的个人维护版本 &nbsp; · &nbsp; 非官方发布 &nbsp; · &nbsp; <a href="./LICENSE">MIT License</a></sup></p>
 </div>

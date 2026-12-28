@@ -7,6 +7,8 @@ body:
       value: |
         感谢您报告bug！在提交之前，请搜索已有反馈看看您的问题是否已经被报告过。
 
+        请在截图、录屏和日志中隐藏 API 密钥、订阅地址及其他私人信息。
+
         **如有可能，请尽量附上 bug 的录屏或截图**，这是我们理解并修复问题最快的方式。
 
         另外请注意：“XX 版本是好的，这个版本坏了”这种描述并没有你相信的那么有用。缺少具体的复现步骤、截图或录屏，仅凭这句话我们无法复现，也无从排查。
@@ -15,8 +17,8 @@ body:
     id: zashboard-version
     attributes:
       label: zashboard版本
-      description: 您使用的zashboard版本（例如：3.31.0-r1 或 提交哈希）
-      placeholder: '例如：3.31.0-r1'
+      description: 您使用的zashboard版本（例如：3.31.0-r2）
+      placeholder: '例如：3.31.0-r2'
     validations:
       required: true
 
@@ -25,7 +27,7 @@ body:
     attributes:
       label: 系统信息
       description: 您的操作系统和版本
-      placeholder: '例如：Windows 10, macOS Catalina 10.15.7, Ubuntu 20.04'
+      placeholder: '例如：Windows、macOS、Linux、iOS 或 Android 及系统版本'
     validations:
       required: true
 
@@ -39,11 +41,20 @@ body:
       required: true
 
   - type: input
+    id: mihomo-version
+    attributes:
+      label: Mihomo 内核版本
+      description: 后端设置中显示的内核版本
+      placeholder: '例如：v1.19.36'
+    validations:
+      required: true
+
+  - type: input
     id: browser-info
     attributes:
       label: 浏览器信息
       description: 您的浏览器和版本
-      placeholder: '例如：Chrome 91.0, Firefox 89.0, Safari 14.1'
+      placeholder: '例如：Chrome、Firefox 或 Safari 及浏览器版本'
     validations:
       required: true
 

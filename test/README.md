@@ -4,12 +4,12 @@
 代理页要卡上十几秒才出得来。开发机上跑得飞快,问题只在别人的设备上出现,所以这里的做法是
 **把现场造出来**:一个假的 mihomo 后端 + headless Chrome + CPU 限速。
 
-不需要装任何额外依赖,Node 22+ 自带 WebSocket,Chrome 用系统里已有的那个
+使用项目指定的 Node.js 24 和 pnpm。安装项目依赖后，无需额外安装测试框架；Node 自带 WebSocket，Chrome 用系统里已有的那个
 (找不到就用 `CHROME_BIN=/path/to/chrome` 指一下)。
 
 ## 用之前
 
-脚本跑的是构建产物,先构建:
+大多数回归脚本跑的是构建产物，先构建（`test:measurements` 使用隔离的 Vite 开发服务测试模块竞争，不依赖生产测试钩子）：
 
 ```bash
 pnpm build
@@ -98,6 +98,28 @@ pnpm test:setup
 
 每个场景通过后打印一行 `✓`；断言失败时以非零退出码结束。
 
+## 版本检查与后端切换
+
+```bash
+pnpm test:revision
+pnpm test:switch
+```
+
+- `revision`：检查修订号及 Mihomo 稳定版本的数字比较、更新检查不阻塞页面，以及提供者接口失败时代理与规则页仍可用。
+- `switch`：检查默认 P / N 后端切换、旧 WebSocket 关闭，以及迟到的规则响应不覆盖当前后端。
+
+## 会话隔离与测速回归
+
+```bash
+pnpm test:isolation
+pnpm test:measurements
+```
+
+- `isolation`：使用两个模拟后端，检查四类 WebSocket 恢复、批量测速和重启确认的会话隔离、错误通知的纯文本渲染，以及独立的内核升级权限、按钮状态和升级请求计数。
+- `measurements`：在隔离 Vite 服务中检查测速结果顺序、重名提供者节点、测速地址变化、失败类型、旧 IPv6 / Smart 结果隔离、直连与代理地图统计，以及内核和面板升级保护。测试不访问真实内核，也不执行实际升级。
+
+发布工作流在打包前执行 `revision`、`switch`、`isolation` 和 `measurements`；完整本地回归还包括 `setup`、`verify` 和 `collapse`。
+
 ## 单独用假后端
 
 想用真浏览器手动点，可以只把假后端跑起来:
@@ -109,7 +131,7 @@ node test/mock-server.mjs --groups 150 --nodes 60 --conns 300 --port 9999
 然后 `pnpm dev`,在面板里添加后端 `http://127.0.0.1:9999`(密码留空)。
 
 它实现了面板会用到的那部分 Clash API:`/version` `/configs` `/proxies` `/providers/proxies`
-`/rules`,测速端点,以及 `/connections` `/traffic` `/memory` 三个 WebSocket。
+`/rules`,测速端点,以及 `/connections` `/traffic` `/memory` 三个周期数据 WebSocket，以及 `/logs` 日志流。
 另外有个 `/__mock/control`,`verify.mjs` 用它在运行时改测速端点的行为(固定延迟值、故意变慢),
 好采到「乐观写入」的中间态。
 
@@ -121,6 +143,10 @@ test/
   verify.mjs         行为冒烟
   collapse.mjs       折叠动画时序回归
   setup.mjs          设置页登录与自动连接回归
+  revision.mjs       版本检查与页面可用性回归
+  switch.mjs         后端切换与迟到响应回归
+  isolation.mjs      会话隔离与内核升级权限回归
+  measurements.mjs   测速、地图统计与升级保护回归
   mock-server.mjs    假的 mihomo 后端(也可单独跑)
   lib/
     harness.mjs      假后端 + 静态服务 + Chrome + 打开代理页,串成一件事

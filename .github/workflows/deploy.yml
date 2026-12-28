@@ -41,9 +41,16 @@ jobs:
           body: |
             Mihomo dashboard based on upstream 3.31.0. Thanks to Zephyruso and all contributors.
 
-            Fix stale backend actions, latency results, notification rendering and map totals.
-            Refresh controller data after reconnect and check the dashboard update source.
-            Require explicit permission per backend for manual and automatic core upgrades.
+            ### Features
+
+            - Add HarmonyOS Sans and Inter.
+            - Update PingFang SC to 21.0d1e1.
+
+            ### Bug Fixes
+
+            - Restore variable font weights for MiSans.
+            - Fix font selection and fallback for individual builds.
+            - Remove Sarasa UI SC and the CDN font build.
 
             Commit `${{ github.sha }}`
 

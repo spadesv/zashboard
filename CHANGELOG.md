@@ -1,11 +1,17 @@
 # Changelog
 
-## 3.31.0-r3 (unreleased)
+## 3.31.0-r3
 
-- Restore variable MiSans weights and use its native text weights.
-- Update PingFang SC Regular to 21.0d1e1.
-- Add HarmonyOS Sans and Inter. Remove Sarasa UI SC and the CDN build.
-- Limit font choices to the installed build and fall back to its default.
+### Features
+
+- Add HarmonyOS Sans and Inter.
+- Update PingFang SC to 21.0d1e1.
+
+### Bug Fixes
+
+- Restore variable font weights for MiSans.
+- Fix font selection and fallback for individual builds.
+- Remove Sarasa UI SC and the CDN font build.
 
 ## 3.31.0-r2
 

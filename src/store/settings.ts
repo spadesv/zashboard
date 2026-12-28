@@ -1,3 +1,4 @@
+import { fontOptions } from '@/assets/load-fonts'
 import { useStorage } from '@/composables/use-storage'
 import { DEFAULT_SETTINGS_MENU_ORDER } from '@/config/settings-items'
 import {
@@ -169,15 +170,12 @@ export const isSidebarCollapsed = computed({
     isSidebarCollapsedConfig.value = value
   },
 })
-const fontConfig = useStorage<FONTS>('config/font', FONTS.MI_SANS)
+const fontConfig = useStorage<FONTS>('config/font', fontOptions[0].value)
 export const font = computed({
-  get: () => {
-    const mode = import.meta.env.MODE
-    if (Object.values(FONTS).includes(mode as FONTS)) {
-      return mode as FONTS
-    }
-    return fontConfig.value
-  },
+  get: () =>
+    fontOptions.some(({ value }) => value === fontConfig.value)
+      ? fontConfig.value
+      : fontOptions[0].value,
   set: (val) => {
     fontConfig.value = val
   },

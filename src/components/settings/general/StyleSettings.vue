@@ -49,7 +49,7 @@
         <SelectInput
           class="select select-sm w-48"
           v-model="font"
-          :options="fontOptions.map((value) => ({ value, label: value }))"
+          :options="fontOptions"
         />
       </SettingItem>
       <SettingItem :setting-key="k.emoji">
@@ -82,7 +82,8 @@ import SettingItem from '@/components/settings/SettingItem.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
-import { EMOJIS, FONTS } from '@/constant'
+import { fontOptions } from '@/assets/load-fonts'
+import { EMOJIS } from '@/constant'
 import { autoTheme, customCSS, darkTheme, defaultTheme, emoji, font } from '@/store/settings'
 import { PencilSquareIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'
@@ -113,15 +114,5 @@ const hasVisibleStyleItems = computed(() => {
     isVisibleEmoji.value ||
     isVisibleCustomCSS.value
   )
-})
-
-const fontOptions = computed(() => {
-  const mode = import.meta.env.MODE
-
-  if (Object.values(FONTS).includes(mode as FONTS)) {
-    return [mode]
-  }
-
-  return Object.values(FONTS)
 })
 </script>

@@ -232,7 +232,7 @@ checkUIUpdate()
   max-width: 100%;
   overflow: hidden;
   font-size: 0.625rem;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium, 500);
   line-height: 0.75rem;
   letter-spacing: 0.01em;
   text-overflow: ellipsis;
@@ -240,7 +240,7 @@ checkUIUpdate()
 }
 
 .tab-bar-item[aria-current='page'] .tab-bar-label {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold, 600);
 }
 
 @media (prefers-reduced-motion: reduce) {

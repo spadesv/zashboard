@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.31.0-r3 (unreleased)
+
+- Restore variable MiSans weights and use its native text weights.
+- Update PingFang SC Regular to 21.0d1e1.
+- Add HarmonyOS Sans and Inter. Remove Sarasa UI SC and the CDN build.
+- Limit font choices to the installed build and fall back to its default.
+
 ## 3.31.0-r2
 
 - Cancel stale controller actions, requests and latency queues on session changes.

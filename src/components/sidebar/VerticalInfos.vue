@@ -89,7 +89,7 @@ const { showTip } = useTooltip()
 
 .sidebar-stat-value {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium, 500);
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;

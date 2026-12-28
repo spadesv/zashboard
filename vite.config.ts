@@ -21,10 +21,10 @@ const getGitCommitId = (): string => {
   }
 }
 
-// Selects which fonts get bundled. One of:
-//   all (default) | cdn | firasans | misans | pingfang | sarasa | none
-// See src/assets/load-fonts.ts for what each value loads.
 const font = process.env.FONT || 'all'
+if (!['all', 'misans', 'harmonyos', 'pingfang', 'inter', 'firasans', 'none'].includes(font)) {
+  throw new Error(`Unknown font build: ${font}`)
+}
 
 // https://vite.dev/config/
 export default defineConfig({

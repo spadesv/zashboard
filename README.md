@@ -15,7 +15,7 @@
 
 ### 关于这个 Fork
 
-基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有设计与使用体验，专注于 Mihomo 的兼容性、稳定性与长期维护。修订版本以 `-r1`、`-r2` 递增。
+基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有设计与使用体验，专注于 Mihomo 的兼容性、稳定性与长期维护。修订版本按 `-r1`、`-r2`、`-r3` 递增。
 
 ### 更新说明
 
@@ -61,6 +61,10 @@ http://192.168.1.1:9090/ui/#/setup?hostname=192.168.1.2&port=9090
 corepack pnpm install --frozen-lockfile
 corepack pnpm dev
 ```
+
+默认构建在本地打包 MiSans、HarmonyOS Sans、PingFang SC、Inter 和 Fira Sans，也可选择 System UI。字体文件随面板提供，无需连接字体 CDN。[字体来源与版本](./src/assets/fonts/README.md)
+
+如只需一种字体，可用 `corepack pnpm build:misans-only`，将 `misans` 换成 `harmonyos`、`pingfang`、`inter` 或 `firasans` 即可切换构建。使用 `corepack pnpm build:no-fonts` 时仅提供 System UI，保留旗帜字体。
 
 发布前先检查类型并构建。浏览器测试需要 Chrome 或 Chromium，具体用法见[测试说明](./test/README.md)。本地构建的文件位于 `dist/`。
 

@@ -1,15 +1,27 @@
 @theme {
   --font-MiSans-NotoEmoji: 'MiSans-VF', 'NotoEmoji', system-ui;
-  --font-SarasaUI-NotoEmoji: 'SarasaUiSC-Regular', 'NotoEmoji', system-ui;
+  --font-HarmonyOS-NotoEmoji: 'HarmonyOS Sans ASCII', 'HarmonyOS Sans SC', 'NotoEmoji', system-ui;
+  --font-Inter-NotoEmoji: 'Inter', 'NotoEmoji', system-ui;
   --font-PingFang-NotoEmoji: 'PingFangSC-Regular', 'NotoEmoji', system-ui;
   --font-FiraSans-NotoEmoji: 'Fira Sans', 'NotoEmoji', system-ui;
   --font-SystemUI-NotoEmoji: 'NotoEmoji', system-ui;
 
   --font-MiSans-Twemoji: 'MiSans-VF', 'Twemoji', system-ui;
-  --font-SarasaUI-Twemoji: 'SarasaUiSC-Regular', 'Twemoji', system-ui;
+  --font-HarmonyOS-Twemoji: 'HarmonyOS Sans ASCII', 'HarmonyOS Sans SC', 'Twemoji', system-ui;
+  --font-Inter-Twemoji: 'Inter', 'Twemoji', system-ui;
   --font-PingFang-Twemoji: 'PingFangSC-Regular', 'Twemoji', system-ui;
   --font-FiraSans-Twemoji: 'Fira Sans', 'Twemoji', system-ui;
   --font-SystemUI-Twemoji: 'Twemoji', system-ui;
+}
+
+/* Use MiSans' native weight scale. */
+.font-MiSans-NotoEmoji,
+.font-MiSans-Twemoji {
+  --font-weight-normal: 330;
+  --font-weight-medium: 380;
+  --font-weight-semibold: 520;
+  --font-weight-bold: 630;
+  font-weight: var(--font-weight-normal);
 }
 
 @layer utilities {

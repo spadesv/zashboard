@@ -52,7 +52,7 @@
 .nav-item[aria-current='page'],
 .nav-item[aria-selected='true'] {
   color: var(--color-base-content);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium, 500);
 }
 
 @media (hover: hover) {

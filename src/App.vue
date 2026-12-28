@@ -36,14 +36,16 @@ initNotification(toast as Ref<HTMLElement>)
 const FONT_CLASS_MAP = {
   [EMOJIS.TWEMOJI]: {
     [FONTS.MI_SANS]: 'font-MiSans-Twemoji',
-    [FONTS.SARASA_UI]: 'font-SarasaUI-Twemoji',
+    [FONTS.HARMONY_OS]: 'font-HarmonyOS-Twemoji',
+    [FONTS.INTER]: 'font-Inter-Twemoji',
     [FONTS.PING_FANG]: 'font-PingFang-Twemoji',
     [FONTS.FIRA_SANS]: 'font-FiraSans-Twemoji',
     [FONTS.SYSTEM_UI]: 'font-SystemUI-Twemoji',
   },
   [EMOJIS.NOTO_COLOR_EMOJI]: {
     [FONTS.MI_SANS]: 'font-MiSans-NotoEmoji',
-    [FONTS.SARASA_UI]: 'font-SarasaUI-NotoEmoji',
+    [FONTS.HARMONY_OS]: 'font-HarmonyOS-NotoEmoji',
+    [FONTS.INTER]: 'font-Inter-NotoEmoji',
     [FONTS.PING_FANG]: 'font-PingFang-NotoEmoji',
     [FONTS.FIRA_SANS]: 'font-FiraSans-NotoEmoji',
     [FONTS.SYSTEM_UI]: 'font-SystemUI-NotoEmoji',

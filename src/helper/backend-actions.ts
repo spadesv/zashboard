@@ -42,6 +42,20 @@ export type BackendAction = {
 export const showUpgradeCoreModal = ref(false)
 export const showUpdateConfigModal = ref(false)
 
+export const runProviderAction = async (
+  name: string,
+  action: (name: string) => Promise<void>,
+  refresh: () => Promise<void>,
+) => {
+  const signal = backendSignal.value
+  try {
+    await action(name)
+    if (!signal.aborted) await refresh()
+  } catch (error) {
+    if (!signal.aborted) notifyRequestError(error)
+  }
+}
+
 const reloadAll = () => {
   fetchConfigs().catch(notifyRequestError)
   fetchRules().catch(notifyRequestError)

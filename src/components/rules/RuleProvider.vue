@@ -49,7 +49,7 @@ import { rulesFilter } from '@/store/rules'
 import { updateRuleProvider } from '@/assembly/rules'
 import HighlightText from '@/components/common/HighlightText.vue'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
-import { notifyRequestError } from '@/helper/request-error'
+import { runProviderAction } from '@/helper/backend-actions'
 import { fromNow } from '@/helper/utils'
 import { fetchRules } from '@/assembly/rules'
 import type { RuleProvider } from '@/types'
@@ -67,10 +67,7 @@ const updateRuleProviderClickHandler = async () => {
 
   isUpdating.value = true
   try {
-    await updateRuleProvider(props.ruleProvider.name)
-    await fetchRules()
-  } catch (e) {
-    notifyRequestError(e)
+    await runProviderAction(props.ruleProvider.name, updateRuleProvider, fetchRules)
   } finally {
     isUpdating.value = false
   }

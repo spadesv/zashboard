@@ -49,7 +49,11 @@
           <input
             type="number"
             class="input input-sm w-20"
-            v-model="speedtestTimeout"
+            min="1"
+            max="32767"
+            step="1"
+            :value="speedtestTimeout"
+            @change="setSpeedtestTimeout"
           />
           ms
         </SettingItem>
@@ -243,6 +247,12 @@ import { useI18n } from 'vue-i18n'
 import TextInput from '../../common/TextInput.vue'
 import GroupTestUrlsSettings from './GroupTestUrlsSettings.vue'
 import IconSettings from './IconSettings.vue'
+
+const setSpeedtestTimeout = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  speedtestTimeout.value = input.valueAsNumber
+  input.value = String(speedtestTimeout.value)
+}
 
 const k = PROXIES_ITEM_KEYS
 const isVisibleSpeedtestUrl = useIsSettingVisible(k.speedtestUrl)

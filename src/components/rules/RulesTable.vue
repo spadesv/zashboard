@@ -66,6 +66,7 @@ import {
   toggleRuleDisabledWithSideEffects,
 } from '@/helper/rules'
 import { RULE_TAB_TYPE } from '@/constant'
+import { runProviderAction } from '@/helper/backend-actions'
 import { notifyRequestError } from '@/helper/request-error'
 import { fromNow, PROXIES_PARENT_CLASS } from '@/helper/utils'
 import { displayLatencyInRule, displayNowNodeInRule } from '@/store/settings'
@@ -126,10 +127,7 @@ const updateProviderHandler = async (name: string) => {
 
   updatingProviders.value.push(name)
   try {
-    await updateRuleProvider(name)
-    await fetchRules()
-  } catch (e) {
-    notifyRequestError(e)
+    await runProviderAction(name, updateRuleProvider, fetchRules)
   } finally {
     updatingProviders.value = updatingProviders.value.filter((item) => item !== name)
   }

@@ -110,6 +110,7 @@ import {
   isUpdateableRuleSet as checkUpdateableRuleSet,
   toggleRuleDisabledWithSideEffects,
 } from '@/helper/rules'
+import { runProviderAction } from '@/helper/backend-actions'
 import { notifyRequestError } from '@/helper/request-error'
 import { useTooltip } from '@/composables/use-tooltip'
 import { proxyGroupList } from '@/assembly/proxies'
@@ -172,10 +173,7 @@ const updateRuleProviderClickHandler = async () => {
 
   isUpdating.value = true
   try {
-    await updateRuleProvider(props.rule.payload)
-    await fetchRules()
-  } catch (e) {
-    notifyRequestError(e)
+    await runProviderAction(props.rule.payload, updateRuleProvider, fetchRules)
   } finally {
     isUpdating.value = false
   }

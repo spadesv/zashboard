@@ -101,23 +101,24 @@ export const renderRoutes = computed(() =>
 )
 
 export const applyCustomThemes = () => {
-  document.querySelectorAll('.custom-theme').forEach((style) => {
-    style.remove()
-  })
-  customThemes.value.forEach((theme) => {
+  document.head.querySelectorAll('style.custom-theme').forEach((style) => style.remove())
+  if (!Array.isArray(customThemes.value)) return
+  for (const theme of customThemes.value) {
+    if (!theme || typeof theme.name !== 'string') continue
     const style = document.createElement('style')
-    const styleString = Object.entries(theme)
-      .filter(([key]) => !['prefersdark', 'default', 'name', 'type', 'id'].includes(key))
-      .map(([key, value]) => `${key}:${value}`)
-      .join(';')
-
-    style.innerHTML = `[data-theme="${theme.name}"] {
-      ${styleString} 
-    }`
-
     style.className = `custom-theme ${theme.name}`
+    style.textContent = `[data-theme="${CSS.escape(theme.name)}"] {}`
     document.head.appendChild(style)
-  })
+    const rule = style.sheet?.cssRules[0]
+    if (!(rule instanceof CSSStyleRule)) continue
+
+    for (const [key, value] of Object.entries(theme)) {
+      if (!/^(?:color-scheme|--(?:border|depth|noise|(?:color|radius|size)-[\w-]+))$/.test(key))
+        continue
+      if (typeof value !== 'string' || /[;{}]/.test(value)) continue
+      rule.style.setProperty(key, value)
+    }
+  }
 }
 
 export const applyCustomCSS = () => {

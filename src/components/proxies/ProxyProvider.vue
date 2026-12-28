@@ -78,7 +78,7 @@ import { can } from '@/assembly/backend'
 import { proxyProviderHealthCheck, updateProxyProvider } from '@/assembly/proxies'
 import { useBounceOnVisible } from '@/composables/use-bounce-on-visible'
 import { useRenderProxyList } from '@/composables/use-render-proxy-list'
-import { notifyRequestError } from '@/helper/request-error'
+import { runProviderAction } from '@/helper/backend-actions'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { proxyProviederList } from '@/assembly/proxies'
@@ -150,10 +150,7 @@ const healthCheckClickHandler = async () => {
 
   isHealthChecking.value = true
   try {
-    await proxyProviderHealthCheck(props.name)
-    await fetchProxies()
-  } catch (e) {
-    notifyRequestError(e)
+    await runProviderAction(props.name, proxyProviderHealthCheck, fetchProxies)
   } finally {
     isHealthChecking.value = false
   }
@@ -164,10 +161,7 @@ const updateProviderClickHandler = async () => {
 
   isUpdating.value = true
   try {
-    await updateProxyProvider(props.name)
-    await fetchProxies()
-  } catch (e) {
-    notifyRequestError(e)
+    await runProviderAction(props.name, updateProxyProvider, fetchProxies)
   } finally {
     isUpdating.value = false
   }

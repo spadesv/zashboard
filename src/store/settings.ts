@@ -28,6 +28,7 @@ import {
   TEST_URL,
   type THEME,
 } from '@/constant'
+import { DEFAULT_SPEEDTEST_TIMEOUT, normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
 import { computed } from 'vue'
@@ -314,7 +315,13 @@ export const proxyFolderMode = useStorage<FOLDER_MODE>(
 
 export const speedtestUrl = useStorage<string>('config/speedtest-url', TEST_URL)
 export const independentLatencyTest = useStorage('config/independent-latency-test', false)
-export const speedtestTimeout = useStorage<number>('config/speedtest-timeout', 5000)
+const storedTimeout = useStorage('config/speedtest-timeout', String(DEFAULT_SPEEDTEST_TIMEOUT))
+export const speedtestTimeout = computed({
+  get: () => normalizeSpeedtestTimeout(storedTimeout.value),
+  set: (value: number) => {
+    storedTimeout.value = String(normalizeSpeedtestTimeout(value))
+  },
+})
 export const speedtestMode = useStorage<SPEEDTEST_MODE>(
   'config/speedtest-mode',
   SPEEDTEST_MODE.DASHBOARD,

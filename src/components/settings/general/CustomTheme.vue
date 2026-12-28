@@ -15,7 +15,7 @@
           </div>
           <div
             class="border-base-content h-6 w-6 rounded border-2"
-            :style="`background-color: ${customTheme[color as keyof typeof customTheme]};`"
+            :style="{ backgroundColor: customTheme[color] }"
           ></div>
           <input
             class="h-1 w-1 opacity-0"

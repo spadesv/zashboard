@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.31.0-r5 (unreleased)
+
+### Bug Fixes
+
+- Ignore stale provider updates and health checks after switching backends.
+- Clear the source IP filter when switching backends.
+- Keep IPv6 test results tied to the original node and provider.
+- Validate latency test timeouts against Mihomo's single-node limit.
+- Escape custom theme names and isolate style declarations.
+
 ## 3.31.0-r4
 
 ### Features

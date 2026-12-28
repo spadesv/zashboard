@@ -1,3 +1,5 @@
+import { normalizeSpeedtestTimeout } from './speedtest-timeout'
+
 type Settings = Record<string, string>
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -27,7 +29,14 @@ const folders = records(
 // Backups contain localStorage strings, including serialized collections.
 const structures: Record<string, (value: unknown) => boolean> = {
   'overview-card-order': records(({ card, visible }) => isString(card) && isBoolean(visible)),
-  'custom-themes': records((theme) => isString(theme.name) && Object.values(theme).every(isString)),
+  'custom-themes': records(
+    (theme) =>
+      isString(theme.name) &&
+      Object.entries(theme).every(
+        ([key, value]) =>
+          isString(value) || ((key === 'default' || key === 'prefersdark') && isBoolean(value)),
+      ),
+  ),
   'source-ip-label-list': records(
     ({ key, label, scope }) =>
       isString(key) && isString(label) && (scope === undefined || strings(scope)),
@@ -73,7 +82,9 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
   if (!isDashboardSettings(settings)) throw new Error('Invalid dashboard settings')
   const previous = new Map<string, string | null>()
   try {
-    for (const [key, value] of Object.entries(settings)) {
+    for (const [key, raw] of Object.entries(settings)) {
+      const value =
+        key === 'config/speedtest-timeout' ? String(normalizeSpeedtestTimeout(raw)) : raw
       const old = localStorage.getItem(key)
       if (old === value) continue
       localStorage.setItem(key, value)

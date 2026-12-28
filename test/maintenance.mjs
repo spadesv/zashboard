@@ -301,7 +301,9 @@ try {
     const url = 'https://api.github.com/repos/spadesv/zashboard/releases/latest'
     const cacheKey = 'cache/' + url
     const version = zashboardVersion.value
-    const data = { tag_name: 'v3.31.0-r5' }
+    const data = {
+      tag_name: version.replace(/-r(\d+)$/, (_, revision) => `-r${Number(revision) + 1}`),
+    }
     const storage = Storage.prototype
     const { getItem, setItem, removeItem } = storage
     const denied = () => {
@@ -462,6 +464,133 @@ try {
     down: [13, 2, 'failed'],
   })
   console.log('IP labels and stream failure isolation passed.')
+
+  const checkLatency = async () => {
+    const p = await import('/src/assembly/proxies/index.ts')
+    const { driver } = await import('/src/assembly/driver/index.ts')
+    const { speedtestTimeout, speedtestMode, IPv6test } = await import('/src/store/settings.ts')
+    const { applyDashboardSettingsToStorage } = await import('/src/helper/dashboard-settings.ts')
+    const api = driver().proxies
+    const name = p.proxyMap.value['Group-000'].all[0]
+    const original = p.getProviderNameByProxy(name)
+    const other = p.proxyProviederList.value.find((item) => item.name !== original)
+    other.proxies.push({ ...p.proxyMap.value[name], 'provider-name': other.name })
+    IPv6test.value = true
+    speedtestMode.value = 'core'
+    let finish
+    api.testGroup = () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    const group = p.proxyGroupLatencyTest('Group-000')
+    p.proxyMap.value[name]['provider-name'] = other.name
+    api.testGroup = async () => ({ [name]: 20 })
+    finish({ [name]: 15 })
+    await group
+    const ipv6 = [original, other.name].map((owner) => p.getIPv6ByName(name, owner) ?? null)
+    IPv6test.value = false
+    const timeouts = []
+    api.testProviderNode = async (_provider, _node, _url, timeout) => {
+      timeouts.push(timeout)
+      return 10
+    }
+    for (const value of [1, 32767, 0, 32768, 1.5, NaN]) {
+      speedtestTimeout.value = value
+      await p.proxyLatencyTest(name)
+    }
+    await p.proxyLatencyTest(name, undefined, -1)
+    applyDashboardSettingsToStorage({ 'config/speedtest-timeout': '123ms' })
+    return { ipv6, timeouts, imported: localStorage.getItem('config/speedtest-timeout') }
+  }
+  assert.deepEqual(await page.evaluate(`(${checkLatency.toString()})()`), {
+    ipv6: [true, null],
+    timeouts: [1, 32767, 5000, 5000, 5000, 5000, 5000],
+    imported: '5000',
+  })
+
+  const checkThemes = async () => {
+    const { customThemes, customCSS } = await import('/src/store/settings.ts')
+    const { applyCustomThemes, applyCustomCSS } = await import('/src/helper/index.ts')
+    const { DEFAULT_THEME } = await import('/src/constant/index.ts')
+    const { isDashboardSettings } = await import('/src/helper/dashboard-settings.ts')
+    const theme = {
+      ...DEFAULT_THEME,
+      name: 'Blue "night" [A]',
+      '--color-primary': '#123456',
+      '--color-extra': 'oklch(70% 0.1 30)',
+      '--radius-box': '1rem; --leaked: 1',
+      position: 'fixed',
+    }
+    customThemes.value = [theme]
+    applyCustomThemes()
+    customCSS.value = '.theme-test { --user-css: ok }'
+    applyCustomCSS()
+    const el = document.createElement('div')
+    el.className = 'theme-test'
+    el.dataset.theme = theme.name
+    document.body.appendChild(el)
+    const rule = document.head.querySelector('style.custom-theme').sheet.cssRules[0]
+    const css = getComputedStyle(el)
+    return [
+      isDashboardSettings({ 'config/custom-themes': JSON.stringify([theme]) }),
+      css.getPropertyValue('--color-primary').trim(),
+      css.getPropertyValue('--color-extra').trim(),
+      css.getPropertyValue('--user-css').trim(),
+      rule.style.getPropertyValue('--leaked'),
+      rule.style.position,
+    ]
+  }
+  assert.deepEqual(await page.evaluate(`(${checkThemes.toString()})()`), [
+    true,
+    '#123456',
+    'oklch(70% 0.1 30)',
+    'ok',
+    '',
+    '',
+  ])
+
+  const checkProviders = async () => {
+    const { runProviderAction } = await import('/src/helper/backend-actions.ts')
+    const { sourceIPFilter, connectionFilter } = await import('/src/store/connections.ts')
+    const { activeBackend, beginBackendSession, addBackend } = await import('/src/store/setup.ts')
+    sourceIPFilter.value = ['192.0.2.1']
+    connectionFilter.value = 'example'
+    beginBackendSession()
+    const retained = sourceIPFilter.value?.[0]
+    let refreshes = 0
+    const refresh = async () => {
+      refreshes++
+    }
+    await runProviderAction('current', async () => {}, refresh)
+    const pending = runProviderAction('old', async () => {}, refresh)
+    const failed = runProviderAction(
+      'old',
+      async () => {
+        throw Error('stale provider error')
+      },
+      refresh,
+    )
+    const { uuid, ...backend } = activeBackend.value
+    addBackend({ ...backend, label: 'second' })
+    await Promise.all([pending, failed])
+    return [
+      activeBackend.value.uuid !== uuid,
+      retained,
+      sourceIPFilter.value,
+      connectionFilter.value,
+      refreshes,
+      document.body.textContent.includes('stale provider error'),
+    ]
+  }
+  assert.deepEqual(await page.evaluate(`(${checkProviders.toString()})()`), [
+    true,
+    '192.0.2.1',
+    null,
+    'example',
+    1,
+    false,
+  ])
+  console.log('Latency identity, timeouts, custom themes and provider sessions passed.')
 } finally {
   await harness.close()
   await server.close()

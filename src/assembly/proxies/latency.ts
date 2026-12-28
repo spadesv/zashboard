@@ -4,6 +4,7 @@ import { IPV6_TEST_URL, PROXY_TYPE, SPEEDTEST_MODE } from '@/constant'
 import { isProxyGroup } from '@/helper'
 import { showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
+import { normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
 import { i18n } from '@/i18n'
 import { independentLatencyTest, IPv6test, speedtestMode, speedtestTimeout } from '@/store/settings'
 import { backendSignal } from '@/store/setup'
@@ -41,7 +42,8 @@ const prepare = (name: string, url: string, provider?: string) => {
   const target = independentLatencyTest.value ? name : now
   const source = provider ?? getProviderNameByProxy(target)
   const test = beginTest(target, url, source)
-  return { name, now, target, source, ...test }
+  const ipv6Source = now === target ? source : getProviderNameByProxy(now)
+  return { name, now, target, source, ipv6Source, ipv6Key: identity(now, ipv6Source), ...test }
 }
 type Test = ReturnType<typeof prepare>
 const single = async (test: Test, url: string, timeout: number) => {
@@ -52,10 +54,9 @@ const single = async (test: Test, url: string, timeout: number) => {
       : driver().proxies.testNode(node, url, timeout)
   if (!current()) return
   if (IPv6test.value) {
-    const provider = now === target ? source : getProviderNameByProxy(now)
-    const ipv6 = await request(now, provider, IPV6_TEST_URL, 2000).then(valid, () => false)
+    const ipv6 = await request(now, test.ipv6Source, IPV6_TEST_URL, 2000).then(valid, () => false)
     if (!current()) return
-    IPv6Map.value[identity(now, provider)] = ipv6
+    IPv6Map.value[test.ipv6Key] = ipv6
   }
   try {
     const delay = await request(target, source, url, timeout)
@@ -78,7 +79,7 @@ export const proxyLatencyTest = async (
 ) => {
   if (!can('latencyTest')) return
   const signal = backendSignal.value
-  const ok = await single(prepare(name, url, provider), url, timeout)
+  const ok = await single(prepare(name, url, provider), url, normalizeSpeedtestTimeout(timeout))
   if (signal.aborted || ok === undefined) return
   if (!ok)
     showNotification({
@@ -157,7 +158,7 @@ export const proxyGroupLatencyTest = async (name: string) => {
     const ipv6 = await request(IPV6_TEST_URL).catch(() => null)
     if (signal.aborted) return
     for (const test of tests)
-      if (test.current()) IPv6Map.value[identity(test.now)] = valid(ipv6?.[test.name] ?? 0)
+      if (test.current()) IPv6Map.value[test.ipv6Key] = valid(ipv6?.[test.name] ?? 0)
   }
   try {
     const data = await request(url)

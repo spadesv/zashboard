@@ -42,21 +42,13 @@ jobs:
           body: |
             Mihomo dashboard based on upstream 3.31.0. Thanks to Zephyruso and all contributors.
 
-            ### Features
-
-            - Blur the backdrop of two-column proxy groups on mobile.
-            - Precache flag and WOFF fonts for offline use.
-
             ### Bug Fixes
 
-            - Respect IP lookup rate limits and ignore stale results.
-            - Check the dashboard update source after loading the controller configuration.
-            - Keep update checks working when local storage is unavailable.
-            - Check controller connectivity before reporting a stream failure.
-            - Handle invalid IP labels and missing proxy nodes.
-            - Validate dashboard backups and verify uploads to Mihomo.
-            - Keep topology tooltips and empty states in sync while paused.
-            - Rank domains by total downloads and recover from GeoIP worker failures.
+            - Ignore stale provider updates and health checks after switching backends.
+            - Clear the source IP filter when switching backends.
+            - Keep IPv6 test results tied to the original node and provider.
+            - Validate latency test timeouts against Mihomo's single-node limit.
+            - Escape custom theme names and isolate style declarations.
 
             Commit `${{ github.sha }}`
 

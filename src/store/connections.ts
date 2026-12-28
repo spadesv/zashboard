@@ -25,7 +25,7 @@ import {
 } from '@/helper'
 import { toSearchRegex } from '@/helper/search'
 import type { Connection } from '@/types'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   connectionCardLines,
   connectionTableColumns,
@@ -33,6 +33,7 @@ import {
   proxyChainDirection,
   showFullProxyChain,
 } from './settings'
+import { activeUuid } from './setup'
 
 export const connectionTabShow = ref(CONNECTION_TAB_TYPE.ACTIVE)
 export const showClosedOnly = useStorage<boolean>('config/connection-show-closed-only', false)
@@ -64,6 +65,14 @@ export const quickFilterEnabled = useStorage<boolean>('config/quick-filter-enabl
 export const connectionFilter = ref('')
 export const searchHiddenColumns = useStorage<boolean>('config/search-hidden-columns', false)
 export const sourceIPFilter = ref<string[] | null>(null)
+
+watch(
+  activeUuid,
+  () => {
+    sourceIPFilter.value = null
+  },
+  { flush: 'sync' },
+)
 
 const isDesc = computed(() => {
   return connectionSortDirection.value === SORT_DIRECTION.DESC

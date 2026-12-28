@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.31.0-r2 (review candidate)
+## 3.31.0-r2
 
 - Cancel stale controller actions, requests and latency queues on session changes.
 - Prefer measured delays and keep provider and test URL identities separate.

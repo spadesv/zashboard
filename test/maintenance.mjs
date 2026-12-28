@@ -36,10 +36,10 @@ try {
     const { default: Topology } = await import('/src/components/overview/TopologyCharts.vue')
     const { echarts } = await import('/src/composables/use-echart.ts')
     const pause = (ms) => new Promise((r) => setTimeout(r, ms))
-    const mount = (comp) => {
+    const mount = (comp, props) => {
       const target = document.createElement('div')
       document.body.appendChild(target)
-      const vnode = vue.h(comp)
+      const vnode = vue.h(comp, props)
       vnode.appContext = document.querySelector('#app').__vue_app__._context
       vue.render(vnode, target)
       return {
@@ -52,6 +52,11 @@ try {
       }
     }
     const result = {}
+    const { default: ProxyNodeCard } = await import('/src/components/proxies/ProxyNodeCard.vue')
+    const missing = mount(ProxyNodeCard, { name: 'missing', provider: 'missing' })
+    await missing.vm.handlerLatencyTest()
+    result.missing = [missing.target.childElementCount, missing.vm.typeDescription]
+    missing.close()
     const system = driver().system
     const initial = { ...system }
     let reads = 0
@@ -198,6 +203,7 @@ try {
   }
   const result = await page.evaluate(`(${probe.toString()})()`)
   assert.deepEqual(result, {
+    missing: [0, ''],
     falseSuccess: false,
     reads: 1,
     invalid: [false, false, false, true, false],
@@ -258,6 +264,204 @@ try {
     statuses: ['downloading', 'idle', 'downloading', 'error'],
   })
   console.log('GeoIP download lock, cancellation and retry passed.')
+  const checkUpdates = async () => {
+    const { fetchWithLocalCache } = await import('/src/helper/cache.ts')
+    const { driver } = await import('/src/assembly/driver/index.ts')
+    const { fetchConfigs } = await import('/src/assembly/config.ts')
+    const { upgradeUI, checkUIUpdate, zashboardVersion } = await import('/src/assembly/version.ts')
+    const { autoUpgradeDashboard } = await import('/src/store/settings.ts')
+    const { beginBackendSession } = await import('/src/store/setup.ts')
+    const { confirmDialogState, resolveConfirmDialog } =
+      await import('/src/helper/confirm-dialog.ts')
+    const { getPublicIPInfo } = await import('/src/api/geoip.ts')
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const result = {}
+    const original = window.fetch
+    const codes = async (api, status, retryAfter) => {
+      let calls = 0
+      const start = performance.now()
+      window.fetch = async () => {
+        calls++
+        return new Response(null, {
+          status,
+          headers: retryAfter ? { 'Retry-After': retryAfter } : {},
+        })
+      }
+      await getPublicIPInfo(api).catch(() => {})
+      if (retryAfter === '1') result.waited = performance.now() - start >= 990
+      return calls
+    }
+    result.attempts = [
+      await codes('ipip.net', 400),
+      await codes('ip.sb', 400),
+      await codes('ip.sb', 429, '1'),
+      await codes('ipip.net', 429, '60'),
+    ]
+
+    const url = 'https://api.github.com/repos/spadesv/zashboard/releases/latest'
+    const cacheKey = 'cache/' + url
+    const version = zashboardVersion.value
+    const data = { tag_name: 'v3.31.0-r5' }
+    const storage = Storage.prototype
+    const { getItem, setItem, removeItem } = storage
+    const denied = () => {
+      throw new DOMException('Storage unavailable')
+    }
+    let fetches = 0
+    window.fetch = async () => {
+      fetches++
+      return Response.json(data)
+    }
+    localStorage.setItem(cacheKey, '{')
+    try {
+      storage.setItem = denied
+      result.full =
+        (await fetchWithLocalCache(url, version)).tag_name === data.tag_name &&
+        localStorage.getItem(cacheKey) === null
+      setItem.call(localStorage, cacheKey, '{}')
+      storage.removeItem = denied
+      await fetchWithLocalCache(url, version)
+      storage.getItem = denied
+      await fetchWithLocalCache(url, version)
+    } finally {
+      Object.assign(storage, { getItem, setItem, removeItem })
+      window.fetch = original
+    }
+    result.fetches = fetches
+    localStorage.setItem(cacheKey, JSON.stringify({ timestamp: Date.now(), version, data }))
+    const { config, system } = driver()
+    const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
+    let finish
+    let upgrades = 0
+    system.upgradeUI = async () => {
+      upgrades++
+    }
+    config.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    const loading = fetchConfigs()
+    autoUpgradeDashboard.value = true
+    await checkUIUpdate()
+    await tick()
+    result.before = upgrades
+    finish({ 'external-ui-url': source })
+    await loading
+    await tick()
+    result.after = upgrades
+    config.fetch = async () => ({ 'external-ui-url': 'https://example.invalid/wrong.zip' })
+    await fetchConfigs()
+    result.mismatch = await upgradeUI()
+    result.sources = [source, 'https://example.invalid/wrong.zip'].every((text) =>
+      document.body.textContent.includes(text),
+    )
+    config.fetch = async () => {
+      throw new Error('offline')
+    }
+    await fetchConfigs().catch(() => {})
+    result.failed = await upgradeUI(true)
+    config.fetch = async () => ({})
+    await fetchConfigs()
+    result.unknown = await upgradeUI(true)
+    let starts = 0
+    const manual = upgradeUI(false, () => starts++)
+    await tick()
+    result.confirm = !!confirmDialogState.value && starts === 0
+    resolveConfirmDialog('confirm')
+    result.manual = await manual
+    const stale = upgradeUI()
+    await tick()
+    beginBackendSession()
+    result.stale = await stale
+    result.sent = [starts, upgrades]
+    return result
+  }
+  assert.deepEqual(await page.evaluate(`(${checkUpdates.toString()})()`), {
+    attempts: [2, 1, 2, 1],
+    waited: true,
+    full: true,
+    fetches: 3,
+    before: 0,
+    after: 1,
+    mismatch: false,
+    sources: true,
+    failed: false,
+    unknown: false,
+    confirm: true,
+    manual: true,
+    stale: false,
+    sent: [1, 2],
+  })
+  console.log('IP retry limits, update cache and dashboard upgrade guards passed.')
+  const checkStreams = async () => {
+    const { driver } = await import('/src/assembly/driver/index.ts')
+    const { backendProbe } = await import('/src/assembly/version.ts')
+    const { createClashWebSocket } = await import('/src/api/clash.ts')
+    const { beginBackendSession } = await import('/src/store/setup.ts')
+    const { sourceIPLabelList } = await import('/src/store/settings.ts')
+    const { getIPLabelFromMap } = await import('/src/helper/source-ip.ts')
+    const { initLogs, logs, stopLogs } = await import('/src/assembly/logs.ts')
+    const result = {}
+    sourceIPLabelList.value = [
+      { key: '/[', label: 'invalid' },
+      { key: '[', label: 'bracket' },
+      { key: '10.0.0.1', label: '$&$$' },
+      { key: '/^192', label: 'pattern' },
+      { key: '172.16.0.0/16', label: 'range' },
+      { key: '::1', label: 'suffix' },
+      { key: '10.0.0.2', label: 'other', scope: ['other'] },
+    ]
+    await Promise.resolve()
+    result.labels = ['192.0.2.1', '172.16.0.2', 'fe80::1', '10.0.0.2'].map(getIPLabelFromMap)
+    driver().logs.subscribe = (_, push) => {
+      push([{ type: 'info', payload: '10x0x0x1:80 10.0.0.1:80' }])
+      return { close() {} }
+    }
+    initLogs()
+    result.log = logs.value[0].payload
+    stopLogs()
+    const { WebSocket, setTimeout } = window
+    let probes = 0
+    driver().system.probe = async () => ({ ok: ++probes === 1 })
+    const exhaust = async (path) => {
+      const sockets = []
+      let reconnect
+      window.WebSocket = class {
+        constructor() {
+          sockets.push(this)
+        }
+      }
+      window.setTimeout = (callback, ms, ...args) => {
+        if (ms === 8000) return setTimeout(callback, ms, ...args)
+        reconnect = callback
+      }
+      try {
+        const stream = createClashWebSocket(path)
+        for (let i = 0; i < 13; i++) {
+          sockets[i].onclose({})
+          reconnect()
+        }
+        stream.close()
+      } finally {
+        Object.assign(window, { WebSocket, setTimeout })
+      }
+      await Promise.resolve()
+      return [sockets.length, probes, backendProbe.value.status]
+    }
+    result.logs = await exhaust('logs')
+    result.live = await exhaust('traffic')
+    result.down = await exhaust('memory')
+    beginBackendSession()
+    return result
+  }
+  assert.deepEqual(await page.evaluate(`(${checkStreams.toString()})()`), {
+    labels: ['pattern', 'range', 'suffix', '10.0.0.2'],
+    log: '10x0x0x1:80 10.0.0.1 ($&$$) :80',
+    logs: [13, 0, 'connected'],
+    live: [13, 1, 'connected'],
+    down: [13, 2, 'failed'],
+  })
+  console.log('IP labels and stream failure isolation passed.')
 } finally {
   await harness.close()
   await server.close()

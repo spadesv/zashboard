@@ -125,6 +125,8 @@ const zh: LANG_MESSAGE = {
   coreUpgradeHint: '由软件包管理器维护的内核，请保持关闭。',
   verifyUISource:
     'Mihomo 的 /upgrade/ui 使用 external-ui-url，地址错误会覆盖本分支。请在控制器配置中核对以下地址，确认一致后再继续',
+  uiConfigFailed: '未能加载控制器配置，已阻止面板升级。',
+  uiSourceMismatch: '面板升级来源不匹配，已阻止升级。\n实际来源：{actual}\n预期来源：{expected}',
   unknownUISource: '已跳过面板自动升级，请核对 external-ui-url 后手动升级。',
   upgradeDashboard: '升级面板',
   reloadConfigs: '重载配置',

@@ -125,6 +125,8 @@ const zhTW: LANG_MESSAGE = {
   coreUpgradeHint: '由套件管理器維護的核心，請保持關閉。',
   verifyUISource:
     'Mihomo 的 /upgrade/ui 使用 external-ui-url，位址錯誤會覆蓋本分支。請核對控制器設定中的位址後再繼續',
+  uiConfigFailed: '無法載入控制器設定，已阻止面板升級。',
+  uiSourceMismatch: '面板升級來源不符，已阻止升級。\n實際來源：{actual}\n預期來源：{expected}',
   unknownUISource: '已略過面板自動升級，請核對 external-ui-url 後手動升級。',
   upgradeDashboard: '升級面板',
   reloadConfigs: '重載配置',

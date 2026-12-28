@@ -17,11 +17,34 @@ export interface IPInfo {
 const coordinate = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
-class TransientError extends Error {}
+const backoff = 350
+const maxRetryAfter = 3000
+
+class TransientError extends Error {
+  constructor(
+    message: string,
+    readonly delay = backoff,
+  ) {
+    super(message)
+  }
+}
+
+const retryAfter = (header: string | null) => {
+  if (!header) return backoff
+  const delay = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now()
+  return Math.max(backoff, delay)
+}
 
 const ensureResponseOK = (response: Response, service: string) => {
   if (!response.ok) {
-    if ([408, 500, 502, 503, 504].includes(response.status))
+    if (response.status === 429) {
+      const delay = retryAfter(response.headers.get('Retry-After'))
+      if (delay <= maxRetryAfter) throw new TransientError(response.statusText, delay)
+    }
+    if (
+      (service === IP_INFO_API.IPIP && response.status === 400) ||
+      [408, 500, 502, 503, 504].includes(response.status)
+    )
       throw new TransientError(response.statusText)
     throw new Error(`${service} lookup failed: ${response.status}`)
   }
@@ -196,6 +219,7 @@ const probe = async (api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => 
     const controller = new AbortController()
     const cancel = () => controller.abort()
     signal.addEventListener('abort', cancel, { once: true })
+    let delay = backoff
     const timer = setTimeout(cancel, 6000)
     try {
       const info = await getIPInfo('', api, controller.signal)
@@ -206,11 +230,12 @@ const probe = async (api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => 
       const transient =
         controller.signal.aborted || error instanceof TypeError || error instanceof TransientError
       if (signal.aborted || attempt || !transient) throw error
+      if (error instanceof TransientError) delay = error.delay
     } finally {
       clearTimeout(timer)
       signal.removeEventListener('abort', cancel)
     }
-    await new Promise((resolve) => setTimeout(resolve, 350))
+    await new Promise((resolve) => setTimeout(resolve, delay))
   }
 }
 

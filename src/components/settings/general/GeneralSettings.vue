@@ -181,7 +181,6 @@
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
 import { backendSignal } from '@/store/setup'
-import { dismissNotification } from '@/helper/notification'
 import { upgradeUI } from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
@@ -257,18 +256,18 @@ const hasVisibleInteractionItems = computed(
 const showDashboardUpgrade = computed(() => can('dashboardUpgrade'))
 
 const isUIUpgrading = ref(false)
+let checkingUpgrade = false
 const handlerClickUpgradeUI = async () => {
-  if (isUIUpgrading.value) return
+  if (checkingUpgrade) return
   const signal = backendSignal.value
-  isUIUpgrading.value = true
-  const notifyKey = notifyActionPending('upgradeDashboard')
+  checkingUpgrade = true
+  let notifyKey: string | undefined
   try {
-    const upgraded = await upgradeUI()
-    if (signal.aborted) return
-    if (!upgraded) {
-      dismissNotification(notifyKey)
-      return
-    }
+    const upgraded = await upgradeUI(false, () => {
+      isUIUpgrading.value = true
+      notifyKey = notifyActionPending('upgradeDashboard')
+    })
+    if (signal.aborted || !upgraded) return
     handlerUpgradeSuccess(notifyKey)
     setTimeout(() => {
       if (!signal.aborted) window.location.reload()
@@ -276,6 +275,7 @@ const handlerClickUpgradeUI = async () => {
   } catch (error) {
     if (!signal.aborted) notifyRequestError(error, notifyKey)
   } finally {
+    checkingUpgrade = false
     isUIUpgrading.value = false
   }
 }

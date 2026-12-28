@@ -11,7 +11,7 @@ import { activeBackend, backendSession, backendSignal } from '@/store/setup'
 import type { Backend } from '@/types'
 import { computed, nextTick, ref } from 'vue'
 import { can, core, Core, coreUpgradeAllowed, resetCore } from './backend'
-import { configs } from './config'
+import { configs, waitForConfigs } from './config'
 import { driver } from './driver'
 
 export const version = ref()
@@ -64,30 +64,56 @@ export const upgradeCore = (channel: 'release' | 'alpha' | 'auto') => {
 }
 
 const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
-export const upgradeUI = async (automatic = false) => {
+export const upgradeUI = async (automatic = false, onStart?: () => void) => {
   const signal = backendSignal.value
   const backend = activeBackend.value
-  if (!backend || !can('dashboardUpgrade')) return false
-  const configured = configs.value['external-ui-url']
-  if (configured !== source) {
-    if (automatic || configured) {
+  const current = () =>
+    !signal.aborted && backend === activeBackend.value && can('dashboardUpgrade')
+  if (!backend) return false
+  await coreReady()
+  if (!current()) return false
+
+  let confirmed = false
+  while (current()) {
+    const loaded = await waitForConfigs()
+    if (!current()) return false
+    if (
+      !loaded ||
+      !configs.value ||
+      typeof configs.value !== 'object' ||
+      Array.isArray(configs.value)
+    ) {
+      showNotification({ content: 'uiConfigFailed', type: 'alert-error' })
+      return false
+    }
+    const configured = configs.value['external-ui-url']
+    if (configured === source || (configured == null && confirmed)) {
+      onStart?.()
+      await driver().system.upgradeUI()
+      return !signal.aborted
+    }
+    if (configured != null || automatic) {
       showNotification({
-        content: i18n.global.t('unknownUISource') + '\n' + source,
+        content:
+          configured != null
+            ? i18n.global.t('uiSourceMismatch', { actual: configured, expected: source })
+            : i18n.global.t('unknownUISource') + '\n' + source,
         literal: true,
         type: 'alert-warning',
         timeout: 9000,
       })
       return false
     }
-    const { confirmed } = await showConfirmDialog({
+    const result = await showConfirmDialog({
       signal,
       title: i18n.global.t('upgradeDashboard'),
       message: i18n.global.t('verifyUISource') + '\n' + source,
     })
-    if (!confirmed || signal.aborted || backend !== activeBackend.value) return false
+    if (!result.confirmed) return false
+    // The source may have changed while the dialog was open.
+    confirmed = true
   }
-  await driver().system.upgradeUI()
-  return !signal.aborted
+  return false
 }
 
 const probeBackendVersion = async (backend: Backend, allowUpgrade: boolean) => {

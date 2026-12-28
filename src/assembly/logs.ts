@@ -4,7 +4,7 @@ import { logRetentionLimit, sourceIPLabelList } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import type { Log, LogWithSeq } from '@/types'
 import dayjs from 'dayjs'
-import { throttle } from 'lodash'
+import { escapeRegExp, throttle } from 'lodash'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { can, core, Core } from './backend'
 import { driver } from './driver'
@@ -36,10 +36,11 @@ const createSourceIPMatchers = () => {
     if (scope && !scope.includes(activeBackend.value?.uuid as string)) continue
     if (key.startsWith('/')) continue
 
+    const pattern = escapeRegExp(key)
     if (key.includes(':')) {
-      matchers.push([new RegExp(`${key}]:`, 'ig'), `${key}] (${label}) :`])
+      matchers.push([new RegExp(`${pattern}]:`, 'ig'), `${key}] (${label}) :`])
     } else {
-      matchers.push([new RegExp(`${key}:`, 'ig'), `${key} (${label}) :`])
+      matchers.push([new RegExp(`${pattern}:`, 'ig'), `${key} (${label}) :`])
     }
   }
 
@@ -75,7 +76,7 @@ export const initLogs = () => {
 
       let payload = data.payload
       for (const [regex, label] of matchers) {
-        payload = payload.replace(regex, label)
+        payload = payload.replace(regex, () => label)
       }
 
       pending.unshift({

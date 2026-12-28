@@ -9,7 +9,11 @@
 
 ### Bug Fixes
 
-- Limit IP lookup retries and ignore stale results.
+- Respect IP lookup rate limits and ignore stale results.
+- Check the dashboard update source after loading the controller configuration.
+- Keep update checks working when local storage is unavailable.
+- Check controller connectivity before reporting a stream failure.
+- Handle invalid IP labels and missing proxy nodes.
 - Validate dashboard backups and verify uploads to Mihomo.
 - Keep topology tooltips and empty states in sync while paused.
 - Rank domains by total downloads and recover from GeoIP worker failures.

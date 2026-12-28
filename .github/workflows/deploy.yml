@@ -29,6 +29,7 @@ jobs:
           pnpm test:switch
           pnpm test:isolation
           pnpm test:measurements
+          pnpm test:maintenance
           test ! -e dist.zip
           zip -qr dist.zip dist
           unzip -tq dist.zip
@@ -43,14 +44,19 @@ jobs:
 
             ### Features
 
-            - Add HarmonyOS Sans and Inter.
-            - Update PingFang SC to 21.0d1e1.
+            - Blur the backdrop of two-column proxy groups on mobile.
+            - Precache flag and WOFF fonts for offline use.
 
             ### Bug Fixes
 
-            - Restore variable font weights for MiSans.
-            - Fix font selection and fallback for individual builds.
-            - Remove Sarasa UI SC and the CDN font build.
+            - Respect IP lookup rate limits and ignore stale results.
+            - Check the dashboard update source after loading the controller configuration.
+            - Keep update checks working when local storage is unavailable.
+            - Check controller connectivity before reporting a stream failure.
+            - Handle invalid IP labels and missing proxy nodes.
+            - Validate dashboard backups and verify uploads to Mihomo.
+            - Keep topology tooltips and empty states in sync while paused.
+            - Rank domains by total downloads and recover from GeoIP worker failures.
 
             Commit `${{ github.sha }}`
 

@@ -1,7 +1,7 @@
 import { coreUpgradeAllowed } from '@/assembly/backend'
 import type { ProbeResult } from '@/helper/connectivity'
 import { getUrlFromBackend } from '@/helper/utils'
-import { activeBackend } from '@/store/setup'
+import { activeBackend, backendSignal } from '@/store/setup'
 import type {
   Backend,
   Config,
@@ -133,6 +133,7 @@ export const queryDNSAPI = (params: { name: string; type: string }) => {
 export const streamFailure = shallowRef(0)
 export const createClashWebSocket = <T>(url: string, searchParams?: Record<string, string>) => {
   const backend = activeBackend.value!
+  const signal = backendSignal.value
   const resurl = new URL(`${getUrlFromBackend(backend).replace('http', 'ws')}/${url}`)
 
   resurl.searchParams.append('token', backend.password || '')
@@ -173,7 +174,7 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
     openedAt = 0
     if (++failures > 12) {
       websocket.open = () => {}
-      streamFailure.value++
+      if (url !== 'logs' && !signal.aborted) streamFailure.value++
     }
   }
 

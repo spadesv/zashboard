@@ -1,5 +1,6 @@
 <template>
   <div
+    v-if="node"
     :class="cardClass"
     @contextmenu.stop.prevent="handlerLatencyTest"
   >
@@ -69,7 +70,7 @@ const props = defineProps<{
   groupName?: string
 }>()
 
-const node = computed(() => nodeFor(props.name, props.provider)!)
+const node = computed(() => nodeFor(props.name, props.provider))
 const isLatencyTesting = ref(false)
 const typeFormatter = (type: string) => {
   type = type.toLowerCase()
@@ -81,6 +82,7 @@ const typeFormatter = (type: string) => {
 }
 const isSmallCard = computed(() => proxyCardSize.value === PROXY_CARD_SIZE.SMALL)
 const typeDescription = computed(() => {
+  if (!node.value) return ''
   const type = typeFormatter(node.value.type)
   const smartUsage = smartWeightsMap.value[props.groupName ?? '']?.[props.name]
   const smartDesc = smartUsage ? t(smartUsage) : ''
@@ -104,7 +106,7 @@ const cardClass = computed(() => [
   latencyTipAnimationClass.value,
 ])
 const handlerLatencyTest = async () => {
-  if (isLatencyTesting.value) return
+  if (!node.value || isLatencyTesting.value) return
 
   const signal = backendSignal.value
   isLatencyTesting.value = true
@@ -115,7 +117,7 @@ const handlerLatencyTest = async () => {
     isLatencyTesting.value = false
   }
 
-  if (signal.aborted) return
+  if (signal.aborted || !node.value) return
   if ([PROXY_SORT_TYPE.LATENCY_ASC, PROXY_SORT_TYPE.LATENCY_DESC].includes(proxySortType.value)) {
     highlightProxyNode(props.name)
     await nextTick()

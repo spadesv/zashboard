@@ -124,6 +124,9 @@ const en = {
   coreUpgradeHint: 'Leave this off for cores managed by a package manager.',
   verifyUISource:
     'Mihomo /upgrade/ui uses external-ui-url. An incorrect URL may replace this fork. Continue only after verifying this source in the controller configuration',
+  uiConfigFailed: 'Dashboard upgrade blocked. Failed to load the controller configuration.',
+  uiSourceMismatch:
+    'Dashboard upgrade blocked. The source does not match.\nConfigured: {actual}\nExpected: {expected}',
   unknownUISource:
     'Automatic dashboard upgrade skipped. Verify external-ui-url before upgrading manually.',
   upgradeDashboard: 'Upgrade dashboard',

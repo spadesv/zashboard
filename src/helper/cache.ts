@@ -6,23 +6,36 @@ interface CacheEntry<T> {
   data: T
 }
 
-export const fetchWithLocalCache = async <T>(url: string, version: string): Promise<T> => {
+export const fetchWithLocalCache = async <T extends { tag_name: string }>(
+  url: string,
+  version: string,
+): Promise<T> => {
   const cacheKey = 'cache/' + url
-  const cacheRaw = localStorage.getItem(cacheKey)
-
-  if (cacheRaw) {
+  let raw: string | null = null
+  try {
+    raw = localStorage.getItem(cacheKey)
+  } catch {
+    // Storage may be unavailable.
+  }
+  if (raw !== null) {
     try {
-      const cache: CacheEntry<T> = JSON.parse(cacheRaw)
-      const now = Date.now()
-
-      if (now - cache.timestamp < CACHE_DURATION && cache.version === version) {
+      const cache: CacheEntry<T> = JSON.parse(raw)
+      const age = Date.now() - cache.timestamp
+      if (
+        Number.isFinite(cache.timestamp) &&
+        age >= 0 &&
+        age < CACHE_DURATION &&
+        cache.version === version &&
+        typeof cache.data?.tag_name === 'string' &&
+        cache.data.tag_name
+      )
         return cache.data
-      } else {
-        localStorage.removeItem(cacheKey)
-      }
-    } catch (e) {
-      console.warn('Failed to parse cache for', url, e)
+    } catch {
+      // Discard malformed entries below.
     }
+    try {
+      localStorage.removeItem(cacheKey)
+    } catch {}
   }
 
   const response = await fetch(url, { signal: AbortSignal.timeout(10000) })
@@ -31,11 +44,13 @@ export const fetchWithLocalCache = async <T>(url: string, version: string): Prom
   }
 
   const data: T = await response.json()
-
-  localStorage.setItem(
-    cacheKey,
-    JSON.stringify({ timestamp: Date.now(), version, data } satisfies CacheEntry<T>),
-  )
-
+  try {
+    localStorage.setItem(
+      cacheKey,
+      JSON.stringify({ timestamp: Date.now(), version, data } satisfies CacheEntry<T>),
+    )
+  } catch {
+    // A full cache must not discard a successful update check.
+  }
   return data
 }

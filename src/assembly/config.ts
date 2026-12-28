@@ -24,12 +24,33 @@ export const defaultConfig: Config = {
 
 export const configs = ref<Config>({ ...defaultConfig })
 
-let request = 0
-export const fetchConfigs = async () => {
-  const id = ++request
+let latest: { session: number; promise: Promise<void> } | undefined
+
+export const fetchConfigs = () => {
   const session = backendSession
-  const result = await driver().config.fetch()
-  if (id === request && session === backendSession) configs.value = result
+  const promise = driver()
+    .config.fetch()
+    .then((result) => {
+      if (latest?.promise === promise && session === backendSession) configs.value = result
+    })
+  latest = { session, promise }
+  return promise
+}
+
+export const waitForConfigs = async () => {
+  const session = backendSession
+  while (session === backendSession) {
+    const promise = latest?.session === session ? latest.promise : fetchConfigs()
+    try {
+      await promise
+    } catch {
+      if (latest?.promise !== promise) continue
+      latest = undefined
+      return false
+    }
+    if (latest?.promise === promise) return true
+  }
+  return false
 }
 
 export const updateConfigs = async (cfg: Record<string, string | boolean | object | number>) => {

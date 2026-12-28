@@ -2,12 +2,13 @@ import { streamFailure } from '@/api/clash'
 import { dismissBackendProgress } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { i18n } from '@/i18n'
-import { activeBackend, backendSession, beginBackendSession } from '@/store/setup'
+import { activeBackend, backendSession, backendSignal, beginBackendSession } from '@/store/setup'
 import { watch } from 'vue'
 import { configs, defaultConfig, fetchConfigs } from './config'
 import { initConnections, stopConnections } from './connections'
 import { initLogs, stopLogs } from './logs'
 import { initSatistic, stopSatistic } from './overview'
+import { probeBackend } from './probe'
 import {
   fetchProxies,
   proxyGroupList,
@@ -60,11 +61,23 @@ export const startBackendSession = async () => {
   initSatistic()
 }
 
+let checking: AbortSignal | undefined
 watch(
   streamFailure,
-  () => {
+  async () => {
     const backend = activeBackend.value
-    if (backend)
+    const signal = backendSignal.value
+    if (!backend || checking === signal) return
+    const previous = backendProbe.value
+    checking = signal
+    const result = await probeBackend(backend, 5000, signal)
+    if (checking === signal) checking = undefined
+    if (
+      !result.ok &&
+      !signal.aborted &&
+      backend === activeBackend.value &&
+      previous === backendProbe.value
+    )
       backendProbe.value = {
         uuid: backend.uuid,
         status: 'failed',

@@ -1,6 +1,6 @@
 <template>
   <aside
-    v-if="!isMiddleScreen"
+    v-if="!isMiddleScreen && !isDrawer"
     class="bg-base-100 m-3 flex flex-col overflow-hidden rounded-xl"
     :class="folderManagerOpen ? 'w-80' : 'w-0'"
   >
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import { isDrawer } from '@/composables/use-dialog-state'
 import { isMiddleScreen } from '@/helper/utils'
 import { folderManagerOpen } from '@/store/proxy-folders'
 import DialogWrapper from '../../common/DialogWrapper.vue'

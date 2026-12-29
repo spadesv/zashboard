@@ -408,8 +408,13 @@ const openSetting = async (category: SETTINGS_MENU_KEY, settingKey: string) => {
 }
 
 const refreshPages = async () => {
-  const registrations = await navigator.serviceWorker.getRegistrations()
-  for (const registration of registrations) registration.unregister()
+  try {
+    const scope = new URL('./', document.baseURI).href
+    const registration = await navigator.serviceWorker?.getRegistration(scope)
+    if (registration?.scope === scope) await registration.unregister()
+  } catch {
+    // Refresh even when the browser denies service worker access.
+  }
   window.location.reload()
 }
 

@@ -2,12 +2,11 @@
   <div class="flex h-full flex-col overflow-hidden">
     <header
       class="border-base-300/50 flex items-center gap-2 border-b p-2.5"
-      v-if="!isMiddleScreen"
+      v-if="!isMiddleScreen && !isDrawer"
     >
       <FolderIcon class="h-4 w-4" />
       <h3 class="flex-1 text-sm">{{ $t('folder_manage') }}</h3>
       <button
-        v-if="!isMiddleScreen"
         class="btn btn-circle btn-ghost btn-xs"
         @click="folderManagerOpen = false"
       >
@@ -75,6 +74,7 @@
 </template>
 
 <script setup lang="ts">
+import { isDrawer } from '@/composables/use-dialog-state'
 import { isMiddleScreen } from '@/helper/utils'
 import {
   activeFolderId,

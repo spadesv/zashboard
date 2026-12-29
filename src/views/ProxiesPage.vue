@@ -3,7 +3,7 @@
     class="relative flex size-full overflow-hidden"
     :class="[disableProxiesPageTextSelect ? 'select-none' : '']"
   >
-    <FolderManagerPanel v-if="foldersUiVisible && folderManagerOpen" />
+    <FolderManagerPanel v-if="foldersUiVisible && (isDrawer || folderManagerOpen)" />
     <div
       class="max-md:scrollbar-hidden relative h-full min-w-0 flex-1"
       :class="disableProxiesPageScroll ? 'overflow-y-hidden' : 'overflow-y-scroll'"
@@ -56,6 +56,7 @@ import ProxyGroupChainModal from '@/components/proxies/ProxyGroupChainModal.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
 import { disableProxiesPageScroll, renderProxiesPageItems } from '@/helper/proxies'
 import { PROXY_TAB_TYPE } from '@/constant'
+import { isDrawer } from '@/composables/use-dialog-state'
 import { isMiddleScreen } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { disableProxiesPageTextSelect, twoColumnProxyGroup } from '@/store/settings'

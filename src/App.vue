@@ -8,6 +8,7 @@ import BackendSwitchToast from './components/common/BackendSwitchToast.vue'
 import BackendManager from './components/settings/backend/BackendManager.vue'
 import UpdateConfigModal from './components/settings/backend/UpdateConfigModal.vue'
 import UpgradeCoreModal from './components/settings/backend/UpgradeCoreModal.vue'
+import { useDialogMount } from './composables/use-dialog-state'
 import { useAppearanceVars } from './composables/use-appearance-vars'
 import { useOverscrollLock } from './composables/use-overscroll-lock'
 import { useThemeColor } from './composables/use-theme-color'
@@ -28,6 +29,8 @@ import { emoji, font, theme } from './store/settings'
 import { backendSignal, backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
+const coreDialog = useDialogMount(showUpgradeCoreModal)
+const configDialog = useDialogMount(showUpdateConfigModal)
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
 
@@ -146,12 +149,16 @@ useKeyboard()
     <BackendConnectionError />
     <BackendManager />
     <UpgradeCoreModal
-      v-if="showUpgradeCoreModal"
+      v-if="coreDialog"
+      :key="coreDialog"
       v-model="showUpgradeCoreModal"
+      @after-leave="coreDialog = undefined"
     />
     <UpdateConfigModal
-      v-if="showUpdateConfigModal"
+      v-if="configDialog"
+      :key="configDialog"
       v-model="showUpdateConfigModal"
+      @after-leave="configDialog = undefined"
     />
     <ConfirmDialogHost />
     <div

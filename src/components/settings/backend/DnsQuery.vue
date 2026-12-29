@@ -138,6 +138,8 @@ watch(
 )
 const query = async () => {
   const id = ++request
+  details.value = null
+  resultList.value = []
   saveQueryName(form.name)
 
   try {

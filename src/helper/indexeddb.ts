@@ -1,4 +1,5 @@
 import { useStorage } from '@/composables/use-storage'
+import { showNotification } from '@/helper/notification'
 import { customBackgroundURL } from '@/store/settings'
 import dayjs from 'dayjs'
 import { computed, ref, watch } from 'vue'
@@ -16,76 +17,83 @@ const useIndexedDB = (dbKey: string) => {
       }
       request.onsuccess = () => {
         const db = request.result
-        const store = db.transaction(dbKey, 'readonly').objectStore(dbKey)
+        const pending = new Map<string, string>()
+        const transaction = db.transaction(dbKey, 'readonly')
+        transaction.oncomplete = () => {
+          pending.forEach((value, key) => cacheMap.set(key, value))
+          resolve(db)
+        }
+        transaction.onabort = () => {
+          db.close()
+          reject(transaction.error)
+        }
+        const store = transaction.objectStore(dbKey)
         const cursorRequest = store.openCursor()
 
         cursorRequest.onsuccess = (event) => {
           const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result
 
           if (cursor) {
-            cacheMap.set(cursor.key as string, cursor.value.value)
+            pending.set(cursor.key as string, cursor.value.value)
             cursor.continue()
-          } else {
-            resolve(request.result)
           }
         }
-        cursorRequest.onerror = () => reject(cursorRequest.error)
       }
       request.onerror = () => reject(request.error)
     })
 
-  const dbPromise = openDatabase()
+  let dbPromise: Promise<IDBDatabase> | undefined
+  const database = () =>
+    (dbPromise ??= openDatabase().catch((error) => {
+      dbPromise = undefined
+      throw error
+    }))
 
   const executeTransaction = async <T>(
     mode: IDBTransactionMode,
     operation: (store: IDBObjectStore) => IDBRequest<T>,
   ) => {
-    const db = await dbPromise
+    const db = await database()
     return new Promise<T>((resolve, reject) => {
       const transaction = db.transaction(dbKey, mode)
       const store = transaction.objectStore(dbKey)
       const request = operation(store)
 
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+      transaction.oncomplete = () => resolve(request.result)
+      transaction.onabort = () => reject(transaction.error)
     })
   }
 
   const put = async (key: string, value: string) => {
-    await dbPromise
+    const result = await executeTransaction('readwrite', (store) => store.put({ key, value }))
     cacheMap.set(key, value)
-    return executeTransaction('readwrite', (store) =>
-      store.put({
-        key,
-        value,
-      }),
-    )
+    return result
   }
 
   const get = async (key: string) => {
-    await dbPromise
+    await database()
     return cacheMap.get(key)
   }
 
   const clear = async () => {
-    await dbPromise
+    const result = await executeTransaction('readwrite', (store) => store.clear())
     cacheMap.clear()
-    return executeTransaction('readwrite', (store) => store.clear())
+    return result
   }
 
   const isExists = async (key: string) => {
-    await dbPromise
+    await database()
     return cacheMap.has(key)
   }
 
   const del = async (key: string) => {
-    await dbPromise
+    const result = await executeTransaction('readwrite', (store) => store.delete(key))
     cacheMap.delete(key)
-    return executeTransaction('readwrite', (store) => store.delete(key))
+    return result
   }
 
   const getAllKeys = async () => {
-    await dbPromise
+    await database()
     return Array.from(cacheMap.keys())
   }
 
@@ -110,7 +118,16 @@ export const LOCAL_IMAGE = 'local-image'
 const date = dayjs().format('YYYY-MM-DD')
 const backgroundInDB = ref('')
 const getBackgroundInDB = async () => {
-  backgroundInDB.value = (await getBase64FromIndexedDB()) || ''
+  const url = customBackgroundURL.value
+  try {
+    const image = await getBase64FromIndexedDB()
+    if (url !== customBackgroundURL.value) return
+    if (!image) throw new Error('Background not found')
+    backgroundInDB.value = image
+  } catch {
+    if (url === customBackgroundURL.value)
+      showNotification({ content: 'backgroundReadFailed', type: 'alert-error' })
+  }
 }
 
 watch(

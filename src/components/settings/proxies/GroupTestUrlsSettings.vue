@@ -53,7 +53,9 @@
           </div>
         </template>
       </div>
-      <div class="flex items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto]">
+      <div
+        class="dialog-actions flex items-center gap-2 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto]"
+      >
         <TextInput
           class="w-32 max-sm:col-span-2 max-sm:w-full"
           v-model="newGroupTestUrl.name"

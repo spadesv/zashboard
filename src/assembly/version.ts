@@ -107,7 +107,9 @@ export const upgradeUI = async (automatic = false, onStart?: () => void) => {
     const result = await showConfirmDialog({
       signal,
       title: i18n.global.t('upgradeDashboard'),
-      message: i18n.global.t('verifyUISource') + '\n' + source,
+      message: i18n.global.t('verifyUISource'),
+      copyUrl: source,
+      confirmText: i18n.global.t('confirmUpgrade'),
     })
     if (!result.confirmed) return false
     // The source may have changed while the dialog was open.

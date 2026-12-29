@@ -2,19 +2,22 @@
   <Teleport to="#app-content">
     <Transition
       name="modal"
-      :duration="350"
+      :duration="isDrawer && reducedMotion ? 0 : 350"
+      :appear="isDrawer"
+      @before-leave="onBeforeLeave"
       @after-leave="onAfterLeave"
     >
       <div
-        v-show="isOpen"
-        ref="backdropRef"
-        class="modal"
-        :class="{ 'modal-open': isPresenting }"
+        v-if="isOpen"
+        class="modal modal-open"
+        :class="{ 'mobile-sheet': isDrawer, 'nested-sheet': isDrawer && layer > 0 }"
+        :inert="isDrawer && !top"
         :style="backdropSwipeStyle"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="title ? 'dialog-title' : undefined"
+        :aria-labelledby="title ? titleId : undefined"
         @keydown.escape="close"
+        @keydown.tab="trapTab"
       >
         <div
           class="modal-backdrop w-screen"
@@ -24,7 +27,7 @@
 
         <div
           ref="modalBoxRef"
-          class="modal-box bg-base-100 relative flex flex-col overflow-hidden p-0 outline-none max-md:max-h-[85dvh] max-md:min-h-[40dvh]"
+          class="modal-box bg-base-100 relative flex flex-col overflow-hidden p-0 outline-none"
           :class="boxClass"
           :style="boxSwipeStyle"
           tabindex="-1"
@@ -37,11 +40,11 @@
           @transitionend.self="onBoxTransitionEnd"
         >
           <div
-            v-if="title && isOpen"
-            id="dialog-title"
-            class="border-base-content/10 relative shrink-0 border-b px-4 py-2 text-base font-bold"
+            v-if="title"
+            :id="titleId"
+            class="dialog-heading border-base-content/10 relative shrink-0 border-b px-4 py-2 text-base font-bold"
           >
-            {{ title }}
+            <span class="dialog-title">{{ title }}</span>
             <slot name="title-right" />
             <button
               type="button"
@@ -53,16 +56,12 @@
             </button>
           </div>
           <div
-            v-if="isOpen"
-            class="min-h-0 overflow-y-auto max-md:flex-1 md:max-h-[90dvh]"
-            :class="
-              noPadding
-                ? 'p-0 max-md:pb-[env(safe-area-inset-bottom)]'
-                : 'p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]'
-            "
+            class="dialog-body min-h-0 overflow-y-auto md:max-h-[90dvh]"
+            :class="noPadding ? 'dialog-detail p-0' : 'p-4'"
           >
             <slot />
           </div>
+          <slot name="footer" />
         </div>
       </div>
     </Transition>
@@ -70,11 +69,13 @@
 </template>
 
 <script setup lang="ts">
-import { useDialogOpenState } from '@/composables/use-dialog-state'
+import { isDrawer, useDialogOpenState, useDrawerLayer } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
-import { computed, ref, watch, type CSSProperties } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
+import { computed, ref, watch, useId, onBeforeUnmount, type CSSProperties } from 'vue'
 
-const MOBILE_MEDIA_QUERY = '(width < 48rem)'
+const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+const titleId = useId()
 const DIRECTION_LOCK_DISTANCE = 10
 const VERTICAL_DOMINANCE_RATIO = 1.2
 const MIN_FLING_DISTANCE = 48
@@ -92,6 +93,7 @@ defineProps<{
 }>()
 const emits = defineEmits<{
   (e: 'enter'): void
+  (e: 'after-leave'): void
 }>()
 
 const modalBoxRef = ref<HTMLDivElement | undefined>(undefined)
@@ -125,40 +127,110 @@ const boxSwipeStyle = computed<CSSProperties | undefined>(() => {
   }
 })
 
-const backdropSwipeStyle = computed<CSSProperties | undefined>(() => {
-  if (
-    swipeState.value !== 'dragging' &&
-    swipeState.value !== 'settling' &&
-    swipeState.value !== 'dismissing'
-  )
-    return
+const isPresenting = ref(!!isOpen.value)
+const { layer, top } = useDrawerLayer(isPresenting)
+const viewportHeight = ref(0)
+const keyboardInset = ref(0)
 
-  return {
-    backgroundColor: `oklch(0% 0 0 / ${0.4 * (1 - swipeProgress.value)})`,
-    transition: swipeAnimating.value ? 'background-color 0.25s ease-out' : 'none',
-  }
+watch(
+  () => isDrawer.value && isPresenting.value,
+  (active, _, cleanup) => {
+    const viewport = window.visualViewport
+    if (!active || !viewport) return
+    const update = () => {
+      viewportHeight.value = viewport.height
+      keyboardInset.value = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    cleanup(() => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    })
+  },
+  { immediate: true },
+)
+
+watch(
+  [viewportHeight, keyboardInset],
+  () => {
+    const field = document.activeElement
+    if (keyboardInset.value && field && modalBoxRef.value?.contains(field))
+      field.scrollIntoView({ block: 'center', inline: 'nearest' })
+  },
+  { flush: 'post' },
+)
+
+const backdropSwipeStyle = computed<CSSProperties | undefined>(() => {
+  if (isDrawer.value)
+    return {
+      zIndex: 1000 + layer.value,
+      '--sheet-viewport': viewportHeight.value ? `${viewportHeight.value}px` : '100dvh',
+      '--sheet-inset': `${keyboardInset.value}px`,
+      '--sheet-opacity': layer.value > 0 ? 1 : 1 - swipeProgress.value,
+      '--sheet-fade': swipeState.value === 'dragging' ? '0s' : '0.25s',
+    }
+  return undefined
 })
 
 useDialogOpenState(isOpen)
 
-const isPresenting = ref(!!isOpen.value)
-
-const onAfterLeave = () => {
-  isPresenting.value = false
-  resetSwipe()
+let leaving: Element | undefined
+const onBeforeLeave = (element: Element) => {
+  if (!isDrawer.value) return
+  leaving = element
+  element.querySelector('.modal-box')?.setAttribute('inert', '')
 }
 
-watch(isOpen, (val) => {
-  if (val) {
+// A leaving node no longer receives template updates.
+watch(top, (active) => leaving?.toggleAttribute('inert', !active))
+
+const onAfterLeave = () => {
+  leaving = undefined
+  if (isOpen.value) return
+  isPresenting.value = false
+  resetSwipe()
+  emits('after-leave')
+}
+
+watch(isOpen, (value) => {
+  if (value) {
     isPresenting.value = true
     resetSwipe()
-    requestAnimationFrame(() => {
-      modalBoxRef.value?.focus()
-    })
   } else if (swipeState.value !== 'dismissing') {
     resetSwipe()
   }
 })
+
+watch(
+  () => isOpen.value && (!isDrawer.value || top.value),
+  (active, _, cleanup) => {
+    if (!active) return
+    const frame = requestAnimationFrame(() => {
+      if (!modalBoxRef.value?.contains(document.activeElement))
+        modalBoxRef.value?.focus({ preventScroll: true })
+    })
+    cleanup(() => cancelAnimationFrame(frame))
+  },
+  { immediate: true, flush: 'post' },
+)
+onBeforeUnmount(() => clearTimeout(settleTimer))
+
+function trapTab(event: KeyboardEvent) {
+  const box = modalBoxRef.value
+  if (!isDrawer.value || !top.value || !box) return
+  const controls = Array.from(
+    box.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]'),
+  ).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+  const first = controls[0]
+  const last = controls.at(-1)
+  if (!first || !last) return
+  if (event.shiftKey ? event.target === first || event.target === box : event.target === last) {
+    event.preventDefault()
+    ;(event.shiftKey ? last : first).focus()
+  }
+}
 
 function isAtTopOfScrollableAncestors(target: EventTarget | null) {
   const modalBox = modalBoxRef.value
@@ -189,7 +261,10 @@ function onTouchStart(event: TouchEvent) {
 
   if (
     !isOpen.value ||
-    !window.matchMedia(MOBILE_MEDIA_QUERY).matches ||
+    !isDrawer.value ||
+    !top.value ||
+    (event.target instanceof Element &&
+      event.target.closest('input,select,textarea,.drag-handle,.folder-drag-handle')) ||
     event.touches.length !== 1
   ) {
     swipeState.value = 'rejected'
@@ -240,10 +315,6 @@ function closeDistance() {
   return Math.min(120, Math.max(72, height * 0.2))
 }
 
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 function onTouchEnd(event: TouchEvent) {
   if (swipeState.value === 'settling' || swipeState.value === 'dismissing') return
   if (swipeState.value !== 'dragging') {
@@ -259,7 +330,7 @@ function onTouchEnd(event: TouchEvent) {
   const isFastFling = distance >= MIN_FLING_DISTANCE && distance / duration >= CLOSE_VELOCITY
 
   if (distance >= closeDistance() || isFastFling) {
-    if (prefersReducedMotion()) {
+    if (reducedMotion.value) {
       resetSwipe()
       close()
       return
@@ -284,7 +355,7 @@ function onTouchCancel() {
 }
 
 function settleSwipe() {
-  if (prefersReducedMotion() || swipeOffset.value === 0) {
+  if (reducedMotion.value || swipeOffset.value === 0) {
     resetSwipe()
     return
   }
@@ -312,6 +383,7 @@ function resetSwipe() {
 }
 
 function close() {
+  if (isDrawer.value && !top.value) return
   isOpen.value = false
 }
 function enter() {
@@ -345,21 +417,157 @@ function enter() {
   transform: scale(0.95);
 }
 
-@media (width < 48rem) {
-  .modal-enter-from .modal-box,
-  .modal-leave-to .modal-box {
-    transform: translateY(100%);
+.mobile-sheet.modal {
+  --sheet-limit: min(85dvh, calc(var(--sheet-viewport) - env(safe-area-inset-top, 0px) - 8px));
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: var(--sheet-inset);
+  background: transparent;
+  transition: none;
+}
+.mobile-sheet .modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 40%);
+  opacity: var(--sheet-opacity);
+  transition: opacity var(--sheet-fade) ease-out;
+}
+@supports (backdrop-filter: blur(16px)) or (-webkit-backdrop-filter: blur(16px)) {
+  .mobile-sheet .modal-backdrop {
+    background: rgb(0 0 0 / 30%);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
   }
 }
+.mobile-sheet[inert] .modal-backdrop {
+  display: none;
+}
+.mobile-sheet:not(.nested-sheet):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
+  opacity: 0;
+}
+.mobile-sheet .modal-box {
+  width: 100%;
+  max-width: none;
+  max-height: var(--sheet-limit);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  border-radius: 20px 20px 0 0;
+}
+/* Keep the sheet opaque even with a custom background. */
+#app-content .mobile-sheet .modal-box,
+#app-content .mobile-sheet .modal-box > :deep(.dialog-footer) {
+  background-color: var(--color-base-100);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.mobile-sheet .modal-box::before {
+  content: '';
+  flex: none;
+  width: 32px;
+  height: 4px;
+  margin: 8px auto 0;
+  border-radius: 2px;
+  background-color: color-mix(in oklab, var(--color-base-content) 22%, transparent);
+}
+.mobile-sheet .dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 12px 8px 16px;
+}
+.mobile-sheet .dialog-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mobile-sheet .dialog-heading :deep(.btn) {
+  position: static;
+  flex: none;
+  min-height: 32px;
+}
+.mobile-sheet .dialog-heading .btn-circle {
+  width: 32px;
+  height: 32px;
+}
+.mobile-sheet .dialog-heading .btn-circle svg {
+  width: 18px;
+  height: 18px;
+}
+.mobile-sheet .dialog-body {
+  max-height: none;
+  overscroll-behavior: contain;
+  scroll-padding-block: 12px 68px;
+}
+.mobile-sheet .dialog-detail {
+  display: flex;
+  flex-direction: column;
+}
+.mobile-sheet .dialog-detail > :deep(div) {
+  min-height: 0;
+}
+.mobile-sheet .dialog-body :deep(.dialog-actions) {
+  position: sticky;
+  bottom: -1rem;
+  z-index: 2;
+  flex-shrink: 0;
+  padding-block: 12px;
+  margin-bottom: -1rem;
+  background-color: var(--color-base-100);
+}
+.mobile-sheet .dialog-body :deep(.dialog-actions.contents) {
+  display: block;
+}
+.mobile-sheet .dialog-body :deep(.dialog-confirm) {
+  max-height: calc(var(--sheet-limit) - 100px - env(safe-area-inset-bottom, 0px));
+  padding: 0;
+}
+.mobile-sheet .dialog-body :deep(.dialog-actions > .btn) {
+  min-height: 36px;
+}
+.mobile-sheet .modal-box > :deep(.dialog-footer) {
+  position: static;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+}
+@media (width < 23rem) {
+  .mobile-sheet .modal-box > :deep(.dialog-footer) {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  .mobile-sheet :deep(.dialog-footer .btn) {
+    padding-inline: 7px;
+  }
+  .mobile-sheet :deep(.dialog-footer .select) {
+    width: 5.25rem;
+  }
+}
+.mobile-sheet:is(.modal-enter-from, .modal-leave-to) .modal-box {
+  transform: translateY(100%) !important;
+}
 
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-sheet.modal-leave-active .modal-box {
+    transition:
+      transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 0.25s ease-out !important;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .mobile-sheet .modal-backdrop {
+    transition: none;
+  }
+  .mobile-sheet:is(.modal-enter-from, .modal-leave-to) .modal-box {
+    transform: none !important;
+  }
   .modal-enter-active .modal-box,
   .modal-leave-active .modal-box {
     transition: none;
   }
   .modal-enter-from .modal-box,
   .modal-leave-to .modal-box {
-    transform: none;
+    transform: none !important;
   }
 }
 </style>

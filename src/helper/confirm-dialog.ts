@@ -4,6 +4,7 @@ export type ConfirmDialogOptions = {
   signal?: AbortSignal
   title?: string
   message: string
+  copyUrl?: string
   link?: {
     text: string
     url: string

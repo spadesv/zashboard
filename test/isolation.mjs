@@ -86,7 +86,7 @@ try {
   await until(upgrade + '?.disabled')
   await until('document.querySelector(".indicator .animate-ping")!=null')
   await run(upgrade + '.click()')
-  assert.equal(await run(textButton('Upgrade to stable release') + '!=null'), false)
+  assert.equal(await run(textButton('Stable (Release)') + '!=null'), false)
   assert.equal(b.counters.upgrades + h.mock.counters.upgrades, 0)
 
   // Grant permission only on the first profile, leaving the second on its old defaults.
@@ -119,7 +119,7 @@ try {
   await run(automatic + '.click()')
   await until("localStorage['config/auto-upgrade-core']==='false'")
   await run(upgrade + '.click()')
-  const stable = textButton('Upgrade to stable release')
+  const stable = textButton('Stable (Release)')
   await until(stable + '!=null')
   await run(stable + '.click()')
   await until(confirm + '!=null')

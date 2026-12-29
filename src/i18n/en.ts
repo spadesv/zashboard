@@ -122,13 +122,17 @@ const en = {
     'Only upgrade standalone cores. For Nikki/APK, cancel and use the package manager.',
   allowCoreUpgrade: 'Allow dashboard to upgrade the core',
   coreUpgradeHint: 'Leave this off for cores managed by a package manager.',
-  verifyUISource:
-    'Mihomo /upgrade/ui uses external-ui-url. An incorrect URL may replace this fork. Continue only after verifying this source in the controller configuration',
+  verifyUISource: 'Make sure the download URL in your configuration matches the one below.',
   uiConfigFailed: 'Dashboard upgrade blocked. Failed to load the controller configuration.',
   uiSourceMismatch:
     'Dashboard upgrade blocked. The source does not match.\nConfigured: {actual}\nExpected: {expected}',
   unknownUISource:
     'Automatic dashboard upgrade skipped. Verify external-ui-url before upgrading manually.',
+  upgradeLatest: 'Upgrade to the latest version',
+  confirmUpgrade: 'Confirm upgrade',
+  copyFailed: 'Copy failed',
+  backgroundReadFailed: 'Unable to read the background image.',
+  backgroundSaveFailed: 'Unable to read or save the background image. Your settings are unchanged.',
   upgradeDashboard: 'Upgrade dashboard',
   reloadConfigs: 'Reload configs',
   updateConfigs: 'Update configs',
@@ -152,9 +156,9 @@ const en = {
   tunStack: 'TUN stack',
   upgradeCore: 'Upgrade core',
   upgradeCoreConfirm:
-    'Upgrade the core now? The core will restart and the proxy service will be briefly interrupted.',
-  upgradeToRelease: 'Upgrade to stable release',
-  upgradeToAlpha: 'Upgrade to alpha release',
+    'The network will disconnect briefly during the upgrade.\nFor package installations, use the same package manager to upgrade the core.',
+  upgradeToRelease: 'Stable (Release)',
+  upgradeToAlpha: 'Preview (Alpha)',
   updateGeoDatabase: 'Update GEO database',
   truncateProxyName: 'Truncate proxy name',
   disableProxiesPageTextSelect: 'Disable text selection on proxies page',

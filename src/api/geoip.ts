@@ -31,8 +31,12 @@ class TransientError extends Error {
 
 const retryAfter = (header: string | null) => {
   if (!header) return backoff
-  const delay = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now()
-  return Math.max(backoff, delay)
+  const value = header.trim()
+  if (/^\d+$/.test(value)) return Math.max(backoff, Number(value) * 1000)
+  // Date.parse also accepts numeric strings that are not HTTP dates.
+  if (!/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*[, ].*\d{2}:\d{2}:\d{2}/i.test(value)) return backoff
+  const date = Date.parse(value)
+  return Number.isFinite(date) ? Math.max(backoff, date - Date.now()) : backoff
 }
 
 const ensureResponseOK = (response: Response, service: string) => {

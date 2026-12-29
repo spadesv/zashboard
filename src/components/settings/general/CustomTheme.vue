@@ -62,7 +62,7 @@
       </div>
     </div>
     <div class="divider">Effect</div>
-    <div class="grid grid-cols-1 gap-2 pb-12 md:grid-cols-3">
+    <div class="grid grid-cols-1 gap-2 md:grid-cols-3 md:pb-12">
       <div>
         depth
         <input
@@ -88,35 +88,37 @@
         />
       </div>
     </div>
-    <div
-      class="bg-base-100 border-base-200 overlay-glass absolute right-0 bottom-0 left-0 flex gap-2 border-t p-2 pt-2"
-    >
-      <SelectInput
-        class="select select-sm w-26"
-        v-model="applyFrom"
-        :options="ALL_THEME.map((value) => ({ value, label: value }))"
-      />
-      <button
-        class="btn btn-sm"
-        @click="resetCustomTheme"
+    <template #footer>
+      <div
+        class="dialog-footer bg-base-100 border-base-200 overlay-glass absolute right-0 bottom-0 left-0 flex gap-2 border-t p-2 pt-2"
       >
-        {{ $t('reset') }}
-      </button>
-      <div class="flex-1"></div>
-      <a
-        class="btn btn-sm"
-        href="https://daisyui.com/theme-generator/"
-        target="_blank"
-      >
-        {{ $t('moreDetails') }}
-      </a>
-      <button
-        class="btn btn-sm btn-primary"
-        @click="handlerCustomThemeSave"
-      >
-        {{ $t('save') }}
-      </button>
-    </div>
+        <SelectInput
+          class="select select-sm w-26"
+          v-model="applyFrom"
+          :options="ALL_THEME.map((value) => ({ value, label: value }))"
+        />
+        <button
+          class="btn btn-sm"
+          @click="resetCustomTheme"
+        >
+          {{ $t('reset') }}
+        </button>
+        <div class="flex-1"></div>
+        <a
+          class="btn btn-sm"
+          href="https://daisyui.com/theme-generator/"
+          target="_blank"
+        >
+          {{ $t('moreDetails') }}
+        </a>
+        <button
+          class="btn btn-sm btn-primary"
+          @click="handlerCustomThemeSave"
+        >
+          {{ $t('save') }}
+        </button>
+      </div>
+    </template>
   </DialogWrapper>
 </template>
 

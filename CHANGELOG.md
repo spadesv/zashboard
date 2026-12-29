@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.31.0-r6 (unreleased)
+
+### Features
+
+- Give mobile drawers a consistent look and fit them to their content.
+- Copy the dashboard download URL from the upgrade prompt.
+
+### Bug Fixes
+
+- Keep the top drawer in focus when opening multiple dialogs.
+- Retry IP lookups when the server sends an invalid retry delay.
+- Allow dashboard refreshes without a service worker.
+- Clear previous DNS results when starting a new query.
+- Keep the current background and theme when saving an image fails.
+
 ## 3.31.0-r5
 
 ### Bug Fixes

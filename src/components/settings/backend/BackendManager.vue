@@ -100,7 +100,7 @@
         @retry="reachability.retry"
       />
 
-      <div class="flex justify-end gap-2">
+      <div class="dialog-actions flex justify-end gap-2">
         <button
           class="btn btn-sm"
           :disabled="isSaving"

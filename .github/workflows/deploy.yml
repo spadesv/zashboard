@@ -42,13 +42,18 @@ jobs:
           body: |
             Mihomo dashboard based on upstream 3.31.0. Thanks to Zephyruso and all contributors.
 
+            ### Features
+
+            - Give mobile drawers a consistent look and fit them to their content.
+            - Copy the dashboard download URL from the upgrade prompt.
+
             ### Bug Fixes
 
-            - Ignore stale provider updates and health checks after switching backends.
-            - Clear the source IP filter when switching backends.
-            - Keep IPv6 test results tied to the original node and provider.
-            - Validate latency test timeouts against Mihomo's single-node limit.
-            - Escape custom theme names and isolate style declarations.
+            - Keep the top drawer in focus when opening multiple dialogs.
+            - Retry IP lookups when the server sends an invalid retry delay.
+            - Allow dashboard refreshes without a service worker.
+            - Clear previous DNS results when starting a new query.
+            - Keep the current background and theme when saving an image fails.
 
             Commit `${{ github.sha }}`
 

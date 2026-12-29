@@ -38,17 +38,19 @@
         </label>
       </div>
 
-      <button
-        class="btn btn-primary btn-sm"
-        :disabled="isUpdating || (!configPath && !configPayload)"
-        @click="handleUpdateConfigs"
-      >
-        <span
-          v-if="isUpdating"
-          class="loading loading-spinner loading-md"
-        ></span>
-        {{ $t('updateConfigs') }}
-      </button>
+      <div class="dialog-actions contents">
+        <button
+          class="btn btn-primary btn-sm w-full"
+          :disabled="isUpdating || (!configPath && !configPayload)"
+          @click="handleUpdateConfigs"
+        >
+          <span
+            v-if="isUpdating"
+            class="loading loading-spinner loading-md"
+          ></span>
+          {{ $t('updateConfigs') }}
+        </button>
+      </div>
     </div>
   </DialogWrapper>
 </template>

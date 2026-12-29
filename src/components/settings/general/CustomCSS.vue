@@ -3,7 +3,7 @@
     v-model="model"
     :title="$t('customCSS')"
   >
-    <div class="flex flex-col gap-2 p-2 pb-14">
+    <div class="flex flex-col gap-2 p-2 md:pb-14">
       <div class="text-base-content/60 text-xs">
         {{ $t('customCSSTip') }}
       </div>
@@ -14,23 +14,25 @@
         :placeholder="placeholder"
       ></textarea>
     </div>
-    <div
-      class="bg-base-100 border-base-200 overlay-glass absolute right-0 bottom-0 left-0 flex gap-2 border-t p-2 pt-2"
-    >
-      <button
-        class="btn btn-sm"
-        @click="handlerReset"
+    <template #footer>
+      <div
+        class="dialog-footer bg-base-100 border-base-200 overlay-glass absolute right-0 bottom-0 left-0 flex gap-2 border-t p-2 pt-2"
       >
-        {{ $t('reset') }}
-      </button>
-      <div class="flex-1"></div>
-      <button
-        class="btn btn-sm btn-primary"
-        @click="handlerSave"
-      >
-        {{ $t('save') }}
-      </button>
-    </div>
+        <button
+          class="btn btn-sm"
+          @click="handlerReset"
+        >
+          {{ $t('reset') }}
+        </button>
+        <div class="flex-1"></div>
+        <button
+          class="btn btn-sm btn-primary"
+          @click="handlerSave"
+        >
+          {{ $t('save') }}
+        </button>
+      </div>
+    </template>
   </DialogWrapper>
 </template>
 

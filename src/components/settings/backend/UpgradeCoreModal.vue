@@ -14,7 +14,7 @@
           v-if="isCoreUpgrading && upgradingType === 'auto'"
           class="loading loading-spinner loading-md"
         ></span>
-        {{ $t('upgradeCore') }}
+        {{ $t('upgradeLatest') }}
       </button>
       <button
         class="btn"
@@ -75,7 +75,7 @@ onMounted(() => {
 })
 
 const UPGRADE_LABELS: Record<'release' | 'alpha' | 'auto', string> = {
-  auto: 'upgradeCore',
+  auto: 'upgradeLatest',
   release: 'upgradeToRelease',
   alpha: 'upgradeToAlpha',
 }
@@ -87,7 +87,7 @@ const handlerClickUpgradeCore = async (type: 'release' | 'alpha' | 'auto') => {
   const { confirmed } = await showConfirmDialog({
     signal,
     title: t(UPGRADE_LABELS[type]),
-    message: t('standaloneOnly') + '\n' + t('upgradeCoreConfirm'),
+    message: t('upgradeCoreConfirm'),
   })
 
   if (signal.aborted || !confirmed || isCoreUpgrading.value) return

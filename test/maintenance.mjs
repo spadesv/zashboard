@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'vite'
+import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
 await server.listen()
@@ -52,6 +53,92 @@ try {
       }
     }
     const result = {}
+    const { default: DnsQuery } = await import('/src/components/settings/backend/DnsQuery.vue')
+    const dns = mount(DnsQuery)
+    const originalQuery = driver().config.queryDNS
+    let resolveOld
+    driver().config.queryDNS = () => new Promise((resolve) => (resolveOld = resolve))
+    dns.vm.resultList = [{ type: 1, data: '192.0.2.1' }]
+    dns.vm.details = { country: 'old' }
+    const oldQuery = dns.vm.query()
+    result.dnsCleared = [dns.vm.resultList.length, dns.vm.details]
+    driver().config.queryDNS = async () => {
+      throw Error('DNS failed')
+    }
+    await dns.vm.query()
+    resolveOld({ Answer: [{ type: 5, data: 'stale.invalid' }] })
+    await oldQuery
+    result.afterFailure = [dns.vm.resultList.length, dns.vm.details]
+    driver().config.queryDNS = originalQuery
+    dns.close()
+
+    const { default: Background } =
+      await import('/src/components/settings/general/BackgroundSettings.vue')
+    const { customBackgroundURL, defaultTheme, autoTheme } = await import('/src/store/settings.ts')
+    const { saveBase64ToIndexedDB, getBase64FromIndexedDB } =
+      await import('/src/helper/indexeddb.ts')
+    const background = mount(Background)
+    const state = () => [customBackgroundURL.value, defaultTheme.value, autoTheme.value]
+    const initialState = state()
+    const { i18n } = await import('/src/i18n/index.ts')
+    const notified = (key) => document.body.textContent.includes(i18n.global.t(key))
+    const openDatabase = IDBFactory.prototype.open
+    try {
+      IDBFactory.prototype.open = function (...args) {
+        if (args[0] === 'base64') throw new DOMException('Access denied', 'SecurityError')
+        return openDatabase.apply(this, args)
+      }
+      customBackgroundURL.value = 'local-image-old'
+      await pause(30)
+      result.readFailed = notified('backgroundReadFailed')
+    } finally {
+      IDBFactory.prototype.open = openDatabase
+      customBackgroundURL.value = initialState[0]
+    }
+    await saveBase64ToIndexedDB('old')
+    const put = IDBObjectStore.prototype.put
+    const confirm = window.confirm
+    let prompts = 0
+    window.confirm = () => {
+      prompts++
+      return true
+    }
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args)
+      if (this.name === 'base64')
+        request.addEventListener('success', () => {
+          result.aborted = true
+          this.transaction.abort()
+        })
+      return request
+    }
+    const upload = (svg) =>
+      background.vm.handlerFileChange({
+        target: { files: [new File([svg], 'test.svg', { type: 'image/svg+xml' })] },
+      })
+    const svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>'
+    try {
+      await upload('invalid')
+      result.decodeFailed = notified('backgroundSaveFailed')
+      await upload(svg)
+      result.preserved = [
+        await getBase64FromIndexedDB(),
+        JSON.stringify(state()) === JSON.stringify(initialState),
+        prompts,
+      ]
+      IDBObjectStore.prototype.put = put
+      await upload(svg)
+      result.saved =
+        (await getBase64FromIndexedDB()).startsWith('data:image/') &&
+        customBackgroundURL.value.startsWith('local-image-')
+      await background.vm.handlerBackgroundURLChange('')
+    } finally {
+      window.confirm = confirm
+      IDBObjectStore.prototype.put = put
+      ;[customBackgroundURL.value, defaultTheme.value, autoTheme.value] = initialState
+      background.close()
+    }
     const { default: ProxyNodeCard } = await import('/src/components/proxies/ProxyNodeCard.vue')
     const missing = mount(ProxyNodeCard, { name: 'missing', provider: 'missing' })
     await missing.vm.handlerLatencyTest()
@@ -203,6 +290,13 @@ try {
   }
   const result = await page.evaluate(`(${probe.toString()})()`)
   assert.deepEqual(result, {
+    dnsCleared: [0, null],
+    readFailed: true,
+    decodeFailed: true,
+    afterFailure: [0, null],
+    aborted: true,
+    preserved: ['old', true, 0],
+    saved: true,
     missing: [0, ''],
     falseSuccess: false,
     reads: 1,
@@ -288,6 +382,7 @@ try {
         })
       }
       await getPublicIPInfo(api).catch(() => {})
+      if (retryAfter === 'bad 2099') result.backoff = performance.now() - start >= 340
       if (retryAfter === '1') result.waited = performance.now() - start >= 990
       return calls
     }
@@ -296,6 +391,8 @@ try {
       await codes('ip.sb', 400),
       await codes('ip.sb', 429, '1'),
       await codes('ipip.net', 429, '60'),
+      await codes('ipip.net', 429, 'bad 2099'),
+      await codes('ip.sb', 429, new Date(Date.now() + 60000).toUTCString()),
     ]
 
     const url = 'https://api.github.com/repos/spadesv/zashboard/releases/latest'
@@ -379,7 +476,8 @@ try {
     return result
   }
   assert.deepEqual(await page.evaluate(`(${checkUpdates.toString()})()`), {
-    attempts: [2, 1, 2, 1],
+    attempts: [2, 1, 2, 1, 2, 1],
+    backoff: true,
     waited: true,
     full: true,
     fetches: 3,
@@ -591,6 +689,53 @@ try {
     false,
   ])
   console.log('Latency identity, timeouts, custom themes and provider sessions passed.')
+  await page.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: "Object.defineProperty(navigator, 'standalone', {value:true})",
+  })
+  await page.evaluate("location.hash='#/settings';localStorage.setItem('config/language','zh-CN')")
+  const refresh = "document.querySelector('button[title=刷新]')"
+  const waitForRefresh = async (time) => {
+    assert.ok(
+      await waitFor(
+        () =>
+          page.evaluate(`performance.timeOrigin !== ${time} && !!${refresh}`).catch(() => false),
+        { timeout: 20000 },
+      ),
+    )
+  }
+  const time = await page.evaluate('performance.timeOrigin')
+  await page.reload()
+  await waitForRefresh(time)
+  const simulate = (mode) => {
+    const scope = new URL('./', document.baseURI).href
+    sessionStorage.result = 'skipped'
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value:
+        mode === 'http'
+          ? undefined
+          : {
+              getRegistration: async () => ({
+                scope: mode === 'other' ? scope + 'other/' : scope,
+                unregister: async () => {
+                  await new Promise((resolve) => setTimeout(resolve, 100))
+                  sessionStorage.result = mode
+                  if (mode === 'denied') throw Error('denied')
+                },
+              }),
+            },
+    })
+    return performance.timeOrigin
+  }
+  for (const mode of ['http', 'other', 'denied', 'unregistered']) {
+    const before = await page.evaluate(`(${simulate.toString()})('${mode}')`)
+    await page.evaluate(`${refresh}.click()`)
+    await waitForRefresh(before)
+    assert.equal(
+      await page.evaluate('sessionStorage.result'),
+      ['http', 'other'].includes(mode) ? 'skipped' : mode,
+    )
+  }
+  console.log('DNS reset, background transactions and dashboard refresh passed.')
 } finally {
   await harness.close()
   await server.close()

@@ -48,7 +48,7 @@ import { backendSignal } from '@/store/setup'
 import { upgradeCore } from '@/assembly/version'
 import { handlerUpgradeSuccess } from '@/helper'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
-import { notifyActionPending } from '@/helper/notification'
+import { showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { fetchConfigs } from '@/assembly/config'
 import { fetchProxies } from '@/assembly/proxies'
@@ -74,19 +74,20 @@ onMounted(() => {
   isReady.value = true
 })
 
-const UPGRADE_LABELS: Record<'release' | 'alpha' | 'auto', string> = {
-  auto: 'upgradeLatest',
-  release: 'upgradeToRelease',
-  alpha: 'upgradeToAlpha',
+const UPGRADE_LABELS = {
+  auto: { title: 'upgradeLatest', pending: 'upgradingLatest' },
+  release: { title: 'upgradeToRelease', pending: 'upgradingToRelease' },
+  alpha: { title: 'upgradeToAlpha', pending: 'upgradingToAlpha' },
 }
 
 const isCoreUpgrading = ref(false)
 const handlerClickUpgradeCore = async (type: 'release' | 'alpha' | 'auto') => {
   if (isCoreUpgrading.value) return
 
+  const { title, pending } = UPGRADE_LABELS[type]
   const { confirmed } = await showConfirmDialog({
     signal,
-    title: t(UPGRADE_LABELS[type]),
+    title: t(title),
     message: t('upgradeCoreConfirm'),
     upgrade: true,
     confirmText: t('confirmUpgrade'),
@@ -96,7 +97,8 @@ const handlerClickUpgradeCore = async (type: 'release' | 'alpha' | 'auto') => {
 
   upgradingType.value = type
   isCoreUpgrading.value = true
-  const notifyKey = notifyActionPending(UPGRADE_LABELS[type])
+  const notifyKey = `action:${title}`
+  showNotification({ key: notifyKey, content: pending, type: 'alert-info', timeout: 0 })
   try {
     await upgradeCore(type)
     if (signal.aborted) return

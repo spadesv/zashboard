@@ -121,14 +121,16 @@ const en = {
   standaloneOnly:
     'Only upgrade standalone cores. For Nikki/APK, cancel and use the package manager.',
   allowCoreUpgrade: 'Allow dashboard to upgrade the core',
-  coreUpgradeHint: 'Leave this off for cores managed by a package manager.',
+  coreUpgradeHint: 'Leave this off if a package manager maintains the core.',
   verifyUISource: 'Make sure the download URL in your configuration matches the one below.',
-  uiConfigFailed: 'Dashboard upgrade blocked. Failed to load the controller configuration.',
-  uiSourceMismatch:
-    'Dashboard upgrade blocked. The source does not match.\nConfigured: {actual}\nExpected: {expected}',
+  uiConfigFailed: 'Dashboard upgrade blocked. Could not load the backend configuration.',
+  uiSourceMismatch: 'Configured URL: {actual}\nExpected source: {expected}',
   unknownUISource:
     'Automatic dashboard upgrade skipped. Verify external-ui-url before upgrading manually.',
   upgradeLatest: 'Upgrade to the latest version',
+  upgradingLatest: 'Upgrading to the latest version…',
+  upgradingToRelease: 'Upgrading to the stable release…',
+  upgradingToAlpha: 'Upgrading to the alpha version…',
   confirmUpgrade: 'Confirm upgrade',
   copyFailed: 'Copy failed',
   backgroundReadFailed: 'Unable to read the background image.',
@@ -156,7 +158,7 @@ const en = {
   tunStack: 'TUN stack',
   upgradeCore: 'Upgrade core',
   upgradeCoreConfirm:
-    'The network will disconnect briefly during the upgrade.\nFor package installations, use the same package manager to upgrade the core.',
+    'Expect a brief network interruption.\nIf you used a package manager to install the core, upgrade it the same way.',
   upgradeToRelease: 'Stable (Release)',
   upgradeToAlpha: 'Preview (Alpha)',
   updateGeoDatabase: 'Update GEO database',

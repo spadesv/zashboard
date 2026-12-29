@@ -16,7 +16,7 @@ try {
   })
   assert.notEqual(await page.waitForCards(1), null)
   const probe = async () => {
-    const { beginBackendSession } = await import('/src/store/setup.ts')
+    const { activeBackend, beginBackendSession } = await import('/src/store/setup.ts')
     const { isDashboardSettings } = await import('/src/helper/dashboard-settings.ts')
     const { importSettingsFromUrl, syncSettingsFromCore } =
       await import('/src/helper/auto-import-settings.ts')
@@ -145,6 +145,52 @@ try {
     result.missing = [missing.target.childElementCount, missing.vm.typeDescription]
     missing.close()
     const system = driver().system
+
+    const { default: UpgradeCore } =
+      await import('/src/components/settings/backend/UpgradeCoreModal.vue')
+    const { resolveConfirmDialog } = await import('/src/helper/confirm-dialog.ts')
+    const originalUpgrade = system.upgradeCore
+    const permission = activeBackend.value.allowCoreUpgrade
+    const language = i18n.global.locale
+    const originalLanguage = language.value
+    const modal = mount(UpgradeCore, { modelValue: true })
+    try {
+      activeBackend.value.allowCoreUpgrade = true
+      let toast
+      let progress
+      system.upgradeCore = async () => {
+        toast = document.querySelector('.app-toast[data-toast-type="info"]')
+        progress = toast?.querySelector('.app-toast__content').textContent
+        throw Error('Upgrade failed')
+      }
+      for (const locale of ['zh-CN', 'zh-TW', 'en-US', 'ru-RU']) {
+        language.value = locale
+        const messages = i18n.global.getLocaleMessage(locale)
+        for (const [channel, key] of [
+          ['auto', 'upgradingLatest'],
+          ['release', 'upgradingToRelease'],
+          ['alpha', 'upgradingToAlpha'],
+        ]) {
+          const pending = modal.vm.handlerClickUpgradeCore(channel)
+          resolveConfirmDialog('confirm')
+          await pending
+          if (
+            !progress ||
+            progress !== messages[key] ||
+            toast.dataset.toastType !== 'error' ||
+            toast.querySelector('.app-toast__content').textContent !== 'Upgrade failed'
+          ) {
+            throw new Error(`Unexpected ${locale} upgrade notification for ${channel}: ${progress}`)
+          }
+        }
+      }
+    } finally {
+      modal.close()
+      system.upgradeCore = originalUpgrade
+      activeBackend.value.allowCoreUpgrade = permission
+      language.value = originalLanguage
+    }
+
     const initial = { ...system }
     let reads = 0
     system.setStorage = async () => {}
@@ -406,7 +452,9 @@ try {
     crash: ['error', 1],
     recovery: ['checking', ['init', 'lookup', 'lookup', 'lookup', 'init']],
   })
-  console.log('Backups, IP probes, GeoIP lookups, domain totals and topology snapshots passed.')
+  console.log(
+    'Upgrade notifications, backups, IP probes, GeoIP lookups, domain totals and topology snapshots passed.',
+  )
   const race = async () => {
     const jobs = []
     let requests = 0

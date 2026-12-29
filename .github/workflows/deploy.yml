@@ -50,6 +50,8 @@ jobs:
             ### Bug Fixes
 
             - Keep the top drawer in focus when opening multiple dialogs.
+            - Keep slow city database downloads and lookups running.
+            - Use the same core upgrade confirmation on desktop and mobile.
             - Retry IP lookups when the server sends an invalid retry delay.
             - Allow dashboard refreshes without a service worker.
             - Clear previous DNS results when starting a new query.

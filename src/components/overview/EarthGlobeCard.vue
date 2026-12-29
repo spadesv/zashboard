@@ -193,7 +193,11 @@
           class="bg-base-100/85 flex items-center gap-2 rounded-xl px-4 py-3 text-sm shadow-xl backdrop-blur-md"
         >
           <span class="loading loading-spinner loading-sm" />
-          {{ t(databaseStatus === 'checking' ? 'earthDatabaseChecking' : 'earthDatabaseLoading') }}
+          {{
+            workerSlow
+              ? t('earthWorkerWaiting')
+              : t(databaseStatus === 'checking' ? 'earthDatabaseChecking' : 'earthDatabaseLoading')
+          }}
         </div>
       </div>
 
@@ -244,6 +248,12 @@
             <span class="font-semibold">{{ t('earthDatabaseDownloading') }}</span>
             <span class="text-base-content/60 text-xs">{{ downloadProgressLabel }}</span>
           </div>
+          <p
+            v-if="workerSlow"
+            class="mt-2"
+          >
+            {{ t('earthWorkerWaiting') }}
+          </p>
           <progress
             class="progress progress-primary mt-3 w-full"
             :value="downloadProgress"
@@ -285,11 +295,21 @@
       </div>
 
       <div
-        v-else-if="showNoData"
+        v-else-if="lookupIssue || showNoData"
         class="pointer-events-none absolute inset-0 flex items-center justify-center p-4"
       >
         <div class="bg-base-100/75 rounded-xl px-4 py-3 text-sm shadow backdrop-blur-md">
-          {{ activeConnections.length ? t('earthNoLocatedConnections') : t('earthNoConnections') }}
+          <span
+            v-if="lookupIssue"
+            role="status"
+          >
+            {{ t(lookupIssue === 'slow' ? 'earthWorkerWaiting' : 'earthLookupFailed') }}
+          </span>
+          <template v-else>
+            {{
+              activeConnections.length ? t('earthNoLocatedConnections') : t('earthNoConnections')
+            }}
+          </template>
         </div>
       </div>
 
@@ -403,6 +423,8 @@ const expanded = ref(false)
 const zoomHintVisible = ref(false)
 const routeCount = ref(0)
 const routesLoading = ref(false)
+const workerSlow = ref(false)
+const lookupIssue = ref<'slow' | 'error'>()
 const hoveredEndpoint = ref<EarthEndpointInfo | null>(null)
 const tooltipPosition = ref({ x: 0, y: 0 })
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
@@ -410,7 +432,7 @@ const locationCache = new Map<string, EarthLocation | null>()
 const dnsCache = new Map<string, { ip: string | null; expiresAt: number }>()
 const dnsRequests = new Map<string, Promise<string | null>>()
 const dnsLookupLimit = pLimit(6)
-const lookupRequests = new Map<number, (locations: Record<string, EarthLocation | null>) => void>()
+const lookupRequests = new Map<number, (locations?: Record<string, EarthLocation | null>) => void>()
 let lookupID = 0
 let locationGeneration = 0
 let workerTimer: ReturnType<typeof setTimeout> | undefined
@@ -477,6 +499,8 @@ const databaseErrorMessage = computed(() =>
 )
 const showRetry = computed(
   () =>
+    workerSlow.value ||
+    !!lookupIssue.value ||
     databaseStatus.value === 'error' ||
     originStatus.value === 'error' ||
     (databaseStatus.value === 'ready' &&
@@ -502,6 +526,7 @@ const tooltipStyle = computed<CSSProperties>(() => ({
 
 const invalidateLocations = () => {
   locationGeneration++
+  lookupIssue.value = undefined
   locationCache.clear()
   for (const resolve of lookupRequests.values()) resolve({})
   lookupRequests.clear()
@@ -510,23 +535,30 @@ const invalidateLocations = () => {
   renderer.value?.setRoutes([])
 }
 
-const stopWorker = () => {
+const clearWorkerWait = () => {
   clearTimeout(workerTimer)
+  workerSlow.value = false
+}
+
+const stopWorker = () => {
+  clearWorkerWait()
   worker?.terminate()
   worker = null
   invalidateLocations()
 }
 
-const workerFailed = () => {
+const workerFailed = (error: GeoDatabaseError = 'unknown') => {
   stopWorker()
   databaseStatus.value = 'error'
-  databaseError.value = 'unknown'
+  databaseError.value = error
   routesLoading.value = false
 }
 
 const waitForWorker = () => {
-  clearTimeout(workerTimer)
-  workerTimer = setTimeout(workerFailed, 60_000)
+  clearWorkerWait()
+  workerTimer = setTimeout(() => {
+    workerSlow.value = true
+  }, 60_000)
 }
 
 const postWorker = (message: GeoWorkerRequest) => {
@@ -611,10 +643,13 @@ const lookupLocations = async (ips: string[], locale: string, generation: number
   if (missing.length > 0) {
     const id = ++lookupID
     const locations = await new Promise<Record<string, EarthLocation | null>>((resolve) => {
-      const timeout = setTimeout(workerFailed, 15_000)
+      const timeout = setTimeout(() => {
+        lookupIssue.value = 'slow'
+      }, 15_000)
       lookupRequests.set(id, (locations) => {
         clearTimeout(timeout)
-        resolve(locations)
+        lookupIssue.value = locations ? undefined : 'error'
+        resolve(locations ?? {})
       })
       postWorker({ type: 'lookup', id, ips: missing, locale })
     })
@@ -645,6 +680,7 @@ const refreshRoutes = async () => {
 
   do {
     refreshQueued = false
+    if (lookupIssue.value === 'error') continue
 
     if (databaseStatus.value !== 'ready' || !isValidIP(originIP.value)) {
       routeCount.value = 0
@@ -679,6 +715,7 @@ const refreshRoutes = async () => {
       )
 
       if (
+        !lookupIssue.value &&
         !disposed &&
         !signal.aborted &&
         generation === locationGeneration &&
@@ -765,27 +802,32 @@ const downloadDatabase = () => {
 }
 const cancelDatabaseDownload = () => postWorker({ type: 'cancel' })
 const retry = () => {
-  if (databaseStatus.value === 'error') {
+  if (workerSlow.value || lookupIssue.value === 'slow') {
+    stopWorker()
+    startWorker()
+  } else if (databaseStatus.value === 'error') {
     if (worker) downloadDatabase()
     else startWorker()
   }
+  lookupIssue.value = undefined
   if (originStatus.value === 'error') void loadOrigin(true)
   if (databaseStatus.value === 'ready' && originStatus.value === 'ready') scheduleRouteRefresh()
 }
 
 const handleWorkerMessage = ({ data }: MessageEvent<GeoWorkerResponse>) => {
-  if (data.type === 'lookup-error') {
-    if (lookupRequests.has(data.id)) workerFailed()
-    return
-  }
-  if (data.type === 'lookup') {
-    lookupRequests.get(data.id)?.(data.locations)
+  if (data.type !== 'status') {
+    lookupRequests.get(data.id)?.(data.type === 'lookup' ? data.locations : undefined)
     lookupRequests.delete(data.id)
     return
   }
 
-  clearTimeout(workerTimer)
+  // Retry initialization from the cache unless a requested download failed.
+  if (data.status === 'error' && databaseStatus.value !== 'downloading') {
+    workerFailed(data.error)
+    return
+  }
   if (['checking', 'loading-cache', 'downloading'].includes(data.status)) waitForWorker()
+  else clearWorkerWait()
   databaseStatus.value = data.status
   if (data.error) databaseError.value = data.error
   if (data.recoveredCorruptCache) recoveredCorruptCache.value = true

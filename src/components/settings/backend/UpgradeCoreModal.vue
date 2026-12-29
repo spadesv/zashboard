@@ -89,6 +89,7 @@ const handlerClickUpgradeCore = async (type: 'release' | 'alpha' | 'auto') => {
     title: t(UPGRADE_LABELS[type]),
     message: t('upgradeCoreConfirm'),
     upgrade: true,
+    confirmText: t('confirmUpgrade'),
   })
 
   if (signal.aborted || !confirmed || isCoreUpgrading.value) return

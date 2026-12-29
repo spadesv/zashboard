@@ -421,6 +421,8 @@ const zhTW: LANG_MESSAGE = {
   earthConnectionLine: '連接線路',
   earthLegend: '端點圖例',
   earthLegendProxied: '經代理',
+  earthWorkerWaiting: '耗時較長，可繼續等待或重試。',
+  earthLookupFailed: '位置查詢失敗，請重試。',
   earthDatabaseChecking: '正在檢查本機城市資料庫…',
   earthDatabaseLoading: '正在載入快取的城市資料庫…',
   earthDatabaseConsentTitle: '下載本機城市資料庫？',

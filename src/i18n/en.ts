@@ -435,6 +435,8 @@ const en = {
   earthConnectionLine: 'Connection route',
   earthLegend: 'Endpoint legend',
   earthLegendProxied: 'Via proxy',
+  earthWorkerWaiting: 'Taking longer than usual. Keep waiting or retry.',
+  earthLookupFailed: 'Location lookup failed. Please retry.',
   earthDatabaseChecking: 'Checking the local city database…',
   earthDatabaseLoading: 'Loading the cached city database…',
   earthDatabaseConsentTitle: 'Download the local city database?',

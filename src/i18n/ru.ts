@@ -440,6 +440,8 @@ const ru: LANG_MESSAGE = {
   earthConnectionLine: 'Маршрут подключения',
   earthLegend: 'Легенда точек',
   earthLegendProxied: 'Через прокси',
+  earthWorkerWaiting: 'Занимает больше времени, чем обычно. Подождите или повторите попытку.',
+  earthLookupFailed: 'Не удалось определить местоположение. Повторите попытку.',
   earthDatabaseChecking: 'Проверка локальной базы городов…',
   earthDatabaseLoading: 'Загрузка базы городов из кэша…',
   earthDatabaseConsentTitle: 'Скачать локальную базу городов?',

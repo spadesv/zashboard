@@ -138,7 +138,8 @@ const init = async () => {
 
         if (Date.now() - cached.updatedAt > DATABASE_TTL) void download(true)
         return
-      } catch {
+      } catch (error) {
+        if (error instanceof DOMException || error instanceof GeoIPChunkStoreError) throw error
         reader = null
         readerGeneration = null
         await geoIPChunkStore.invalidate(DATABASE_KEY, cached.generation).catch(() => {})
@@ -156,7 +157,8 @@ const init = async () => {
         post({ type: 'status', status: 'ready' })
         if (Date.now() - migrated.updatedAt > DATABASE_TTL) void download(true)
         return
-      } catch {
+      } catch (error) {
+        if (error instanceof DOMException || error instanceof GeoIPChunkStoreError) throw error
         reader = null
         readerGeneration = null
         await deleteLegacyDatabase()
@@ -348,16 +350,10 @@ const locate = async (ip: string, locale: string): Promise<EarthLocation | null>
 
   try {
     match = await lookupReader.get(ip)
-  } catch {
+  } catch (error) {
     const replacement = await reloadReaderAfterFailure(lookupReader, lookupGeneration)
-
-    if (!replacement) return null
-
-    try {
-      match = await replacement.get(ip)
-    } catch {
-      return null
-    }
+    if (!replacement) throw error
+    match = await replacement.get(ip)
   }
 
   const latitude = match?.location?.latitude

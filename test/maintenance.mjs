@@ -286,6 +286,82 @@ try {
     beginBackendSession()
     result.cleared = topo.vm.isEmpty
     topo.close()
+
+    const { default: Earth } = await import('/src/components/overview/EarthGlobeCard.vue')
+    const originalWorker = window.Worker
+    const originalTimeout = window.setTimeout
+    const timers = new Map()
+    const messages = []
+    const workers = []
+    let stopped = 0
+    const globe = mount(Earth)
+    const { vm } = globe
+    clearTimeout(vm.initTimer)
+    try {
+      window.setTimeout = (fn, delay, ...args) => {
+        if (delay === 15_000 || delay === 60_000) timers.set(delay, fn)
+        return originalTimeout(fn, delay, ...args)
+      }
+      window.Worker = class {
+        constructor() {
+          workers.push(this)
+        }
+        postMessage(message) {
+          messages.push(message)
+        }
+        terminate() {
+          stopped++
+        }
+        send(data) {
+          this.onmessage({ data })
+        }
+      }
+      vm.startWorker()
+      const [firstWorker] = workers
+      timers.get(60_000)()
+      result.slowInit = [vm.workerSlow, stopped]
+      firstWorker.send({ type: 'status', status: 'ready' })
+      vm.originIP = '1.1.1.1'
+      vm.originStatus = 'ready'
+      activeConnections.value = [con('a', 40)]
+      const lookup = async () => {
+        const pending = vm.refreshRoutes()
+        await pause(0)
+        return { pending, id: messages.at(-1).id }
+      }
+      const first = await lookup()
+      timers.get(15_000)()
+      result.slowLookup = [vm.workerSlow, vm.lookupIssue, stopped]
+      const locations = {
+        '1.1.1.1': { latitude: 1, longitude: 2 },
+        '8.8.8.8': { latitude: 3, longitude: 4 },
+      }
+      firstWorker.send({ type: 'lookup', id: first.id, locations })
+      await first.pending
+      await vm.refreshRoutes()
+      result.late = [vm.routeCount, vm.showRetry, messages.length]
+      vm.invalidateLocations()
+      const failed = await lookup()
+      firstWorker.send({ type: 'lookup-error', id: failed.id })
+      await failed.pending
+      await vm.refreshRoutes()
+      result.lookupError = [vm.databaseStatus, vm.lookupIssue, stopped, messages.length]
+      vm.retry()
+      const stale = await lookup()
+      beginBackendSession()
+      firstWorker.send({ type: 'lookup', id: stale.id, locations })
+      await stale.pending
+      result.stale = [vm.routeCount, vm.locationCache.size, stopped]
+      firstWorker.onerror()
+      result.crash = [vm.databaseStatus, stopped]
+      vm.retry()
+      firstWorker.send({ type: 'status', status: 'error' })
+      result.recovery = [vm.databaseStatus, messages.map((m) => m.type)]
+    } finally {
+      globe.close()
+      window.Worker = originalWorker
+      window.setTimeout = originalTimeout
+    }
     return result
   }
   const result = await page.evaluate(`(${probe.toString()})()`)
@@ -322,8 +398,15 @@ try {
     hover: true,
     hoverResumed: true,
     cleared: true,
+    slowInit: [true, 0],
+    slowLookup: [false, 'slow', 0],
+    late: [1, false, 2],
+    lookupError: ['ready', 'error', 0, 3],
+    stale: [0, 0, 0],
+    crash: ['error', 1],
+    recovery: ['checking', ['init', 'lookup', 'lookup', 'lookup', 'init']],
   })
-  console.log('Backups, IP probes, domain totals and topology snapshots passed.')
+  console.log('Backups, IP probes, GeoIP lookups, domain totals and topology snapshots passed.')
   const race = async () => {
     const jobs = []
     let requests = 0

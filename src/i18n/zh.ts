@@ -421,6 +421,8 @@ const zh: LANG_MESSAGE = {
   earthConnectionLine: '连接线路',
   earthLegend: '端点图例',
   earthLegendProxied: '经代理',
+  earthWorkerWaiting: '耗时较长，可继续等待或重试。',
+  earthLookupFailed: '位置查询失败，请重试。',
   earthDatabaseChecking: '正在检查本地城市数据库…',
   earthDatabaseLoading: '正在加载缓存的城市数据库…',
   earthDatabaseConsentTitle: '下载本地城市数据库？',

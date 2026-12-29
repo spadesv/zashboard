@@ -119,13 +119,14 @@ try {
   await run(automatic + '.click()')
   await until("localStorage['config/auto-upgrade-core']==='false'")
   await run(upgrade + '.click()')
+  const confirmUpgrade = textButton('Confirm upgrade')
   const stable = textButton('Stable (Release)')
   await until(stable + '!=null')
   await run(stable + '.click()')
-  await until(confirm + '!=null')
+  await until(confirmUpgrade + '!=null')
   await change('b')
   await until(upgrade + '?.disabled')
-  await run(confirm + '?.click()')
+  await run(confirmUpgrade + '?.click()')
   await until(stable + '==null')
   await change('perf')
   await until(upgrade + '?.disabled===false')
@@ -158,9 +159,11 @@ try {
   const layer = (target) => `Number(getComputedStyle(${target}.closest('.modal')).zIndex)`
   const openConfirmation = async () => {
     await clickCenter(stable)
-    await until(`${confirm} && ${confirm}.closest('.modal-box') === document.activeElement`)
+    await until(
+      `${confirmUpgrade} && ${confirmUpgrade}.closest('.modal-box') === document.activeElement`,
+    )
     assert.ok(
-      await run(`${layer(confirm)} > ${layer(stable)}`),
+      await run(`${layer(confirmUpgrade)} > ${layer(stable)}`),
       'Confirmation must be above the picker',
     )
   }
@@ -173,7 +176,7 @@ try {
   await until(parentFocused)
   await openConfirmation()
   for (let i = 0; i < 4; i++) await press('Tab')
-  assert.ok(await run(`${confirm}.closest('.modal-box').contains(document.activeElement)`))
+  assert.ok(await run(`${confirmUpgrade}.closest('.modal-box').contains(document.activeElement)`))
   await press('Escape')
   await until(parentFocused)
   await press('Escape')
@@ -183,7 +186,7 @@ try {
   for (const method of ['mouse', 'keyboard']) {
     await clickCenter(upgrade)
     await openConfirmation()
-    if (method === 'mouse') await clickCenter(confirm)
+    if (method === 'mouse') await clickCenter(confirmUpgrade)
     else await press('Enter')
     await until(closed)
     assert.equal(h.mock.counters.upgrades, method === 'mouse' ? 2 : 3)

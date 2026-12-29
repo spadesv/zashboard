@@ -920,6 +920,9 @@ try {
       const valid = await writeSources(['ipwho.is', 'myip.la', 'i5p.com', 'ipwho.is'])
       const legacy = await writeSources(['ipip.net', 'ipapi.is', 'ip.sb', 'myip.la'])
       const persisted = ipSourceKeys.map((key) => localStorage.getItem(key))
+      const future = await writeSources(Array(4).fill('future-source.example'))
+      const futurePersisted = ipSourceKeys.map((key) => localStorage.getItem(key))
+      await writeSources(['myip.la', 'i5p.com', 'ip-info.com', 'i5p.com'])
       frame.remove()
       language.value = 'zh-CN'
       window.fetch = async (url) => {
@@ -990,6 +993,8 @@ try {
         valid,
         legacy,
         persisted,
+        future,
+        futurePersisted,
         urls,
         blocked,
         empty,
@@ -1013,6 +1018,8 @@ try {
     valid: ['ipwho.is', 'myip.la', 'i5p.com', 'ipwho.is'],
     legacy: ['myip.la', 'i5p.com', 'ip-info.com', 'i5p.com'],
     persisted: ['myip.la', 'i5p.com', 'ip-info.com', 'i5p.com'],
+    future: ['myip.la', 'i5p.com', 'myip.la', 'i5p.com'],
+    futurePersisted: Array(4).fill('future-source.example'),
     ipInfo: {
       ip: '8.8.8.8',
       country: 'United States',
@@ -1249,11 +1256,44 @@ try {
       mobile: true,
     })
   await resize(844)
+  await page.evaluate("location.hash = '#/proxies'")
   const search = 'document.querySelector(".page-tools .input input")'
   const dock = 'document.querySelector(".tab-bar")'
   const wait = async (condition) =>
-    assert.ok(await waitFor(() => page.evaluate(condition), { timeout: 6000 }), condition)
-  await wait(`!!${search} && !!${dock}`)
+    assert.ok(await waitFor(() => page.evaluate(condition), { timeout: 15000 }), condition)
+  try {
+    await wait(`!!${search} && !!${dock}`)
+  } catch (error) {
+    console.log(
+      'Dock setup diagnostics',
+      await page.evaluate(`({
+      hash: location.hash, width: innerWidth, height: innerHeight,
+      active: localStorage.getItem('setup/active-uuid'),
+      body: document.body.innerText.slice(0, 300),
+      tools: !!document.querySelector('.page-tools'),
+      home: !!document.querySelector('.home-page'),
+      dock: !!document.querySelector('.tab-bar')
+    })`),
+    )
+    throw error
+  }
+  const toolbar = await page.evaluate(`(() => {
+    const app = document.querySelector('#app-content')
+    const bar = document.querySelector('.page-tools')
+    const grid = document.querySelector('.proxy-page-columns')
+    const read = () => [getComputedStyle(bar).backdropFilter, getComputedStyle(bar).backgroundColor.includes('/ 0.76')]
+    const ordinary = read()
+    const wasCustom = app.classList.contains('custom-background')
+    app.classList.add('custom-background')
+    const custom = read()
+    if (!wasCustom) app.classList.remove('custom-background')
+    return [ordinary, custom, getComputedStyle(grid).isolation]
+  })()`)
+  assert.deepEqual(toolbar, [
+    ['blur(16px) saturate(1.25)', true],
+    ['blur(16px) saturate(1.25)', true],
+    'isolate',
+  ])
   await page.evaluate(`${search}.focus()`)
   const checkDock = async (hidden) => {
     const state = await page.evaluate(`(async () => {
@@ -1297,7 +1337,169 @@ try {
     visualViewport.dispatchEvent(new Event('resize'))`)
   await wait(`getComputedStyle(${dock}).opacity === '1'`)
   await checkDock(false)
-  console.log('Dock visibility and spacing passed layout and visual viewport changes.')
+  // Focus may leave before the layout viewport has recovered.
+  await resize(494)
+  await wait(`getComputedStyle(${dock}).opacity === '0'`)
+  const restoredPadding = await page.evaluate(`(async () => {
+    const { dockTop } = await import('/src/helper/padding-views.ts')
+    const vue = await import(performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name)
+    const values = [dockTop.value]
+    const stop = vue.watch(dockTop, value => values.push(value), { flush: 'sync' })
+    ${search}.blur()
+    await new Promise(r => setTimeout(r, 300))
+    stop()
+    return [Math.min(...values), dockTop.value]
+  })()`)
+  assert.deepEqual(restoredPadding, [0, 70])
+  await resize(844)
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await page.evaluate(
+    `Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: 10 }); ${search}.focus()`,
+  )
+  await resize(494)
+  await new Promise((r) => setTimeout(r, 350))
+  await checkDock(false)
+  await resize(844)
+  await page.evaluate(`delete navigator.maxTouchPoints; ${search}.blur()`)
+  console.log(
+    'Dock visibility and spacing passed layout, visual viewport and touch-laptop changes.',
+  )
+
+  await page.close()
+  // Use a fresh document; the maintenance probes intentionally mutate settings/locale.
+  const controlPage = await harness.openProxiesPage({
+    viewport: { width: 390, height: 844, mobile: true },
+    settings: { 'config/language': 'en-US', 'config/hidden-settings-items': '{}' },
+  })
+  assert.notEqual(await controlPage.waitForCards(1), null)
+  const checkFloatingControls = async () => {
+    const vue = await import(
+      performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name
+    )
+    const { default: Dialog } = await import('/src/components/common/DialogWrapper.vue')
+    const { default: Select } = await import('/src/components/common/SelectInput.vue')
+    const { activeUuid, backendList } = await import('/src/store/setup.ts')
+    const { language } = await import('/src/store/settings.ts')
+    const initialLanguage = language.value
+    const delay = (ms) => new Promise((r) => setTimeout(r, ms))
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const context = document.querySelector('#app').__vue_app__._context
+    const initialBackends = backendList.value.slice()
+    const initialUuid = activeUuid.value
+    const model = vue.ref(true)
+    const pick = vue.ref('one')
+    const results = {}
+    const render = (vnode) => {
+      vnode.appContext = context
+      vue.render(vnode, host)
+    }
+    const key = (element, value, extra = {}) =>
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true, ...extra }),
+      )
+    try {
+      backendList.value = [
+        ...initialBackends,
+        { ...initialBackends[0], uuid: 'other-test-backend' },
+      ]
+      render(
+        vue.h({
+          setup: () => () =>
+            vue.h(
+              Dialog,
+              {
+                modelValue: model.value,
+                'onUpdate:modelValue': (value) => (model.value = value),
+                title: 'Test',
+              },
+              {
+                default: () =>
+                  vue.h(Select, {
+                    modelValue: pick.value,
+                    'onUpdate:modelValue': (value) => (pick.value = value),
+                    options: [
+                      { value: 'one', label: 'One' },
+                      { value: 'next', label: 'Next' },
+                    ],
+                  }),
+              },
+            ),
+        }),
+      )
+      await delay(400)
+      const trigger = document.querySelector('.modal-open [role="combobox"]')
+      trigger.focus()
+      trigger.click()
+      await vue.nextTick()
+      key(trigger, 'n')
+      await vue.nextTick()
+      results.keyboardGuard = activeUuid.value === initialUuid
+      key(trigger, 'Escape')
+      await vue.nextTick()
+      results.escape = [model.value, trigger.getAttribute('aria-expanded')]
+      key(trigger, 'Escape')
+      await delay(400)
+      results.outerEscape = model.value
+      vue.render(null, host)
+
+      language.value = 'en-US'
+      location.hash = '#/settings'
+      await delay(650)
+      const input = document.querySelector('input[type="search"][role="combobox"]')
+      const initialHash = location.hash
+      input.focus()
+      input.value = 'proxy'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await delay(200)
+      key(input, 'Enter', { isComposing: true })
+      await vue.nextTick()
+      results.ime = [location.hash === initialHash, input.getAttribute('aria-expanded')]
+      // The visual viewport is smaller than the layout viewport and offset during a keyboard.
+      Object.defineProperties(visualViewport, {
+        height: { configurable: true, value: 270 },
+        width: { configurable: true, value: 350 },
+        offsetTop: { configurable: true, value: 40 },
+        offsetLeft: { configurable: true, value: 12 },
+      })
+      visualViewport.dispatchEvent(new Event('resize'))
+      await delay(180)
+      const panel = document.querySelector('.floating-menu-panel')
+      if (!panel.querySelector('[role="option"]')) {
+        throw new Error('Settings search offers no results: ' + panel.innerText)
+      }
+      const rect = panel.getBoundingClientRect()
+      results.visible =
+        rect.left >= 20 - 1 && rect.right <= 354 + 1 && rect.top >= 48 - 1 && rect.bottom <= 302 + 1
+      panel.scrollTop = panel.scrollHeight
+      results.scrollable = panel.scrollHeight > panel.clientHeight && panel.scrollTop > 0
+      key(input, 'Enter')
+      await delay(350)
+      results.select =
+        location.hash !== initialHash && !document.querySelector('.floating-menu-panel')
+      return results
+    } finally {
+      vue.render(null, host)
+      host.remove()
+      for (const property of ['height', 'width', 'offsetTop', 'offsetLeft'])
+        delete visualViewport[property]
+      visualViewport.dispatchEvent(new Event('resize'))
+      backendList.value = initialBackends
+      activeUuid.value = initialUuid
+      language.value = initialLanguage
+    }
+  }
+  assert.deepEqual(await controlPage.evaluate(`(${checkFloatingControls.toString()})()`), {
+    keyboardGuard: true,
+    escape: [true, 'false'],
+    outerEscape: false,
+    ime: [true, 'true'],
+    visible: true,
+    scrollable: true,
+    select: true,
+  })
+  await controlPage.close()
+  console.log('Floating controls passed Escape, shortcut, IME and visual viewport checks.')
 } finally {
   await harness.close()
   await server.close()

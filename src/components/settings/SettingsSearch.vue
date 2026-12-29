@@ -222,6 +222,7 @@ const moveActive = (direction: 1 | -1) => {
   scrollActiveIntoView()
 }
 const handleInputKeydown = (event: KeyboardEvent) => {
+  if (event.isComposing || event.keyCode === 229) return
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()

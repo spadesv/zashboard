@@ -47,7 +47,10 @@ export const useDockKeyboard = () => {
     fullHeight = Math.max(fullHeight, innerHeight)
     const visibleHeight = viewport ? viewport.height * viewport.scale : innerHeight
     const threshold = Math.min(150, Math.max(100, fullHeight * 0.18))
-    const layoutLoss = navigator.maxTouchPoints ? fullHeight - innerHeight : 0
+    const layoutLoss =
+      navigator.maxTouchPoints && window.matchMedia('(pointer: coarse)').matches
+        ? fullHeight - innerHeight
+        : 0
     const visualLoss = innerHeight - visibleHeight
     if (editing && layoutLoss + Math.max(0, visualLoss) > threshold) {
       keyboardOpen.value = true

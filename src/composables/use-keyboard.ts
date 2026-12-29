@@ -1,4 +1,5 @@
 import { renderRoutes } from '@/helper'
+import { openDialogCount } from '@/helper/dialog'
 import {
   getDefaultShortcutKey,
   KEYBOARD_SHORTCUT_ACTION,
@@ -58,6 +59,12 @@ export const useKeyboard = () => {
   const handleKeydown = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null
     if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      openDialogCount.value > 0 ||
+      document.querySelector('.floating-menu-panel') ||
+      (target instanceof Element && target.closest('[role="combobox"], [role="listbox"]')) ||
       target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
       target?.isContentEditable

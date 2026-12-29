@@ -11,6 +11,7 @@ import {
   FONTS,
   GEOIP_ASN_DATABASE_URL,
   GEOIP_COUNTRY_DATABASE_URL,
+  IP_INFO_API,
   IS_APPLE_DEVICE,
   LANG,
   LIST_DISPLAY_STYLE,
@@ -25,7 +26,6 @@ import {
   TABLE_SIZE,
   TABLE_WIDTH_MODE,
   TEST_URL,
-  type IP_INFO_API,
   type THEME,
 } from '@/constant'
 import { ipSourceDefaults, normalizeIPSource, type IPSourceKey } from '@/helper/dashboard-settings'
@@ -90,7 +90,11 @@ const useIPSource = (key: IPSourceKey) =>
       read(value) {
         const source = normalizeIPSource(key, value)
         // Storage events can arrive after another tab has made a newer selection.
-        if (source !== value && localStorage.getItem(key) === value)
+        const knownMigration =
+          ['ipip.net', 'ipapi.is', 'ip.sb'].includes(value) ||
+          (key === 'config/earth-ip-info-api' && value === 'global') ||
+          (key === 'config/geoip-info-api' && value === IP_INFO_API.MYIP)
+        if (knownMigration && source !== value && localStorage.getItem(key) === value)
           localStorage.setItem(key, source)
         return source
       },

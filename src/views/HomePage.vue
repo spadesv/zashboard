@@ -137,11 +137,12 @@ watch(
 )
 
 watch(
-  [dockRefTop, keyboardOpen],
+  [dockRefTop, keyboardOpen, dockOffset],
   () => {
-    dockTop.value = keyboardOpen.value ? 0 : window.innerHeight - dockRefTop.value
+    const top = dockRef.value?.getBoundingClientRect().top ?? window.innerHeight
+    dockTop.value = keyboardOpen.value ? 0 : Math.max(0, window.innerHeight - top)
   },
-  { immediate: true },
+  { immediate: true, flush: 'post' },
 )
 
 const documentVisible = useDocumentVisibility()

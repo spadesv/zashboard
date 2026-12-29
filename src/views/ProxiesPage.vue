@@ -15,7 +15,7 @@
       <FolderTopBar v-if="foldersUiVisible" />
       <div
         ref="columnsRef"
-        class="flex gap-3 p-3 md:pr-2"
+        class="proxy-page-columns flex gap-3 p-3 md:pr-2"
       >
         <VirtualColumn
           v-for="(items, idx) in columns"

@@ -18,6 +18,7 @@ try {
   )
   await page.call('Page.addScriptToEvaluateOnNewDocument', {
     source: `
+  if (window.top === window) {
   localStorage['config/auto-upgrade-core']='true'
   localStorage.removeItem('cache/https://api.github.com/repos/MetaCubeX/mihomo/releases/latest')
   const originalFetch = window.fetch
@@ -30,6 +31,7 @@ try {
   }
   window.errors=[]
   addEventListener('unhandledrejection',e=>errors.push(String(e.reason)))
+  }
   `,
   })
   await page.reload()
@@ -48,9 +50,21 @@ try {
     '/memory',
     '/traffic',
   ])
-  const change = async (id) => {
+  const change = async (id, modalOpen = false) => {
+    const previous = await run("localStorage['setup/active-uuid']")
     for (const type of ['keyDown', 'keyUp'])
       await page.call('Input.dispatchKeyEvent', { type, key: 'n', code: 'KeyN' })
+    if (modalOpen) {
+      // Shortcuts are suppressed inside a dialog; a different tab may still change the backend.
+      await sleep(200)
+      assert.equal(await run("localStorage['setup/active-uuid']"), previous)
+      await run(`(() => {
+        const frame = document.createElement('iframe')
+        document.body.appendChild(frame)
+        frame.contentWindow.localStorage.setItem('setup/active-uuid', ${JSON.stringify(id)})
+        frame.remove()
+      })()`)
+    }
     await until(`localStorage['setup/active-uuid']==='${id}'`)
   }
   const bolt = `document.querySelector('button.btn-circle path[d^="m3.75 13.5"]')`
@@ -71,7 +85,7 @@ try {
   await run(button('Restart core') + '.click()')
   const confirm = `[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Confirm')`
   await until(confirm + '!=null')
-  await change('b')
+  await change('b', true)
   await sleep(400)
   await run(confirm + '?.click()')
   await sleep(700)
@@ -124,7 +138,7 @@ try {
   await until(stable + '!=null')
   await run(stable + '.click()')
   await until(confirmUpgrade + '!=null')
-  await change('b')
+  await change('b', true)
   await until(upgrade + '?.disabled')
   await run(confirmUpgrade + '?.click()')
   await until(stable + '==null')

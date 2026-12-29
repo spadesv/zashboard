@@ -1,13 +1,18 @@
 <template>
   <CtrlsBar>
-    <div class="flex h-12 flex-row items-center gap-2 p-2 text-sm">
-      <span class="truncate overflow-hidden">
+    <div class="overview-heading flex h-12 flex-row items-center gap-2 p-2 text-sm">
+      <span class="overview-heading-name truncate overflow-hidden">
         {{ getLabelFromBackend(activeBackend!) }}
       </span>
-      <span class="mx-1">|</span>
-      <BackendVersion />
+      <span
+        class="overview-heading-separator mx-1"
+        aria-hidden="true"
+        >|</span
+      >
+      <BackendVersion class="overview-heading-version" />
       <button
-        class="btn btn-circle btn-sm absolute top-2 right-2"
+        class="overview-heading-gear btn btn-circle btn-sm absolute top-2 right-2"
+        :aria-label="$t('overviewCardSettings')"
         @click="showCardSettingsDialog = true"
       >
         <Cog6ToothIcon class="h-4 w-4" />

@@ -243,6 +243,7 @@ const handleTypeahead = (key: string) => {
 }
 
 const handleTriggerKeydown = (event: KeyboardEvent) => {
+  if (event.isComposing || event.keyCode === 229) return
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
@@ -275,6 +276,7 @@ const handleTriggerKeydown = (event: KeyboardEvent) => {
     case 'Escape':
       if (!isOpen.value) return
       event.preventDefault()
+      event.stopPropagation()
       close()
       break
     case 'Tab':

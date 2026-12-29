@@ -34,9 +34,11 @@
         <template v-if="isMiddleScreen">
           <nav
             class="tab-bar absolute z-30"
+            :inert="keyboardOpen"
             :class="{ 'tab-bar-dark': themeColorScheme === 'dark' }"
             :style="{
               bottom: 'calc(var(--spacing) * 2 + env(safe-area-inset-bottom))',
+              marginBottom: dockOffset ? `-${dockOffset}px` : undefined,
               '--tab-count': renderRoutes.length,
               '--tab-index': Math.max(renderRoutes.indexOf(route.name as ROUTE_NAME), 0),
             }"
@@ -63,7 +65,8 @@
             </button>
           </nav>
           <div
-            class="fixed bottom-0 z-10 w-full"
+            ref="dockShadeRef"
+            class="dock-shade pointer-events-none fixed bottom-0 z-10 w-full"
             style="
               background: linear-gradient(
                 to top,
@@ -91,6 +94,7 @@ import { themeColorScheme } from '@/helper/theme'
 import { dockTop } from '@/helper/padding-views'
 import { checkUIUpdate } from '@/assembly/version'
 import { pageTransitionMode, pageTransitionName } from '@/helper/page-transition'
+import { useDockKeyboard } from '@/composables/use-dock-keyboard'
 import { useSwipeRouter } from '@/composables/use-swipe-router'
 import { ROUTE_ICON_MAP, ROUTE_NAME } from '@/constant'
 import { renderRoutes } from '@/helper'
@@ -98,7 +102,7 @@ import { isMiddleScreen } from '@/helper/utils'
 import { fetchProxies } from '@/assembly/proxies'
 import { isSidebarCollapsed } from '@/store/settings'
 import { activeBackend, backendSignal } from '@/store/setup'
-import { useDocumentVisibility, useElementBounding } from '@vueuse/core'
+import { useDocumentVisibility, useElementBounding, useResizeObserver } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 
@@ -106,8 +110,11 @@ const router = useRouter()
 const { swiperRef, pageRef, onPageBeforeLeave } = useSwipeRouter()
 const sidebarLayoutCollapsed = ref(isSidebarCollapsed.value)
 
+const { keyboardOpen, dockOffset } = useDockKeyboard()
 const dockRef = ref<HTMLDivElement>()
-const { top: dockRefTop } = useElementBounding(dockRef)
+const dockShadeRef = ref<HTMLDivElement>()
+const { top: dockRefTop, update } = useElementBounding(dockRef)
+useResizeObserver(dockShadeRef, update)
 
 const syncSidebarLayoutState = () => {
   sidebarLayoutCollapsed.value = isSidebarCollapsed.value
@@ -130,9 +137,10 @@ watch(
 )
 
 watch(
-  dockRefTop,
+  [dockRefTop, keyboardOpen],
   () => {
-    dockTop.value = window.innerHeight - dockRefTop.value
+    if (keyboardOpen.value) dockTop.value = 0
+    else if (!dockOffset.value) dockTop.value = window.innerHeight - dockRefTop.value
   },
   { immediate: true },
 )
@@ -163,6 +171,17 @@ checkUIUpdate()
 </script>
 
 <style>
+.tab-bar,
+.dock-shade {
+  transition: opacity 120ms ease;
+}
+
+.tab-bar[inert],
+.tab-bar[inert] + .dock-shade {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .tab-bar {
   display: flex;
   height: 3.875rem;
@@ -270,6 +289,8 @@ checkUIUpdate()
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tab-bar,
+  .dock-shade,
   .tab-bar-indicator,
   .tab-bar-item {
     transition: none;

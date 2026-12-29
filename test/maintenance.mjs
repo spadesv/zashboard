@@ -1208,6 +1208,51 @@ try {
   console.log(
     'IP sources, GeoIP staging, schema repair, reader recovery and PTR cancellation passed.',
   )
+
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const resize = (height) =>
+    page.call('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height,
+      screenWidth: 390,
+      screenHeight: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    })
+  await resize(844)
+  const search = 'document.querySelector(".page-tools .input input")'
+  const dock = 'document.querySelector(".tab-bar")'
+  const wait = async (condition) =>
+    assert.ok(await waitFor(() => page.evaluate(condition), { timeout: 6000 }), condition)
+  await wait(`!!${search} && !!${dock}`)
+  await page.evaluate(`${search}.focus()`)
+  const checkDock = async (hidden) => {
+    const state = await page.evaluate(`(async () => {
+      const bar = ${dock}
+      const { dockTop } = await import('/src/helper/padding-views.ts')
+      return [bar.inert, getComputedStyle(bar).opacity, getComputedStyle(bar).pointerEvents,
+        dockTop.value, document.activeElement === ${search}]
+    })()`)
+    assert.deepEqual(state, hidden ? [true, '0', 'none', 0, true] : [false, '1', 'auto', 70, true])
+  }
+  await resize(776)
+  await wait('innerHeight === 776')
+  await checkDock(false)
+  await resize(494)
+  await wait(`getComputedStyle(${dock}).opacity === '0'`)
+  await checkDock(true)
+  await resize(844)
+  await wait(`getComputedStyle(${dock}).opacity === '1'`)
+  await checkDock(false)
+  await page.evaluate(`Object.defineProperty(visualViewport, 'height', {configurable: true, value: 480})
+    visualViewport.dispatchEvent(new Event('resize'))`)
+  await wait(`getComputedStyle(${dock}).opacity === '0'`)
+  await checkDock(true)
+  await page.evaluate(`delete visualViewport.height
+    visualViewport.dispatchEvent(new Event('resize'))`)
+  await wait(`getComputedStyle(${dock}).opacity === '1'`)
+  await checkDock(false)
+  console.log('Dock visibility and spacing passed layout and visual viewport changes.')
 } finally {
   await harness.close()
   await server.close()

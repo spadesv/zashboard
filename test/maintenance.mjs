@@ -878,9 +878,11 @@ try {
   assert.notEqual(await page.waitForCards(1), null)
   const checkSources = async () => {
     const { getIPInfo, getPublicIPInfo } = await import('/src/api/geoip.ts')
-    const { applyDashboardSettingsToStorage, ipSourceKeys } =
+    const { applyDashboardSettingsToStorage, ipSourceDefaults } =
       await import('/src/helper/dashboard-settings.ts')
-    const { language } = await import('/src/store/settings.ts')
+    const ipSourceKeys = Object.keys(ipSourceDefaults)
+    const { language, ipCheckPrimaryAPI, ipCheckSecondaryAPI, earthIPInfoAPI, IPInfoAPI } =
+      await import('/src/store/settings.ts')
     const original = window.fetch
     const urls = []
     let body
@@ -898,6 +900,27 @@ try {
       const migrated = ipSourceKeys.map((k) => localStorage.getItem(k))
       applyDashboardSettingsToStorage(Object.fromEntries(ipSourceKeys.map((k) => [k, 'ip.sb'])))
       const migratedIPSB = ipSourceKeys.map((k) => localStorage.getItem(k))
+      const frame = document.createElement('iframe')
+      document.body.appendChild(frame)
+      const writeSources = async (values) => {
+        const received = new Promise((resolve) => {
+          const onStorage = (event) => {
+            if (event.key !== ipSourceKeys.at(-1)) return
+            window.removeEventListener('storage', onStorage)
+            resolve()
+          }
+          window.addEventListener('storage', onStorage)
+        })
+        ipSourceKeys.forEach((key, i) => frame.contentWindow.localStorage.setItem(key, values[i]))
+        await received
+        return [ipCheckPrimaryAPI, ipCheckSecondaryAPI, earthIPInfoAPI, IPInfoAPI].map(
+          (s) => s.value,
+        )
+      }
+      const valid = await writeSources(['ipwho.is', 'myip.la', 'i5p.com', 'ipwho.is'])
+      const legacy = await writeSources(['ipip.net', 'ipapi.is', 'ip.sb', 'myip.la'])
+      const persisted = ipSourceKeys.map((key) => localStorage.getItem(key))
+      frame.remove()
       language.value = 'zh-CN'
       window.fetch = async (url) => {
         urls.push(url)
@@ -964,6 +987,9 @@ try {
       return {
         migrated,
         migratedIPSB,
+        valid,
+        legacy,
+        persisted,
         urls,
         blocked,
         empty,
@@ -984,6 +1010,9 @@ try {
   assert.deepEqual(await page.evaluate(`(${checkSources.toString()})()`), {
     migrated: ['myip.la', 'i5p.com', 'ip-info.com', 'ipwho.is'],
     migratedIPSB: Array(4).fill('ip-info.com'),
+    valid: ['ipwho.is', 'myip.la', 'i5p.com', 'ipwho.is'],
+    legacy: ['myip.la', 'i5p.com', 'ip-info.com', 'i5p.com'],
+    persisted: ['myip.la', 'i5p.com', 'ip-info.com', 'i5p.com'],
     ipInfo: {
       ip: '8.8.8.8',
       country: 'United States',
@@ -1235,8 +1264,24 @@ try {
     })()`)
     assert.deepEqual(state, hidden ? [true, '0', 'none', 0, true] : [false, '1', 'auto', 70, true])
   }
+  const sampleDock = async () => {
+    const bar = document.querySelector('.tab-bar')
+    const frames = []
+    for (let i = 0; i < 10; i++) {
+      await new Promise(requestAnimationFrame)
+      const { top, bottom } = bar.getBoundingClientRect()
+      const visible = Math.min(innerHeight, bottom) - Math.max(0, top)
+      const clickable = [...bar.querySelectorAll('button')].every((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      })
+      frames.push([innerHeight, visible, clickable, getComputedStyle(bar).opacity])
+    }
+    return frames
+  }
   await resize(776)
-  await wait('innerHeight === 776')
+  const frames = await page.evaluate(`(${sampleDock.toString()})()`)
+  assert.deepEqual(frames, Array(10).fill([776, 62, true, '1']))
   await checkDock(false)
   await resize(494)
   await wait(`getComputedStyle(${dock}).opacity === '0'`)

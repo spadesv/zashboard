@@ -139,8 +139,7 @@ watch(
 watch(
   [dockRefTop, keyboardOpen],
   () => {
-    if (keyboardOpen.value) dockTop.value = 0
-    else if (!dockOffset.value) dockTop.value = window.innerHeight - dockRefTop.value
+    dockTop.value = keyboardOpen.value ? 0 : window.innerHeight - dockRefTop.value
   },
   { immediate: true },
 )

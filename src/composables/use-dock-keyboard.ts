@@ -47,16 +47,15 @@ export const useDockKeyboard = () => {
     fullHeight = Math.max(fullHeight, innerHeight)
     const visibleHeight = viewport ? viewport.height * viewport.scale : innerHeight
     const threshold = Math.min(150, Math.max(100, fullHeight * 0.18))
-    const layoutLoss = fullHeight - innerHeight
+    const layoutLoss = navigator.maxTouchPoints ? fullHeight - innerHeight : 0
     const visualLoss = innerHeight - visibleHeight
-    // Hold the dock in place during the first frames of a layout resize.
-    dockOffset.value = navigator.maxTouchPoints ? layoutLoss : 0
-    if (editing && dockOffset.value + Math.max(0, visualLoss) > threshold) {
+    if (editing && layoutLoss + Math.max(0, visualLoss) > threshold) {
       keyboardOpen.value = true
-    } else if (active || dockOffset.value) {
+    } else if (active || layoutLoss) {
       // Wait for focus transfers and the last resize before fading back in.
       restoreTimer = setTimeout(restore, 100)
     }
+    dockOffset.value = keyboardOpen.value ? layoutLoss : 0
   }
 
   useEventListener(document, ['focusin', 'focusout'], update)

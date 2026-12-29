@@ -99,17 +99,10 @@ const handlerShowPrivacyTip = (e: Event) => {
 }
 const apiOptions = Object.values(IP_INFO_API).map((value) => ({ value, label: value }))
 
-const queryingResult = (api: IP_INFO_API): IPCheckResult => ({
+const statusResult = (api: IP_INFO_API, message: string): IPCheckResult => ({
   api,
-  ip: [t('getting'), ''],
-  ipWithPrivacy: [t('getting'), ''],
-  info: null,
-})
-
-const failedResult = (api: IP_INFO_API): IPCheckResult => ({
-  api,
-  ip: [t('testFailed'), ''],
-  ipWithPrivacy: [t('testFailed'), ''],
+  ip: [message, ''],
+  ipWithPrivacy: [message, ''],
   info: null,
 })
 
@@ -160,7 +153,7 @@ const useProbe = (source: Ref<IP_INFO_API>, result: Ref<IPCheckResult>) => {
     const api = source.value
     const request = new AbortController()
     pending = request
-    result.value = queryingResult(api)
+    result.value = statusResult(api, t('getting'))
     // The shared result also identifies the latest query across component instances.
     marker = result.value
     const token = marker
@@ -169,7 +162,7 @@ const useProbe = (source: Ref<IP_INFO_API>, result: Ref<IPCheckResult>) => {
       const info = await getPublicIPInfo(api, request.signal)
       if (current()) result.value = successResult(info, api)
     } catch {
-      if (current()) result.value = failedResult(api)
+      if (current()) result.value = statusResult(api, t('ipLookupFailed'))
     } finally {
       if (pending === request) pending = undefined
     }

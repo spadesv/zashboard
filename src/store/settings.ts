@@ -11,7 +11,6 @@ import {
   FONTS,
   GEOIP_ASN_DATABASE_URL,
   GEOIP_COUNTRY_DATABASE_URL,
-  IP_INFO_API,
   IS_APPLE_DEVICE,
   LANG,
   LIST_DISPLAY_STYLE,
@@ -26,9 +25,10 @@ import {
   TABLE_SIZE,
   TABLE_WIDTH_MODE,
   TEST_URL,
+  type IP_INFO_API,
   type THEME,
 } from '@/constant'
-import { ipSourceKeys, migrateIPSource } from '@/helper/dashboard-settings'
+import { ipSourceDefaults, normalizeIPSource, type IPSourceKey } from '@/helper/dashboard-settings'
 import { DEFAULT_SPEEDTEST_TIMEOUT, normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
@@ -82,34 +82,21 @@ const migrateLegacyConnectionDisplayStyle = () => {
 
 migrateLegacyConnectionDisplayStyle()
 
-const migrateIPAPISettings = () => {
-  if (typeof window === 'undefined') {
-    return
-  }
+migrateLegacyStorageKey('config/earth-origin-source', 'config/earth-ip-info-api')
 
-  for (const key of ipSourceKeys) {
-    const value = localStorage.getItem(key)
-    if (value === null) continue
-    const migrated = migrateIPSource(key, value)
-    if (value !== migrated) localStorage.setItem(key, migrated)
-  }
-
-  const legacyEarthKey = 'config/earth-origin-source'
-  const earthKey = 'config/earth-ip-info-api'
-  const legacyEarthSource = localStorage.getItem(legacyEarthKey)
-
-  if (localStorage.getItem(earthKey) === null) {
-    if (legacyEarthSource === 'china') {
-      localStorage.setItem(earthKey, IP_INFO_API.MYIP)
-    } else if (legacyEarthSource === 'global' || legacyEarthSource === 'ip.sb') {
-      localStorage.setItem(earthKey, IP_INFO_API.IPINFO)
-    }
-  }
-
-  localStorage.removeItem(legacyEarthKey)
-}
-
-migrateIPAPISettings()
+const useIPSource = (key: IPSourceKey) =>
+  useStorage<IP_INFO_API>(key, ipSourceDefaults[key], undefined, {
+    serializer: {
+      read(value) {
+        const source = normalizeIPSource(key, value)
+        // Storage events can arrive after another tab has made a newer selection.
+        if (source !== value && localStorage.getItem(key) === value)
+          localStorage.setItem(key, source)
+        return source
+      },
+      write: (source) => source,
+    },
+  })
 
 export const defaultTheme = useStorage<string>('config/default-theme', 'light')
 export const darkTheme = useStorage<string>('config/dark-theme', 'dark')
@@ -193,7 +180,7 @@ export const swipeInTabs = useStorage('config/swipe-in-tabs', false)
 export const disablePullToRefresh = useStorage('config/disable-pull-to-refresh', true)
 export const blurIntensity = useStorage('config/blur-intensity', 10)
 export const scrollAnimationEffect = useStorage('config/scroll-animation-effect', true)
-export const IPInfoAPI = useStorage<IP_INFO_API>('config/geoip-info-api', IP_INFO_API.I5P)
+export const IPInfoAPI = useIPSource('config/geoip-info-api')
 export const geoipCountryDatabaseURL = useStorage(
   'config/geoip-country-database-url',
   GEOIP_COUNTRY_DATABASE_URL,
@@ -208,14 +195,8 @@ export const keyboardShortcuts = useStorage<Record<string, string>>('config/keyb
 
 export const splitOverviewPage = useStorage('config/split-overview-page', false)
 export const autoIPCheck = useStorage('config/auto-ip-check', true)
-export const ipCheckPrimaryAPI = useStorage<IP_INFO_API>(
-  'config/ip-check-primary-api',
-  IP_INFO_API.MYIP,
-)
-export const ipCheckSecondaryAPI = useStorage<IP_INFO_API>(
-  'config/ip-check-secondary-api',
-  IP_INFO_API.I5P,
-)
+export const ipCheckPrimaryAPI = useIPSource('config/ip-check-primary-api')
+export const ipCheckSecondaryAPI = useIPSource('config/ip-check-secondary-api')
 export const autoConnectionCheck = useStorage('config/auto-connection-check', true)
 export const showStatisticsWhenSidebarCollapsed = useStorage(
   'config/show-statistics-when-sidebar-collapsed',
@@ -287,7 +268,7 @@ if (missingCards.length > 0) {
   overviewCardOrder.value = nextOrder
 }
 
-export const earthIPInfoAPI = useStorage<IP_INFO_API>('config/earth-ip-info-api', IP_INFO_API.MYIP)
+export const earthIPInfoAPI = useIPSource('config/earth-ip-info-api')
 export const earthVisualMode = useStorage<'flat' | 'space'>('config/earth-visual-mode', 'flat')
 export const earthProjection = useStorage<'3d' | '2d'>('config/earth-projection', '3d')
 export const topologyApplyConnectionFilter = useStorage(

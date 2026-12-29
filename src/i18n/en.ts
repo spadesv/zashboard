@@ -396,6 +396,7 @@ const en = {
   autoImportFromUrlTip:
     'When enabled, settings will be automatically imported from the URL each time zashboard is opened. If the hash differs from the last imported one, settings will be re-imported and the page will be refreshed.',
   getting: 'Getting...',
+  ipLookupFailed: 'IP lookup failed',
   mmdbSizeTip: 'If you are using MMDB-format GEO files, this number will be 0.',
   displayFinalOutbound: 'Show final outbound node',
   groupTestUrls: 'Group test URLs',

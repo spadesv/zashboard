@@ -79,20 +79,28 @@ export const isDashboardSettings = (data: unknown): data is Settings => {
   })
 }
 
-export const ipSourceKeys = [
-  'config/ip-check-primary-api',
-  'config/ip-check-secondary-api',
-  'config/earth-ip-info-api',
-  'config/geoip-info-api',
-]
+export const ipSourceDefaults = {
+  'config/ip-check-primary-api': IP_INFO_API.MYIP,
+  'config/ip-check-secondary-api': IP_INFO_API.I5P,
+  'config/earth-ip-info-api': IP_INFO_API.MYIP,
+  'config/geoip-info-api': IP_INFO_API.I5P,
+}
 
-export const migrateIPSource = (key: string, value: string) => {
-  if (!ipSourceKeys.includes(key)) return value
-  if (value === 'ip.sb') return IP_INFO_API.IPINFO
+export type IPSourceKey = keyof typeof ipSourceDefaults
+
+export const normalizeIPSource = (key: IPSourceKey, value: string): IP_INFO_API => {
+  if (value === 'ip.sb' || (key === 'config/earth-ip-info-api' && value === 'global'))
+    return IP_INFO_API.IPINFO
   if (value === 'ipapi.is') return IP_INFO_API.I5P
-  if (key === 'config/geoip-info-api' && (value === 'ipip.net' || value === IP_INFO_API.MYIP))
-    return IP_INFO_API.I5P
-  return value === 'ipip.net' ? IP_INFO_API.MYIP : value
+  const source = value === 'ipip.net' ? IP_INFO_API.MYIP : value
+  if (key === 'config/geoip-info-api' && source === IP_INFO_API.MYIP) return IP_INFO_API.I5P
+  return Object.values(IP_INFO_API).find((api) => api === source) ?? ipSourceDefaults[key]
+}
+
+const normalizeSetting = (key: string, value: string) => {
+  if (key === 'config/speedtest-timeout') return String(normalizeSpeedtestTimeout(value))
+  if (Object.hasOwn(ipSourceDefaults, key)) return normalizeIPSource(key as IPSourceKey, value)
+  return value
 }
 
 export const applyDashboardSettingsToStorage = (settings: unknown) => {
@@ -100,10 +108,7 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
   const previous = new Map<string, string | null>()
   try {
     for (const [key, raw] of Object.entries(settings)) {
-      const value =
-        key === 'config/speedtest-timeout'
-          ? String(normalizeSpeedtestTimeout(raw))
-          : migrateIPSource(key, raw)
+      const value = normalizeSetting(key, raw)
       const old = localStorage.getItem(key)
       if (old === value) continue
       localStorage.setItem(key, value)

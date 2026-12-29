@@ -498,7 +498,7 @@ const flatLook = computed(() => isFlatMap.value || earthVisualMode.value === 'fl
 
 const displayedOriginIP = computed(() => {
   if (originStatus.value === 'loading') return t('getting')
-  if (originStatus.value === 'error') return t('testFailed')
+  if (originStatus.value === 'error') return t('ipLookupFailed')
   return showOriginIP.value ? originIP.value : maskIP(originIP.value)
 })
 

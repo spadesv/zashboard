@@ -382,6 +382,7 @@ const zhTW: LANG_MESSAGE = {
   autoImportFromUrlTip:
     '啟用後，每次開啟 zashboard 時會自動從 URL 匯入設定並計算 hash，如果 hash 與上次匯入的不同，則重新匯入並重新整理頁面。',
   getting: '獲取中...',
+  ipLookupFailed: '取得失敗',
   mmdbSizeTip: 'mmdb等格式的geo檔案無法統計數量，因此數量為0',
   displayFinalOutbound: '顯示最終出口節點',
   groupTestUrls: '組測試連結',

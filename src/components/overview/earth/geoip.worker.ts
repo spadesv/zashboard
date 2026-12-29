@@ -210,6 +210,14 @@ const download = async (background = false) => {
   try {
     await ensureStorageSpace()
     controller.signal.throwIfAborted()
+    if (!background) {
+      try {
+        await geoIPChunkStore.prepareDownload(controller.signal)
+      } catch {
+        throw new WorkerError('storage')
+      }
+      controller.signal.throwIfAborted()
+    }
     const response = await fetch(DBIP_CITY_URL, { signal: controller.signal })
 
     if (!response.ok || !response.body) {

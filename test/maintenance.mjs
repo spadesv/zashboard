@@ -991,6 +991,42 @@ try {
     return [invalid, await read(first), await read(await other.getManifest(key))]
   }
   assert.deepEqual(await page.evaluate(`(${checkChunks.toString()})()`), [true, 1, 2])
+  const checkSchema = async () => {
+    const { geoIPChunkStore: store } = await import('/src/helper/geoip-chunk-store.ts')
+    const open = (version) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open('zashboard-geoip', version)
+        request.onupgradeneeded = () => {
+          const db = request.result
+          db.deleteObjectStore('chunks')
+          db.createObjectStore('chunks', { keyPath: 'wrong' })
+          db.createObjectStore('unrelated')
+        }
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    const broken = await open(3)
+    broken.onversionchange = () => setTimeout(() => broken.close(), 100)
+    const failed = await store.getManifest('test-db').then(
+      () => false,
+      () => true,
+    )
+    const signal = new AbortController().signal
+    await store.prepareDownload(signal)
+    const staged = await store.stageStream('repair-test', new Response('ok').body)
+    await store.activate('repair-test', staged)
+    await store.prepareDownload(signal)
+    const db = await open()
+    const result = [
+      failed,
+      db.version,
+      db.objectStoreNames.contains('unrelated'),
+      (await store.getManifest('repair-test')).size,
+    ]
+    db.close()
+    return result
+  }
+  assert.deepEqual(await page.evaluate(`(${checkSchema.toString()})()`), [true, 4, true, 2])
   const checkCaches = async () => {
     const { getConnectionGeoIPInfoSync: lookup } =
       await import('/src/api/connection-geoip-database.ts')
@@ -1055,10 +1091,31 @@ try {
       const savedURL = country.value
       country.value = 'https://example.invalid/temporary'
       country.value = savedURL
+      let generation = 'old'
+      let opens = 0
+      geoIPChunkStore.getManifest = async () => ({ generation, updatedAt: Date.now() })
+      AsyncMMDBReader.open = async () => {
+        opens++
+        const pinned = generation
+        return {
+          get: async (address) => {
+            if (pinned !== generation) throw Error('Missing GeoIP database chunk')
+            if (address.endsWith('.9')) return null
+            return pinned === 'old'
+              ? record
+              : { country: { names: { en: 'Updated' } }, autonomous_system_number: 43 }
+          },
+        }
+      }
       await delay(900)
       lookup(ip)
       await delay()
       result.push(lookup(ip).asn)
+      generation = 'new'
+      const ips = ['192.0.2.7', '192.0.2.8', '192.0.2.9']
+      ips.forEach(lookup)
+      await delay()
+      result.push(opens, ...ips.map((address) => [lookup(address).country, lookup(address).asn]))
       return result
     } finally {
       ;[geoIPChunkStore.getManifest, AsyncMMDBReader.open, config.queryDNS] = saved
@@ -1072,8 +1129,14 @@ try {
     '42',
     'New',
     '42',
+    4,
+    ['Updated', '43'],
+    ['Updated', '43'],
+    ['', ''],
   ])
-  console.log('IP sources, GeoIP staging, database changes and PTR cancellation passed.')
+  console.log(
+    'IP sources, GeoIP staging, schema repair, reader recovery and PTR cancellation passed.',
+  )
 } finally {
   await harness.close()
   await server.close()

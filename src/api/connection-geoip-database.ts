@@ -13,21 +13,21 @@ const GEOIP_DATABASE_TTL = 30 * 24 * 60 * 60 * 1000
 
 type GeoIPResponse = CountryResponse | AsnResponse
 
-const openReader = <T extends GeoIPResponse>(key: string, manifest: GeoIPFileManifest) =>
-  AsyncMMDBReader.open<T>(geoIPChunkStore.createSource(key, manifest))
+const openReader = async (key: string, manifest: GeoIPFileManifest) => ({
+  generation: manifest.generation,
+  reader: await AsyncMMDBReader.open<GeoIPResponse>(geoIPChunkStore.createSource(key, manifest)),
+})
+type Reader = Awaited<ReturnType<typeof openReader>>
 
 let databaseSession = new AbortController()
 
-const loadReader = async (
-  url: string,
-  signal: AbortSignal,
-): Promise<AsyncMMDBReader<GeoIPResponse>> => {
+const loadReader = async (url: string, signal: AbortSignal): Promise<Reader> => {
   const cached = await geoIPChunkStore.getManifest(url).catch(() => undefined)
-  let staleReader: AsyncMMDBReader<GeoIPResponse> | undefined
+  let staleReader: Reader | undefined
 
   if (cached) {
     try {
-      staleReader = await openReader<GeoIPResponse>(url, cached)
+      staleReader = await openReader(url, cached)
 
       if (Date.now() - cached.updatedAt <= GEOIP_DATABASE_TTL) return staleReader
     } catch {
@@ -43,10 +43,10 @@ const loadReader = async (
     }
 
     const staged = await geoIPChunkStore.stageStream(url, response.body)
-    let nextReader: AsyncMMDBReader<GeoIPResponse>
+    let nextReader: Reader
 
     try {
-      nextReader = await openReader<GeoIPResponse>(url, staged)
+      nextReader = await openReader(url, staged)
       await geoIPChunkStore.activate(url, staged, { retainPrevious: true, signal })
     } catch (error) {
       await geoIPChunkStore.discard(url, staged.generation).catch(() => {})
@@ -61,16 +61,16 @@ const loadReader = async (
 }
 
 const GEOIP_READER_CACHE_MAX = 2
-const readerCache = new Map<string, Promise<AsyncMMDBReader<GeoIPResponse>>>()
+const readerCache = new Map<string, Promise<Reader>>()
 
-const getReader = <T extends GeoIPResponse>(url: string): Promise<AsyncMMDBReader<T>> => {
+const getReader = (url: string) => {
   const cached = readerCache.get(url)
 
   if (cached) {
     readerCache.delete(url)
     readerCache.set(url, cached)
 
-    return cached as Promise<AsyncMMDBReader<T>>
+    return cached
   }
 
   const reader = loadReader(url, databaseSession.signal).catch((error) => {
@@ -90,7 +90,7 @@ const getReader = <T extends GeoIPResponse>(url: string): Promise<AsyncMMDBReade
     readerCache.delete(oldest)
   }
 
-  return reader as Promise<AsyncMMDBReader<T>>
+  return reader
 }
 
 const localizedName = (names?: { en: string; 'zh-CN'?: string }): string => {
@@ -104,12 +104,29 @@ const localizedName = (names?: { en: string; 'zh-CN'?: string }): string => {
 }
 
 const lookup = async <T extends GeoIPResponse>(url: string, ip: string): Promise<T | null> => {
-  const reader = await getReader<T>(url)
+  const pending = getReader(url)
+  const current = await pending
 
   try {
-    return await reader.get(ip)
-  } catch {
-    return null
+    return (await current.reader.get(ip)) as T | null
+  } catch (error) {
+    // A suspended tab can outlive the chunks pinned by its reader.
+    let replacement = readerCache.get(url)
+    if (!replacement) throw error
+    if (replacement === pending) {
+      replacement = geoIPChunkStore
+        .getManifest(url)
+        .then((manifest) => {
+          if (!manifest || manifest.generation === current.generation) return current
+          return openReader(url, manifest)
+        })
+        .catch(() => current)
+      readerCache.set(url, replacement)
+    }
+
+    const next = await replacement
+    if (next === current) throw error
+    return (await next.reader.get(ip)) as T | null
   }
 }
 

@@ -28,59 +28,83 @@ export class GeoIPChunkStoreError extends Error {
   }
 }
 
-const openDatabase = (): Promise<IDBDatabase> => {
-  if (databasePromise) return databasePromise
+class SchemaError extends Error {
+  constructor(readonly version: number) {
+    super('Invalid GeoIP database schema')
+  }
+}
 
-  const opening = new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
-    let settled = false
+const stores = [MANIFEST_STORE, CHUNK_STORE]
+const hasValidSchema = (db: IDBDatabase) => {
+  if (!stores.every((name) => db.objectStoreNames.contains(name))) return false
+  const tx = db.transaction(stores)
+  return stores.every((name) => tx.objectStore(name).keyPath === null)
+}
+
+const connect = (version?: number, repair?: AbortSignal): Promise<IDBDatabase> =>
+  new Promise((resolve, reject) => {
+    const request = indexedDB.open(DATABASE_NAME, version)
+    let expired = false
+    let timeout: ReturnType<typeof setTimeout> | undefined
 
     request.onupgradeneeded = () => {
-      if (request.result.objectStoreNames.contains('mmdb')) {
-        request.result.deleteObjectStore('mmdb')
-      }
-      if (!request.result.objectStoreNames.contains(MANIFEST_STORE)) {
-        request.result.createObjectStore(MANIFEST_STORE)
-      }
-      if (!request.result.objectStoreNames.contains(CHUNK_STORE)) {
-        request.result.createObjectStore(CHUNK_STORE)
+      const db = request.result
+      const tx = request.transaction!
+      // A blocked request can still run after its caller has given up.
+      clearTimeout(timeout)
+      if (expired || repair?.aborted) return tx.abort()
+      if (!repair && db.objectStoreNames.contains('mmdb')) db.deleteObjectStore('mmdb')
+      for (const name of stores) {
+        if (db.objectStoreNames.contains(name)) {
+          if (!repair || tx.objectStore(name).keyPath === null) continue
+          db.deleteObjectStore(name)
+        }
+        db.createObjectStore(name)
       }
     }
     request.onsuccess = () => {
-      const database = request.result
-
-      if (settled) {
-        database.close()
-        return
+      clearTimeout(timeout)
+      const db = request.result
+      try {
+        if (expired || !hasValidSchema(db)) throw new SchemaError(db.version)
+        resolve(db)
+      } catch (error) {
+        db.close()
+        reject(error)
       }
-      settled = true
-
-      const clear = () => {
-        if (databasePromise === opening) databasePromise = undefined
-      }
-
-      database.onversionchange = () => {
-        database.close()
-        clear()
-      }
-      database.onclose = clear
-      resolve(database)
     }
     request.onerror = () => {
-      if (settled) return
-      settled = true
-      if (databasePromise === opening) databasePromise = undefined
-      reject(request.error)
+      clearTimeout(timeout)
+      if (expired) return
+      // Another tab may already have upgraded the schema.
+      if (version && request.error?.name === 'VersionError') resolve(connect())
+      else reject(request.error)
     }
     request.onblocked = () => {
-      if (settled) return
-      settled = true
-      if (databasePromise === opening) databasePromise = undefined
-      reject(new GeoIPChunkStoreError('storage'))
+      // Other tabs may still be closing their schema checks.
+      timeout = setTimeout(() => {
+        expired = true
+        reject(new GeoIPChunkStoreError('storage'))
+      }, 1500)
     }
   })
 
+const openDatabase = (version = DATABASE_VERSION, repair?: AbortSignal) => {
+  if (databasePromise) return databasePromise
+
+  const clear = () => {
+    if (databasePromise === opening) databasePromise = undefined
+  }
+  const opening = connect(version, repair).then((db) => {
+    db.onversionchange = () => {
+      db.close()
+      clear()
+    }
+    db.onclose = clear
+    return db
+  })
   databasePromise = opening
+  void opening.catch(clear)
   return opening
 }
 
@@ -354,6 +378,16 @@ export interface ActivateGeoIPFileOptions {
 
 export const geoIPChunkStore = {
   getManifest,
+
+  async prepareDownload(signal: AbortSignal) {
+    try {
+      await openDatabase()
+    } catch (error) {
+      if (!(error instanceof SchemaError)) throw error
+      signal.throwIfAborted()
+      await openDatabase(error.version + 1, signal)
+    }
+  },
 
   createSource(
     key: string,

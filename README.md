@@ -15,7 +15,7 @@
 
 ### 关于这个 Fork
 
-基于 Zephyruso 的 [Zashboard 3.31.0 开发版本](https://github.com/Zephyruso/zashboard/pull/824)，延续原版设计，专注于稳定性、性能、跨设备体验与长期维护。
+基于 Zephyruso 的 [Zashboard 3.31.0 开发版本](https://github.com/Zephyruso/zashboard/pull/824)，以 Mihomo 为主要适配对象，支持 Clash 兼容 API，专注于稳定性、性能和跨设备体验。不提供 dae 原生后端支持。
 
 ### 更新说明
 

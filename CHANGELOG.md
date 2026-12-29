@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.31.0-r6 (unreleased)
+## 3.31.0-r6
 
 ### Features
 

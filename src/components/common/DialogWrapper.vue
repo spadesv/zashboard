@@ -11,7 +11,7 @@
         v-if="isOpen"
         class="modal modal-open"
         :class="{ 'mobile-sheet': isDrawer, 'nested-sheet': isDrawer && layer > 0 }"
-        :inert="isDrawer && !top"
+        :inert="!top"
         :style="backdropSwipeStyle"
         role="dialog"
         aria-modal="true"
@@ -162,7 +162,7 @@ watch(
   { flush: 'post' },
 )
 
-const backdropSwipeStyle = computed<CSSProperties | undefined>(() => {
+const backdropSwipeStyle = computed<CSSProperties>(() => {
   if (isDrawer.value)
     return {
       zIndex: 1000 + layer.value,
@@ -171,7 +171,7 @@ const backdropSwipeStyle = computed<CSSProperties | undefined>(() => {
       '--sheet-opacity': layer.value > 0 ? 1 : 1 - swipeProgress.value,
       '--sheet-fade': swipeState.value === 'dragging' ? '0s' : '0.25s',
     }
-  return undefined
+  return { zIndex: 999 + layer.value }
 })
 
 useDialogOpenState(isOpen)
@@ -204,7 +204,7 @@ watch(isOpen, (value) => {
 })
 
 watch(
-  () => isOpen.value && (!isDrawer.value || top.value),
+  () => isOpen.value && top.value,
   (active, _, cleanup) => {
     if (!active) return
     const frame = requestAnimationFrame(() => {
@@ -219,7 +219,7 @@ onBeforeUnmount(() => clearTimeout(settleTimer))
 
 function trapTab(event: KeyboardEvent) {
   const box = modalBoxRef.value
-  if (!isDrawer.value || !top.value || !box) return
+  if ((!isDrawer.value && layer.value === 0) || !top.value || !box) return
   const controls = Array.from(
     box.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]'),
   ).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)

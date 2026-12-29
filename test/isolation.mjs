@@ -137,6 +137,59 @@ try {
     authorized: h.mock.counters.upgrades,
     locked: b.counters.upgrades,
   })
+
+  // DOM clicks bypass hit testing when another dialog covers the target.
+  const clickCenter = async (target) => {
+    await until(`${target} && !document.querySelector('.modal-enter-active,.modal-leave-active')`)
+    const { x, y, hit } = await run(`(el => {
+      const rect = el.getBoundingClientRect()
+      const x = rect.x + rect.width / 2
+      const y = rect.y + rect.height / 2
+      return { x, y, hit: el.contains(document.elementFromPoint(x, y)) }
+    })(${target})`)
+    assert.ok(hit, `Covered button: ${target}`)
+    await page.click(x, y)
+  }
+  const press = async (key) => {
+    const windowsVirtualKeyCode = { Tab: 9, Enter: 13, Escape: 27 }[key]
+    for (const type of ['keyDown', 'keyUp'])
+      await page.call('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode })
+  }
+  const layer = (target) => `Number(getComputedStyle(${target}.closest('.modal')).zIndex)`
+  const openConfirmation = async () => {
+    await clickCenter(stable)
+    await until(`${confirm} && ${confirm}.closest('.modal-box') === document.activeElement`)
+    assert.ok(
+      await run(`${layer(confirm)} > ${layer(stable)}`),
+      'Confirmation must be above the picker',
+    )
+  }
+  const parentFocused = `${stable}?.closest('.modal-box') === document.activeElement`
+  const closed = "!document.querySelector('.modal-open')"
+  await run(upgrade + ".scrollIntoView({block:'center'})")
+  await clickCenter(upgrade)
+  await openConfirmation()
+  await clickCenter(textButton('Cancel'))
+  await until(parentFocused)
+  await openConfirmation()
+  for (let i = 0; i < 4; i++) await press('Tab')
+  assert.ok(await run(`${confirm}.closest('.modal-box').contains(document.activeElement)`))
+  await press('Escape')
+  await until(parentFocused)
+  await press('Escape')
+  await until(closed)
+  assert.equal(h.mock.counters.upgrades, 1)
+
+  for (const method of ['mouse', 'keyboard']) {
+    await clickCenter(upgrade)
+    await openConfirmation()
+    if (method === 'mouse') await clickCenter(confirm)
+    else await press('Enter')
+    await until(closed)
+    assert.equal(h.mock.counters.upgrades, method === 'mouse' ? 2 : 3)
+    assert.equal(b.counters.upgrades, 0)
+  }
+  console.log('Nested upgrade dialogs passed mouse and keyboard checks.')
   assert.deepEqual(await run('errors'), [])
 } finally {
   await h.close()

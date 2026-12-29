@@ -99,7 +99,18 @@ export const useFloatingMenu = <TAnchor extends HTMLElement, TPanel extends HTML
   }
 
   const handleKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && !event.isComposing && event.keyCode !== 229) close()
+    if (
+      event.key !== 'Escape' ||
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.keyCode === 229 ||
+      !isOpen.value ||
+      anchorRef.value?.closest('[inert]')
+    )
+      return
+    event.preventDefault()
+    event.stopPropagation()
+    close()
   }
 
   const setListeners = (enabled: boolean) => {
@@ -118,7 +129,7 @@ export const useFloatingMenu = <TAnchor extends HTMLElement, TPanel extends HTML
       viewport?.removeEventListener('scroll', updatePosition)
     }
     method('pointerdown', handleOutsidePointerDown as EventListener, true)
-    method('keydown', handleKeydown as EventListener)
+    method('keydown', handleKeydown as EventListener, true)
   }
 
   watch(

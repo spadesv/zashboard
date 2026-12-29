@@ -16,7 +16,7 @@
         role="dialog"
         aria-modal="true"
         :aria-labelledby="title ? titleId : undefined"
-        @keydown.escape="close"
+        @keydown.escape="handleEscape"
         @keydown.tab="trapTab"
       >
         <div
@@ -380,6 +380,11 @@ function resetSwipe() {
   startY = 0
   startTime = 0
   endY = 0
+}
+
+function handleEscape(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return
+  close()
 }
 
 function close() {

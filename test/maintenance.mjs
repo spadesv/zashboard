@@ -1365,6 +1365,37 @@ try {
     'Dock visibility and spacing passed layout, visual viewport and touch-laptop changes.',
   )
 
+  // Match Tailwind's desktop breakpoint without changing short landscape drawers.
+  await page.call('Emulation.setTouchEmulationEnabled', { enabled: true })
+  for (const [width, height, mobileNav, drawer] of [
+    [767, 1000, true, true],
+    [768, 1000, false, false],
+    [769, 1000, false, false],
+    [767, 1000, true, true],
+    [844, 390, false, true],
+    [390, 844, true, true],
+  ]) {
+    await page.call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      screenWidth: width,
+      screenHeight: height,
+      deviceScaleFactor: 1,
+      mobile: true,
+    })
+    await wait(`(async () => {
+      const { isDrawer } = await import('/src/composables/use-dialog-state.ts')
+      const { dockTop } = await import('/src/helper/padding-views.ts')
+      return innerWidth === ${width} && innerHeight === ${height}
+        && Boolean(${dock}) === ${mobileNav}
+        && isDrawer.value === ${drawer}
+        && dockTop.value === ${mobileNav ? 70 : 0}
+    })()`)
+  }
+  console.log(
+    'Responsive navigation, drawer mode and spacing passed breakpoint and rotation checks.',
+  )
+
   await page.close()
   // Use a fresh document; the maintenance probes intentionally mutate settings/locale.
   const controlPage = await harness.openProxiesPage({
@@ -1438,7 +1469,17 @@ try {
       key(trigger, 'Escape')
       await vue.nextTick()
       results.escape = [model.value, trigger.getAttribute('aria-expanded')]
-      key(trigger, 'Escape')
+      trigger.click()
+      await vue.nextTick()
+      const box = trigger.closest('.modal-box')
+      box.focus()
+      key(box, 'Escape', { isComposing: true })
+      await vue.nextTick()
+      results.composingEscape = [model.value, trigger.getAttribute('aria-expanded')]
+      key(box, 'Escape')
+      await vue.nextTick()
+      results.shiftedFocusEscape = [model.value, trigger.getAttribute('aria-expanded')]
+      key(box, 'Escape')
       await delay(400)
       results.outerEscape = model.value
       vue.render(null, host)
@@ -1492,6 +1533,8 @@ try {
   assert.deepEqual(await controlPage.evaluate(`(${checkFloatingControls.toString()})()`), {
     keyboardGuard: true,
     escape: [true, 'false'],
+    composingEscape: [true, 'true'],
+    shiftedFocusEscape: [true, 'false'],
     outerEscape: false,
     ime: [true, 'true'],
     visible: true,

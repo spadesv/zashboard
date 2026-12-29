@@ -6,9 +6,9 @@
     &nbsp; · &nbsp; <a href="./CHANGELOG.md">更新记录</a>
   </p>
   <br>
-  <a href="./readme/pc.png"><img src="https://github.com/spadesv/zashboard/raw/1613f47525cce5351b3ee258f09136e192716779/readme/pc.png" width="74%" alt="Zashboard 桌面端界面"></a>
+  <a href="./readme/desktop.png"><img src="./readme/desktop.png" width="74%" alt="Zashboard 桌面端界面"></a>
   &nbsp;
-  <a href="./readme/mobile.png"><img src="https://github.com/spadesv/zashboard/raw/1613f47525cce5351b3ee258f09136e192716779/readme/mobile.png" width="21.5%" alt="Zashboard 手机端界面"></a>
+  <a href="./readme/phone.png"><img src="./readme/phone.png" width="21.5%" alt="Zashboard 手机端界面"></a>
 </div>
 
 <br>

@@ -32,3 +32,24 @@ onUnmounted(() => {
   ctrlsBottom.value = 0
 })
 </script>
+
+<style>
+@media (360px <= width < 48rem),
+  (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+  .page-tools > .flex {
+    padding-inline: 12px;
+  }
+
+  .page-tools :is(.btn-sm, .input-sm, .select-sm) {
+    height: 36px;
+  }
+
+  .page-tools .btn-sm.btn-circle {
+    width: 36px;
+  }
+
+  .page-tools .nav-menu-horizontal .nav-item {
+    min-height: 30px;
+  }
+}
+</style>

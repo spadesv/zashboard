@@ -88,6 +88,7 @@ export const ipSourceKeys = [
 
 export const migrateIPSource = (key: string, value: string) => {
   if (!ipSourceKeys.includes(key)) return value
+  if (value === 'ip.sb') return IP_INFO_API.IPINFO
   if (value === 'ipapi.is') return IP_INFO_API.I5P
   if (key === 'config/geoip-info-api' && (value === 'ipip.net' || value === IP_INFO_API.MYIP))
     return IP_INFO_API.I5P

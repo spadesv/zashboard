@@ -372,7 +372,14 @@ export default defineComponent({
         </div>
       )
 
-      return <CtrlsBar solid={foldersUiVisible.value}>{content}</CtrlsBar>
+      return (
+        <CtrlsBar
+          class="page-tools"
+          solid={foldersUiVisible.value}
+        >
+          {content}
+        </CtrlsBar>
+      )
     }
   },
 })

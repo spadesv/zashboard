@@ -187,7 +187,7 @@ export default defineComponent({
         </div>
       )
 
-      return <CtrlsBar>{content}</CtrlsBar>
+      return <CtrlsBar class="page-tools">{content}</CtrlsBar>
     }
   },
 })

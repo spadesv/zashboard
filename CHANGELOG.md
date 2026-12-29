@@ -5,10 +5,12 @@
 ### Features
 
 - Redownload the city database from the error message.
-- Replace ipip.net and ipapi.is with myip.la and i5p.com.
+- Replace ipip.net, ipapi.is and ip.sb with MyIP.la, I5P and IP Info.
+- Refine the mobile tab bar, toolbars, menus and confirmation buttons.
 
 ### Bug Fixes
 
+- Fix clipped log controls on narrow screens.
 - Keep the city database available while other tabs download or clean up files.
 - Reject IP lookup results for the wrong address.
 - Refresh connection locations when the language or database changes.

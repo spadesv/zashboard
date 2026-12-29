@@ -383,7 +383,7 @@ export type THEME = Record<string, string>
 
 export enum IP_INFO_API {
   MYIP = 'myip.la',
-  IPSB = 'ip.sb',
+  IPINFO = 'ip-info.com',
   IPWHOIS = 'ipwho.is',
   I5P = 'i5p.com',
 }

@@ -522,6 +522,19 @@ function enter() {
   max-height: calc(var(--sheet-limit) - 100px - env(safe-area-inset-bottom, 0px));
   padding: 0;
 }
+.mobile-sheet .dialog-body :deep(.confirm-actions) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mobile-sheet .dialog-body :deep(.confirm-actions > label) {
+  grid-column: 1 / -1;
+}
+.mobile-sheet .dialog-body :deep(.confirm-actions > .btn) {
+  min-width: 0;
+  height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .mobile-sheet .dialog-body :deep(.dialog-actions > .btn) {
   min-height: 36px;
 }

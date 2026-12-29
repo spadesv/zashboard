@@ -33,7 +33,8 @@
 
         <template v-if="isMiddleScreen">
           <nav
-            class="tab-bar absolute right-3 left-3 z-30"
+            class="tab-bar absolute z-30"
+            :class="{ 'tab-bar-dark': themeColorScheme === 'dark' }"
             :style="{
               bottom: 'calc(var(--spacing) * 2 + env(safe-area-inset-bottom))',
               '--tab-count': renderRoutes.length,
@@ -86,6 +87,7 @@ import { notifyRequestError } from '@/helper/request-error'
 import { isBackendAvailable } from '@/assembly/probe'
 import { startBackendSession } from '@/assembly/session'
 import SideBar from '@/components/sidebar/SideBar.vue'
+import { themeColorScheme } from '@/helper/theme'
 import { dockTop } from '@/helper/padding-views'
 import { checkUIUpdate } from '@/assembly/version'
 import { pageTransitionMode, pageTransitionName } from '@/helper/page-transition'
@@ -166,14 +168,32 @@ checkUIUpdate()
   height: 3.875rem;
   padding: 0.25rem;
   border-radius: 9999px;
-  background-color: color-mix(in oklab, var(--color-base-100) 20%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid color-mix(in srgb, var(--color-base-content) 8%, transparent);
+  inset-inline: 18px;
+  -webkit-backdrop-filter: blur(11px) saturate(150%);
+  backdrop-filter: blur(11px) saturate(150%);
+  background: linear-gradient(180deg, #ffffff35, #ffffff05), #ffffff12;
+  border: 1px solid #d7d7db80;
   box-shadow:
-    0 4px 16px color-mix(in srgb, var(--color-base-content) 6%, transparent),
-    inset 0 1px 0 color-mix(in srgb, white 35%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, white 6%, transparent);
+    0 5px 16px #10101013,
+    inset 0 1px 0 #fffffff0,
+    inset 0 -1px 0 #ffffff9c;
+}
+
+@media (width < 360px) {
+  .tab-bar {
+    inset-inline: 12px;
+  }
+}
+
+.tab-bar-dark {
+  background:
+    linear-gradient(180deg, #ffffff0e, #ffffff03 38%, #0000000b),
+    color-mix(in oklab, var(--color-base-100) 14%, transparent);
+  border-color: #ffffff26;
+  box-shadow:
+    0 6px 18px #00000032,
+    inset 0 1px 0 #ffffff66,
+    inset 0 -1px 0 #ffffff1c;
 }
 
 .tab-bar-indicator {
@@ -189,6 +209,12 @@ checkUIUpdate()
   pointer-events: none;
 }
 
+.tab-bar-dark .tab-bar-indicator {
+  background: linear-gradient(160deg, #ffffff30, #ffffff13 65%, #ffffff1a);
+  border: 1px solid #ffffff17;
+  box-shadow: inset 0 1px 0 #ffffff24;
+}
+
 .tab-bar-item {
   position: relative;
   display: flex;
@@ -199,7 +225,7 @@ checkUIUpdate()
   justify-content: center;
   gap: 0.125rem;
   border-radius: 9999px;
-  color: color-mix(in srgb, var(--color-base-content) 75%, transparent);
+  color: color-mix(in srgb, var(--color-base-content) 86%, transparent);
   outline: none;
   cursor: pointer;
   user-select: none;

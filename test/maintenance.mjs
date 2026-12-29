@@ -234,14 +234,14 @@ try {
       await pause(10)
       return Response.json({ ip: '8.8.8.8' })
     }
-    await Promise.all([getPublicIPInfo('ip.sb'), getPublicIPInfo('ip.sb')])
+    await Promise.all([getPublicIPInfo('ip-info.com'), getPublicIPInfo('ip-info.com')])
     result.calls = calls
     calls = 0
     window.fetch = async () => {
       if (++calls === 1) throw new TypeError('offline')
       return Response.json({ ip: '8.8.8.8' })
     }
-    result.retry = await getPublicIPInfo('ip.sb').then(
+    result.retry = await getPublicIPInfo('ip-info.com').then(
       () => true,
       () => false,
     )
@@ -267,7 +267,7 @@ try {
       calls++
       return new Response(null, { status: 403 })
     }
-    result.permanent = await getPublicIPInfo('ip.sb').then(
+    result.permanent = await getPublicIPInfo('ip-info.com').then(
       () => false,
       () => calls === 1,
     )
@@ -526,11 +526,11 @@ try {
     }
     result.attempts = [
       await codes('myip.la', 400),
-      await codes('ip.sb', 400),
-      await codes('ip.sb', 429, '1'),
+      await codes('ip-info.com', 400),
+      await codes('ip-info.com', 429, '1'),
       await codes('myip.la', 429, '60'),
       await codes('myip.la', 429, 'bad 2099'),
-      await codes('ip.sb', 429, new Date(Date.now() + 60000).toUTCString()),
+      await codes('ip-info.com', 429, new Date(Date.now() + 60000).toUTCString()),
     ]
 
     const url = 'https://api.github.com/repos/spadesv/zashboard/releases/latest'
@@ -896,6 +896,8 @@ try {
         ),
       )
       const migrated = ipSourceKeys.map((k) => localStorage.getItem(k))
+      applyDashboardSettingsToStorage(Object.fromEntries(ipSourceKeys.map((k) => [k, 'ip.sb'])))
+      const migratedIPSB = ipSourceKeys.map((k) => localStorage.getItem(k))
       language.value = 'zh-CN'
       window.fetch = async (url) => {
         urls.push(url)
@@ -932,19 +934,88 @@ try {
       body.data.ip = '8.8.8.8'
       body.code = 1
       const failed = await rejected(getPublicIPInfo('i5p.com'))
-      return { migrated, urls, blocked, empty, mismatch, invalid, failed, local, dest }
+      body = {
+        ip: '8.8.8.8',
+        country_name: 'United States',
+        country: 'US',
+        region: 'California',
+        city: 'Mountain View',
+        isp: 'Example ISP',
+        as_name: 'Example AS',
+        org: 'Example Org',
+        asn: 15169,
+        latitude: '37.42',
+        longitude: -122.08,
+      }
+      const ipInfo = await getPublicIPInfo('ip-info.com')
+      body = {
+        ip: '2001:db8::1',
+        country: 'US',
+        isp: null,
+        as_name: 'Example AS',
+        org: 'Example Org',
+        latitude: null,
+        longitude: '',
+      }
+      const ipv6 = await getIPInfo('2001:0db8::1', 'ip-info.com')
+      const wrong = await rejected(getIPInfo('1.1.1.1', 'ip-info.com'))
+      body = { ip: '1.1.1.1', org: 'Example Org' }
+      const fallback = await getIPInfo('1.1.1.1', 'ip-info.com')
+      return {
+        migrated,
+        migratedIPSB,
+        urls,
+        blocked,
+        empty,
+        mismatch,
+        invalid,
+        failed,
+        local,
+        dest,
+        ipInfo,
+        ipv6,
+        wrong,
+        organization: fallback.organization,
+      }
     } finally {
       window.fetch = original
     }
   }
   assert.deepEqual(await page.evaluate(`(${checkSources.toString()})()`), {
-    migrated: ['myip.la', 'i5p.com', 'ip.sb', 'ipwho.is'],
+    migrated: ['myip.la', 'i5p.com', 'ip-info.com', 'ipwho.is'],
+    migratedIPSB: Array(4).fill('ip-info.com'),
+    ipInfo: {
+      ip: '8.8.8.8',
+      country: 'United States',
+      region: 'California',
+      city: 'Mountain View',
+      organization: 'Example ISP',
+      asn: '15169',
+      latitude: 37.42,
+      longitude: -122.08,
+    },
+    ipv6: {
+      ip: '2001:db8::1',
+      country: 'US',
+      region: '',
+      city: '',
+      organization: 'Example AS',
+      asn: '',
+      latitude: null,
+      longitude: null,
+    },
+    wrong: true,
+    organization: 'Example Org',
     urls: [
       'https://api.myip.la/cn?json',
       'https://www.i5p.com/api/ip?ip=2001%3A0DB8%3A0%3A0%3A0%3A0%3A0%3A1',
       'https://www.i5p.com/api/ip?ip=8.8.8.8',
       'https://www.i5p.com/api/myip',
       'https://www.i5p.com/api/myip',
+      'https://ip-info.com/json',
+      'https://ip-info.com/json?ip=2001%3A0db8%3A%3A1',
+      'https://ip-info.com/json?ip=1.1.1.1',
+      'https://ip-info.com/json?ip=1.1.1.1',
     ],
     blocked: true,
     empty: true,

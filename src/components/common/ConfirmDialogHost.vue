@@ -46,10 +46,7 @@
           {{ confirmDialogState.link.text }}
         </a>
       </div>
-      <div
-        class="flex shrink-0 items-center justify-end gap-2"
-        :class="mobileUpgrade && '[&>button]:h-[44px] [&>button]:min-w-0 [&>button]:flex-1'"
-      >
+      <div class="confirm-actions flex shrink-0 items-center justify-end gap-2">
         <label
           v-if="confirmDialogState.checkboxText"
           class="mr-auto flex cursor-pointer items-center gap-2 text-sm"

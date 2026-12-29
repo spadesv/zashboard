@@ -112,7 +112,7 @@
         <p class="text-sm">
           {{ $t('clearConnectionHistoryConfirm') }}
         </p>
-        <div class="flex justify-end gap-2">
+        <div class="confirm-actions flex justify-end gap-2">
           <button
             class="btn btn-sm"
             @click="showClearDialog = false"

@@ -101,8 +101,8 @@ const migrateIPAPISettings = () => {
   if (localStorage.getItem(earthKey) === null) {
     if (legacyEarthSource === 'china') {
       localStorage.setItem(earthKey, IP_INFO_API.MYIP)
-    } else if (legacyEarthSource === 'global') {
-      localStorage.setItem(earthKey, IP_INFO_API.IPSB)
+    } else if (legacyEarthSource === 'global' || legacyEarthSource === 'ip.sb') {
+      localStorage.setItem(earthKey, IP_INFO_API.IPINFO)
     }
   }
 

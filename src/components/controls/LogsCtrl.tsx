@@ -87,7 +87,7 @@ export default defineComponent({
     return () => {
       const levelSelect = (
         <SelectInput
-          class={['select select-sm min-w-30']}
+          class={['select select-sm min-w-0 max-md:w-30 md:min-w-30']}
           modelValue={logLevel.value}
           onUpdate:modelValue={(value) => (logLevel.value = value as string)}
           onChange={initLogs}
@@ -245,7 +245,7 @@ export default defineComponent({
       const content = !isLargeCtrlsBar.value ? (
         <div class="flex flex-col gap-2 p-2">
           <div class="flex w-full justify-between gap-2">
-            <div class="flex flex-1">{levelSelect}</div>
+            <div class="flex min-w-0 flex-1">{levelSelect}</div>
             {buttons}
           </div>
           <div class="join">
@@ -266,7 +266,7 @@ export default defineComponent({
         </div>
       )
 
-      return <CtrlsBar>{content}</CtrlsBar>
+      return <CtrlsBar class="page-tools">{content}</CtrlsBar>
     }
   },
 })

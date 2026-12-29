@@ -10,6 +10,13 @@
   @apply flex cursor-pointer items-center rounded-md px-2 py-1.5 text-sm transition-colors outline-none;
 }
 
+@media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+  .connection-tab-option,
+  .floating-menu-option {
+    min-height: 44px;
+  }
+}
+
 .floating-menu-enter-active,
 .floating-menu-leave-active {
   transition:

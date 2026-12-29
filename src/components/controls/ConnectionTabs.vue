@@ -19,7 +19,7 @@
           :key="item.label"
           role="menuitemradio"
           :aria-checked="showClosedOnly === item.closedOnly"
-          class="hover:bg-base-200 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+          class="connection-tab-option hover:bg-base-200 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
           @click="selectFilter(item.closedOnly)"
         >
           <CheckIcon

@@ -81,8 +81,8 @@ const lookup = async (ip: string, api: IP_INFO_API, signal: AbortSignal): Promis
     case IP_INFO_API.IPWHOIS:
       url = 'https://ipwho.is' + (ip ? `/${ip}` : '')
       break
-    case IP_INFO_API.IPSB:
-      url = 'https://api.ip.sb/geoip' + (ip ? `/${ip}` : '')
+    case IP_INFO_API.IPINFO:
+      url = 'https://ip-info.com/json' + (ip ? `?ip=${encodeURIComponent(ip)}` : '')
       break
     default:
       throw new Error('Unknown IP service')
@@ -115,11 +115,13 @@ const lookup = async (ip: string, api: IP_INFO_API, signal: AbortSignal): Promis
     city: text(location?.city),
     asn: asn(data.connection?.asn ?? data.asn ?? location?.asn),
     organization:
-      text(data.connection?.org) ||
-      text(data.organization) ||
-      text(data.asn_organization) ||
-      text(location?.isp) ||
-      text(data.isp),
+      api === IP_INFO_API.IPINFO
+        ? text(data.isp) || text(data.as_name) || text(data.org)
+        : text(data.connection?.org) ||
+          text(data.organization) ||
+          text(data.asn_organization) ||
+          text(location?.isp) ||
+          text(data.isp),
     latitude: coordinate(location?.latitude ?? location?.lat, 90),
     longitude: coordinate(location?.longitude ?? location?.lng ?? location?.lon, 180),
   }

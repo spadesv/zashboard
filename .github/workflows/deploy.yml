@@ -44,18 +44,19 @@ jobs:
 
             ### Features
 
-            - Give mobile drawers a consistent look and fit them to their content.
-            - Copy the dashboard download URL from the upgrade prompt.
+            - Refine mobile drawers for a more consistent look and feel.
+            - Allow copying the dashboard download URL from the upgrade dialog.
+            - Unify upgrade confirmations and improve progress messages.
 
             ### Bug Fixes
 
-            - Keep the top drawer in focus when opening multiple dialogs.
-            - Keep slow city database downloads and lookups running.
-            - Clarify core upgrade prompts and progress messages.
-            - Retry IP lookups when the server sends an invalid retry delay.
-            - Allow dashboard refreshes without a service worker.
-            - Clear previous DNS results when starting a new query.
-            - Keep the current background and theme when saving an image fails.
+            - Fix focus and interaction issues with nested dialogs.
+            - Fix city database loading and lookup issues on slow connections.
+            - Improve IP lookup retry handling.
+            - Fix the Baidu latency probe.
+            - Fix dashboard refresh on local HTTP connections.
+            - Clear outdated location information when starting a new DNS query.
+            - Preserve existing background settings if saving fails.
 
             Commit `${{ github.sha }}`
 

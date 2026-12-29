@@ -1550,3 +1550,5 @@ try {
 
 // Reproduce the long-running history, connection and viewport edge cases.
 await import('./deep-maintenance.mjs')
+
+await import('./history-concurrency.mjs')

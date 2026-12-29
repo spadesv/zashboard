@@ -228,12 +228,49 @@ export enum ConnectionHistoryType {
   ProxyGroup = 'proxyGroup',
 }
 
-// History uses a fresh transaction rather than the page-local background-image
-// cache. A clear and every subsequent snapshot must share one persisted generation.
+// Aggregate records keep their original keys/schema. The history ledger uses
+// separate keys in the same store, so clearing and appending are atomic and
+// previously saved aggregates remain readable without a migration.
 const HISTORY_DB = 'connection-history'
 const HISTORY_GENERATION = '__clear-generation__'
 const HISTORY_TIMEOUT = 5000
+const HISTORY_TYPES = Object.values(ConnectionHistoryType)
+const TRIM_THRESHOLD = 2000
+const TRIM_KEEP = 1500
 export type ConnectionHistorySnapshot = Record<ConnectionHistoryType, ConnectionHistoryData[]>
+export interface ConnectionHistoryEvent {
+  id: string
+  observedAt: number
+  keys: Record<ConnectionHistoryType, string>
+  download: number
+  upload: number
+}
+type HistoryTotals = Omit<ConnectionHistoryEvent, 'id' | 'observedAt'>
+export type HistoryGeneration = { generation: number; clearedAt: number }
+type HistoryState = HistoryGeneration & { snapshot: ConnectionHistorySnapshot }
+export const historyClock = () => performance.timeOrigin + performance.now()
+
+export const emptyConnectionHistory = (): ConnectionHistorySnapshot => ({
+  sourceIP: [],
+  destination: [],
+  process: [],
+  outbound: [],
+  proxyGroup: [],
+})
+
+export const trimConnectionHistory = (items: ConnectionHistoryData[]) =>
+  items.length > TRIM_THRESHOLD
+    ? items.sort((a, b) => b.download - a.download).slice(0, TRIM_KEEP)
+    : items
+
+export const mergeHistoryEvent = (
+  previous: ConnectionHistoryEvent,
+  next: ConnectionHistoryEvent,
+): ConnectionHistoryEvent => ({
+  ...previous,
+  download: Math.max(previous.download, next.download),
+  upload: Math.max(previous.upload, next.upload),
+})
 
 const historyTransaction = <T>(
   mode: IDBTransactionMode,
@@ -295,57 +332,144 @@ const historyTransaction = <T>(
     }
   })
 
-const generationOf = (entry: { value?: unknown } | undefined) =>
-  typeof entry?.value === 'number' ? entry.value : 0
+const generationOf = (entry: { value?: unknown } | undefined): HistoryGeneration => {
+  const value = entry?.value
+  if (typeof value === 'number') return { generation: value, clearedAt: 0 }
+  if (
+    value &&
+    typeof value === 'object' &&
+    'generation' in value &&
+    'clearedAt' in value &&
+    typeof value.generation === 'number' &&
+    typeof value.clearedAt === 'number'
+  ) {
+    return { generation: value.generation, clearedAt: value.clearedAt }
+  }
+  return { generation: 0, clearedAt: 0 }
+}
+
+const readHistory = (
+  store: IDBObjectStore,
+  uuid: string,
+  complete: (state: HistoryState) => void,
+) => {
+  const generation = store.get(HISTORY_GENERATION)
+  const snapshot = emptyConnectionHistory()
+  let remaining = HISTORY_TYPES.length
+  for (const type of HISTORY_TYPES) {
+    const request = store.get(`${uuid}-${type}`)
+    request.onsuccess = () => {
+      try {
+        const values = JSON.parse(request.result?.value ?? '[]')
+        if (Array.isArray(values)) snapshot[type] = trimConnectionHistory(values)
+      } catch {
+        // A corrupt aggregation is isolated from the other types.
+      }
+      if (--remaining === 0) complete({ ...generationOf(generation.result), snapshot })
+    }
+  }
+}
 
 export const loadConnectionHistory = (uuid: string) =>
-  historyTransaction<{ generation: number; snapshot: ConnectionHistorySnapshot }>(
-    'readonly',
+  historyTransaction<HistoryState>('readonly', (store, complete) =>
+    readHistory(store, uuid, complete),
+  )
+
+const historyEventKey = (uuid: string, id: string) =>
+  `__history-event__:${JSON.stringify([uuid, id])}`
+
+// The only history write path: reconcile closed events against durable IDs,
+// then apply just the new contribution to the current aggregates. No page
+// writes its own previously loaded snapshot. All reads and writes share the
+// same transaction, including the generation check.
+export const appendConnectionHistory = (
+  uuid: string,
+  generation: number,
+  events: ConnectionHistoryEvent[],
+) =>
+  historyTransaction<HistoryState & { accepted: boolean; changed: boolean }>(
+    events.length ? 'readwrite' : 'readonly',
     (store, complete) => {
-      const generation = store.get(HISTORY_GENERATION)
-      const snapshot = {} as ConnectionHistorySnapshot
-      for (const type of Object.values(ConnectionHistoryType)) {
-        const request = store.get(`${uuid}-${type}`)
-        request.onsuccess = () => {
-          try {
-            const value = JSON.parse(request.result?.value ?? '[]')
-            snapshot[type] = Array.isArray(value) ? value : []
-          } catch {
-            snapshot[type] = []
-          }
-          // Requests execute in order; the last one completes the snapshot.
-          complete({ generation: generationOf(generation.result), snapshot })
+      readHistory(store, uuid, (state) => {
+        if (state.generation !== generation) {
+          complete({ ...state, accepted: false, changed: false })
+          return
         }
-      }
+        const unique = new Map<string, ConnectionHistoryEvent>()
+        for (const event of events) {
+          const previous = unique.get(event.id)
+          unique.set(event.id, previous ? mergeHistoryEvent(previous, event) : event)
+        }
+        const maps = new Map(
+          HISTORY_TYPES.map((type) => [
+            type,
+            new Map(state.snapshot[type].map((item) => [item.key, item])),
+          ]),
+        )
+        let remaining = unique.size
+        let changed = false
+        const finish = () => {
+          if (changed) {
+            for (const type of HISTORY_TYPES) {
+              state.snapshot[type] = trimConnectionHistory(Array.from(maps.get(type)!.values()))
+              store.put({ key: `${uuid}-${type}`, value: JSON.stringify(state.snapshot[type]) })
+            }
+          }
+          complete({ ...state, accepted: true, changed })
+        }
+        if (remaining === 0) {
+          finish()
+          return
+        }
+        for (const event of unique.values()) {
+          const key = historyEventKey(uuid, event.id)
+          const request = store.get(key)
+          request.onsuccess = () => {
+            const previous = request.result?.value as HistoryTotals | undefined
+            const totals: HistoryTotals = {
+              keys: previous?.keys ?? event.keys,
+              download: Math.max(previous?.download ?? 0, event.download),
+              upload: Math.max(previous?.upload ?? 0, event.upload),
+            }
+            const download = totals.download - (previous?.download ?? 0)
+            const upload = totals.upload - (previous?.upload ?? 0)
+            const count = previous ? 0 : 1
+            if (count || download || upload) {
+              // A later observer may have seen more bytes. Apply the difference
+              // to the original grouping, without increasing the connection count.
+              for (const type of HISTORY_TYPES) {
+                const map = maps.get(type)!
+                const group = totals.keys[type]
+                const item = map.get(group)
+                if (item) {
+                  item.download += download
+                  item.upload += upload
+                  item.count += count
+                } else if (count) {
+                  // Don't reintroduce a previously trimmed group on a duplicate.
+                  map.set(group, { key: group, download, upload, count })
+                }
+              }
+              store.put({ key, value: totals })
+              changed = true
+            }
+            if (--remaining === 0) finish()
+          }
+        }
+      })
     },
   )
 
-export const saveConnectionHistorySnapshot = (
-  uuid: string,
-  generation: number,
-  snapshot: ConnectionHistorySnapshot,
-) =>
-  historyTransaction<boolean>('readwrite', (store, complete) => {
-    const request = store.get(HISTORY_GENERATION)
-    request.onsuccess = () => {
-      if (generationOf(request.result) !== generation) {
-        complete(false)
-        return
-      }
-      for (const type of Object.values(ConnectionHistoryType)) {
-        store.put({ key: `${uuid}-${type}`, value: JSON.stringify(snapshot[type]) })
-      }
-      complete(true)
-    }
-  })
-
 export const clearConnectionHistoryFromIndexedDB = () =>
-  historyTransaction<number>('readwrite', (store, complete) => {
+  historyTransaction<HistoryGeneration>('readwrite', (store, complete) => {
     const request = store.get(HISTORY_GENERATION)
     request.onsuccess = () => {
-      const generation = generationOf(request.result) + 1
+      const marker = {
+        generation: generationOf(request.result).generation + 1,
+        clearedAt: historyClock(),
+      }
       store.clear()
-      store.put({ key: HISTORY_GENERATION, value: generation })
-      complete(generation)
+      store.put({ key: HISTORY_GENERATION, value: marker })
+      complete(marker)
     }
   })

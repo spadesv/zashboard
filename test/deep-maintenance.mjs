@@ -132,7 +132,7 @@ try {
     "(async()=>{const r=await historyTest.db.loadConnectionHistory('perf');return r.snapshot.sourceIP?.[0]?.download===7})()",
   )
   const generationTest = await page.evaluate(
-    `(async()=>{const {db}=historyTest;const old=await db.loadConnectionHistory('perf');await db.clearConnectionHistoryFromIndexedDB();return await db.saveConnectionHistorySnapshot('perf',old.generation,old.snapshot)})()`,
+    `(async()=>{const {db}=historyTest;const old=await db.loadConnectionHistory('perf');await db.clearConnectionHistoryFromIndexedDB();return (await db.appendConnectionHistory('perf',old.generation,[{id:'stale',observedAt:0,keys:{sourceIP:'192.0.2.1',destination:'example.test',process:'test',outbound:'DIRECT',proxyGroup:'DIRECT'},download:7,upload:0}])).accepted})()`,
   )
   assert.equal(generationTest, false)
   console.log('Two tabs clear/rewrite: 120 -> 0 -> 7, stale transaction rejected')

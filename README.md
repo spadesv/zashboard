@@ -15,11 +15,11 @@
 
 ### 关于这个 Fork
 
-基于上游[尚未发布的 3.31.0](https://github.com/Zephyruso/zashboard/pull/824)，保留原有设计与使用体验，专注于 Mihomo 的兼容性、稳定性与长期维护。修订版本按 `-r1`、`-r2`、`-r3` 递增。
+基于 Zephyruso 的 [Zashboard 3.31.0 开发版本](https://github.com/Zephyruso/zashboard/pull/824)，延续原版设计，专注于稳定性、性能、跨设备体验与长期维护。
 
 ### 更新说明
 
-- **面板更新**：请将 Mihomo 的 `external-ui-url` 指向本分支的 [dist.zip](https://github.com/spadesv/zashboard/releases/latest/download/dist.zip)，避免更新时覆盖为其他面板。无法核实下载地址时，面板会跳过自动更新，手动更新前请核对配置。
+- **面板更新**：请将 Mihomo 的 `external-ui-url` 指向本仓库的 [dist.zip](https://github.com/spadesv/zashboard/releases/latest/download/dist.zip)，避免更新时覆盖为其他面板。无法核实下载地址时，面板会跳过自动更新，手动更新前请核对配置。
 - **内核更新**：默认禁止面板升级内核，「升级内核」按钮显示锁形图标。独立安装的 Mihomo 可通过「设置 → 后端 → 当前后端 → 管理后端 → 编辑后端」启用「允许面板升级内核」；若需自动更新，还须开启「自动升级内核」。使用 Nikki 或由包管理器维护内核时，建议保持关闭，按原方式升级。
 
 ### 使用技巧
@@ -78,6 +78,7 @@ corepack pnpm test:switch
 corepack pnpm test:collapse
 corepack pnpm test:isolation
 corepack pnpm test:measurements
+corepack pnpm test:maintenance
 ```
 
 </details>

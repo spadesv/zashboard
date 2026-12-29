@@ -44,19 +44,16 @@ jobs:
 
             ### Features
 
-            - Refine mobile drawers for a more consistent look and feel.
-            - Allow copying the dashboard download URL from the upgrade dialog.
-            - Unify upgrade confirmations and improve progress messages.
+            - Refine mobile navigation, toolbars, menus and dialogs.
+            - Replace IPIP, ipapi.is and IP.SB with MyIP.la, I5P and IP Info.
+            - Add an option to redownload the city database.
 
             ### Bug Fixes
 
-            - Fix focus and interaction issues with nested dialogs.
-            - Fix city database loading and lookup issues on slow connections.
-            - Improve IP lookup retry handling.
-            - Fix the Baidu latency probe.
-            - Fix dashboard refresh on local HTTP connections.
-            - Clear outdated location information when starting a new DNS query.
-            - Preserve existing background settings if saving fails.
+            - Fix city database loading and recovery across browser tabs.
+            - Fix incorrect IP lookup results and outdated location information.
+            - Improve client hostname lookup when switching backends.
+            - Fix clipped log controls on narrow screens.
 
             Commit `${{ github.sha }}`
 

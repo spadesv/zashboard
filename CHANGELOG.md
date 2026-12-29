@@ -1,20 +1,19 @@
 # Changelog
 
-## 3.31.0-r7 (unreleased)
+## 3.31.0-r7
 
 ### Features
 
-- Redownload the city database from the error message.
-- Replace ipip.net, ipapi.is and ip.sb with MyIP.la, I5P and IP Info.
-- Refine the mobile tab bar, toolbars, menus and confirmation buttons.
+- Refine mobile navigation, toolbars, menus and dialogs.
+- Replace IPIP, ipapi.is and IP.SB with MyIP.la, I5P and IP Info.
+- Add an option to redownload the city database.
 
 ### Bug Fixes
 
+- Fix city database loading and recovery across browser tabs.
+- Fix incorrect IP lookup results and outdated location information.
+- Improve client hostname lookup when switching backends.
 - Fix clipped log controls on narrow screens.
-- Keep the city database available while other tabs download or clean up files.
-- Reject IP lookup results for the wrong address.
-- Refresh connection locations when the language or database changes.
-- Fix hostname lookups after switching backends and limit cache growth.
 
 ## 3.31.0-r6
 

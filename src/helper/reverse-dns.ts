@@ -1,8 +1,9 @@
 import { queryDNS } from '@/assembly/config'
 import { resolveClientHostname } from '@/store/settings'
-import { activeBackend } from '@/store/setup'
+import { activeBackend, backendSignal } from '@/store/setup'
+import axios from 'axios'
 import * as ipaddr from 'ipaddr.js'
-import { reactive, ref } from 'vue'
+import { reactive, ref, watch } from 'vue'
 
 interface HostnameEntry {
   name: string | null
@@ -14,8 +15,9 @@ const NEGATIVE_TTL = 10 * 60 * 1000
 const CACHE_KEY = 'cache/reverse-dns-hostnames'
 const CACHE_CAP = 200
 
+const MEMORY_CAP = 1024
 const memoryCache = new Map<string, HostnameEntry>()
-const inflight = new Map<string, Promise<string | null>>()
+const inflight = new Map<string, Promise<string | null | undefined>>()
 const hostnameState = reactive<Record<string, string>>({})
 
 export const reverseDNSRevision = ref(0)
@@ -110,12 +112,24 @@ function persistPositive(key: string, entry: HostnameEntry): void {
   writePersistedCache(cache)
 }
 
+function remember(key: string, entry: HostnameEntry) {
+  memoryCache.delete(key)
+  memoryCache.set(key, entry)
+  if (memoryCache.size > MEMORY_CAP) {
+    const oldest = memoryCache.keys().next().value
+    if (oldest !== undefined) {
+      memoryCache.delete(oldest)
+      clearHostname(oldest)
+    }
+  }
+}
+
 function hydrateMemoryFromPersisted(): void {
   const now = Date.now()
 
   for (const [key, entry] of Object.entries(readPersistedCache())) {
     if (!isExpired(entry, now)) {
-      memoryCache.set(key, entry)
+      remember(key, entry)
     }
   }
 }
@@ -131,7 +145,7 @@ function promote(key: string, name: string): void {
   queueMicrotask(() => {
     pendingPromotions.delete(key)
 
-    if (hostnameState[key] !== name) {
+    if (memoryCache.get(key)?.name === name && hostnameState[key] !== name) {
       hostnameState[key] = name
       reverseDNSRevision.value++
     }
@@ -142,14 +156,14 @@ function clearHostname(key: string): void {
   if (!(key in hostnameState)) return
 
   queueMicrotask(() => {
-    if (key in hostnameState) {
+    if (key in hostnameState && !memoryCache.get(key)?.name) {
       delete hostnameState[key]
       reverseDNSRevision.value++
     }
   })
 }
 
-async function fetchHostname(ip: string): Promise<string | null> {
+async function fetchHostname(ip: string): Promise<string | null | undefined> {
   const name = reverseName(ip)
   if (!name) return null
 
@@ -165,10 +179,14 @@ async function fetchHostname(ip: string): Promise<string | null> {
     if (!hostname) return null
 
     return hostname.endsWith('.') ? hostname.slice(0, -1) : hostname
-  } catch {
+  } catch (error) {
+    if (axios.isCancel(error) || (error instanceof Error && error.name === 'AbortError'))
+      return undefined
     return null
   }
 }
+
+watch(backendSignal, () => inflight.clear(), { flush: 'sync' })
 
 function lookup(ip: string): string | undefined {
   if (!resolveClientHostname.value || !isResolvableIP(ip)) return undefined
@@ -191,20 +209,25 @@ function lookup(ip: string): string | undefined {
   }
 
   if (!inflight.has(key)) {
+    const signal = backendSignal.value
     const promise = fetchHostname(ip)
     inflight.set(key, promise)
 
     promise
       .then((name) => {
+        if (signal.aborted || name === undefined || activeBackend.value?.uuid !== backendUuid)
+          return
         const entry: HostnameEntry = { name, ts: Date.now() }
-        memoryCache.set(key, entry)
+        remember(key, entry)
 
         if (name) {
           promote(key, name)
           persistPositive(key, entry)
         }
       })
-      .finally(() => inflight.delete(key))
+      .finally(() => {
+        if (inflight.get(key) === promise) inflight.delete(key)
+      })
   }
 
   return hostnameState[key]

@@ -1,5 +1,5 @@
-import type { IPInfo } from '@/api/geoip'
-import type { IP_INFO_API } from '@/constant'
+import { myIPLanguage, type IPInfo } from '@/api/geoip'
+import { IP_INFO_API } from '@/constant'
 import { backendSignal } from '@/store/setup'
 import { ref, watch } from 'vue'
 
@@ -24,6 +24,16 @@ watch(
   () => {
     ipCheckPrimaryResult.value = emptyIPResult()
     ipCheckSecondaryResult.value = emptyIPResult()
+  },
+  { flush: 'sync' },
+)
+
+watch(
+  myIPLanguage,
+  () => {
+    for (const result of [ipCheckPrimaryResult, ipCheckSecondaryResult]) {
+      if (result.value.api === IP_INFO_API.MYIP) result.value = emptyIPResult()
+    }
   },
   { flush: 'sync' },
 )

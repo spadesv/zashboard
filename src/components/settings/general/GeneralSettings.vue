@@ -77,7 +77,7 @@
           class="select select-sm min-w-24"
           :options="
             Object.values(IP_INFO_API)
-              .filter((value) => value !== IP_INFO_API.IPIP)
+              .filter((value) => value !== IP_INFO_API.MYIP)
               .map((value) => ({ value, label: value }))
           "
         />

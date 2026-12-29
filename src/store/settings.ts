@@ -28,6 +28,7 @@ import {
   TEST_URL,
   type THEME,
 } from '@/constant'
+import { ipSourceKeys, migrateIPSource } from '@/helper/dashboard-settings'
 import { DEFAULT_SPEEDTEST_TIMEOUT, normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
@@ -86,15 +87,11 @@ const migrateIPAPISettings = () => {
     return
   }
 
-  const globalAPI = localStorage.getItem('config/geoip-info-api')
-  const secondaryKey = 'config/ip-check-secondary-api'
-
-  if (
-    localStorage.getItem(secondaryKey) === null &&
-    globalAPI !== IP_INFO_API.IPIP &&
-    Object.values(IP_INFO_API).includes(globalAPI as IP_INFO_API)
-  ) {
-    localStorage.setItem(secondaryKey, globalAPI as string)
+  for (const key of ipSourceKeys) {
+    const value = localStorage.getItem(key)
+    if (value === null) continue
+    const migrated = migrateIPSource(key, value)
+    if (value !== migrated) localStorage.setItem(key, migrated)
   }
 
   const legacyEarthKey = 'config/earth-origin-source'
@@ -103,7 +100,7 @@ const migrateIPAPISettings = () => {
 
   if (localStorage.getItem(earthKey) === null) {
     if (legacyEarthSource === 'china') {
-      localStorage.setItem(earthKey, IP_INFO_API.IPIP)
+      localStorage.setItem(earthKey, IP_INFO_API.MYIP)
     } else if (legacyEarthSource === 'global') {
       localStorage.setItem(earthKey, IP_INFO_API.IPSB)
     }
@@ -196,10 +193,7 @@ export const swipeInTabs = useStorage('config/swipe-in-tabs', false)
 export const disablePullToRefresh = useStorage('config/disable-pull-to-refresh', true)
 export const blurIntensity = useStorage('config/blur-intensity', 10)
 export const scrollAnimationEffect = useStorage('config/scroll-animation-effect', true)
-export const IPInfoAPI = useStorage<IP_INFO_API>('config/geoip-info-api', IP_INFO_API.IPSB)
-if (IPInfoAPI.value === IP_INFO_API.IPIP) {
-  IPInfoAPI.value = IP_INFO_API.IPSB
-}
+export const IPInfoAPI = useStorage<IP_INFO_API>('config/geoip-info-api', IP_INFO_API.I5P)
 export const geoipCountryDatabaseURL = useStorage(
   'config/geoip-country-database-url',
   GEOIP_COUNTRY_DATABASE_URL,
@@ -216,11 +210,11 @@ export const splitOverviewPage = useStorage('config/split-overview-page', false)
 export const autoIPCheck = useStorage('config/auto-ip-check', true)
 export const ipCheckPrimaryAPI = useStorage<IP_INFO_API>(
   'config/ip-check-primary-api',
-  IP_INFO_API.IPIP,
+  IP_INFO_API.MYIP,
 )
 export const ipCheckSecondaryAPI = useStorage<IP_INFO_API>(
   'config/ip-check-secondary-api',
-  IP_INFO_API.IPSB,
+  IP_INFO_API.I5P,
 )
 export const autoConnectionCheck = useStorage('config/auto-connection-check', true)
 export const showStatisticsWhenSidebarCollapsed = useStorage(
@@ -293,7 +287,7 @@ if (missingCards.length > 0) {
   overviewCardOrder.value = nextOrder
 }
 
-export const earthIPInfoAPI = useStorage<IP_INFO_API>('config/earth-ip-info-api', IP_INFO_API.IPIP)
+export const earthIPInfoAPI = useStorage<IP_INFO_API>('config/earth-ip-info-api', IP_INFO_API.MYIP)
 export const earthVisualMode = useStorage<'flat' | 'space'>('config/earth-visual-mode', 'flat')
 export const earthProjection = useStorage<'3d' | '2d'>('config/earth-projection', '3d')
 export const topologyApplyConnectionFilter = useStorage(

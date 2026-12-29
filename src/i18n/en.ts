@@ -364,7 +364,7 @@ const en = {
   flushSmartWeights: 'Clear smart weights',
   IPInfoAPI: 'IP info API',
   IPInfoAPITip:
-    "This API is used for IP geolocation lookups in connection details and zashboard's DNS query feature. IP Check and Earth use their own API selections.",
+    'Used for connection details and DNS queries. Network info and Global connections have separate sources.',
   general: 'General',
   groupProxiesByProvider: 'Group proxies by provider',
   useSmartGroupSort: 'Sort smart groups by usage frequency',
@@ -446,13 +446,16 @@ const en = {
     'Connection endpoints stay in this browser. DB-IP City Lite requires about {download} to download and {stored} of local storage after extraction.',
   earthDatabaseCacheRecovered:
     'A damaged cached database was removed. Download a clean copy to restore location lookup.',
+  earthRedownload: 'Redownload',
+  earthRedownloadConfirm:
+    'Download the city database again? The local copy will only be replaced after verification.',
   earthDatabaseDownload: 'Download database',
   earthDatabaseLearnMore: 'About DB-IP City Lite',
   earthDatabaseDownloading: 'Downloading city database',
   earthDatabaseError_space: 'There is not enough browser storage for the city database.',
   earthDatabaseError_network: 'The city database could not be downloaded.',
   earthDatabaseError_decompress: 'The city database could not be decompressed.',
-  earthDatabaseError_invalid: 'The downloaded city database is invalid.',
+  earthDatabaseError_invalid: 'The city database is damaged or incomplete.',
   earthDatabaseError_storage: 'The city database could not be saved in browser storage.',
   earthDatabaseError_unsupported: 'This browser cannot decompress the city database.',
   earthDatabaseError_unknown: 'The city database could not be loaded.',

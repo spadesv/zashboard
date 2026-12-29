@@ -269,19 +269,35 @@
       </div>
 
       <div
-        v-else-if="databaseStatus === 'error'"
+        v-else-if="databaseStatus === 'error' || lookupIssue === 'error'"
         class="pointer-events-none absolute inset-0 flex items-center justify-center p-4"
       >
         <div
           class="bg-base-100/90 pointer-events-auto max-w-sm rounded-xl p-4 text-center text-sm shadow-xl backdrop-blur-md"
         >
-          <div class="text-error">{{ databaseErrorMessage }}</div>
-          <button
-            class="btn btn-sm mt-3"
-            @click="retry"
+          <div
+            class="text-error"
+            role="status"
           >
-            {{ t('retry') }}
-          </button>
+            {{ lookupIssue === 'error' ? t('earthLookupFailed') : databaseErrorMessage }}
+          </div>
+          <div
+            class="mt-3 grid grid-cols-2 gap-2"
+            :class="isDrawer && '[&>button]:h-[44px]'"
+          >
+            <button
+              class="btn btn-sm"
+              @click="retry"
+            >
+              {{ t('retry') }}
+            </button>
+            <button
+              class="btn btn-sm"
+              @click="redownload"
+            >
+              {{ t('earthRedownload') }}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -303,7 +319,7 @@
             v-if="lookupIssue"
             role="status"
           >
-            {{ t(lookupIssue === 'slow' ? 'earthWorkerWaiting' : 'earthLookupFailed') }}
+            {{ t('earthWorkerWaiting') }}
           </span>
           <template v-else>
             {{
@@ -362,12 +378,14 @@
 </template>
 
 <script setup lang="ts">
+import { isDrawer } from '@/composables/use-dialog-state'
+import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { activeConnections } from '@/assembly/connections'
 import SegmentedControl from '@/components/common/SegmentedControl.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
 import { backendSignal } from '@/store/setup'
 import { queryDNS } from '@/assembly/config'
-import { getPublicIPInfo, type IPInfo } from '@/api/geoip'
+import { getPublicIPInfo, myIPLanguage, type IPInfo } from '@/api/geoip'
 import { getCachedPublicIPInfo } from '@/helper/overview'
 import { IP_INFO_API, IS_APPLE_DEVICE } from '@/constant'
 import { themeColorScheme } from '@/helper/theme'
@@ -694,15 +712,14 @@ const refreshRoutes = async () => {
     const generation = locationGeneration
     const routeOriginIP = originIP.value
     const routeOriginRequestID = originRequestID
-    const preferredOrigin: EarthLocationHint | null =
-      earthIPInfoAPI.value !== IP_INFO_API.IPIP && originAPIInfo.value
-        ? {
-            latitude: originAPIInfo.value.latitude,
-            longitude: originAPIInfo.value.longitude,
-            city: originAPIInfo.value.city,
-            country: originAPIInfo.value.country,
-          }
-        : null
+    const preferredOrigin: EarthLocationHint | null = originAPIInfo.value
+      ? {
+          latitude: originAPIInfo.value.latitude,
+          longitude: originAPIInfo.value.longitude,
+          city: originAPIInfo.value.city,
+          country: originAPIInfo.value.country,
+        }
+      : null
 
     try {
       const result = await buildEarthRoutes(
@@ -800,6 +817,24 @@ const downloadDatabase = () => {
   waitForWorker()
   postWorker({ type: 'download' })
 }
+const redownload = async () => {
+  const signal = backendSignal.value
+  const { confirmed } = await showConfirmDialog({
+    signal,
+    title: t('earthRedownload'),
+    message: t('earthRedownloadConfirm'),
+    confirmText: t('earthRedownload'),
+  })
+  if (
+    !confirmed ||
+    disposed ||
+    signal.aborted ||
+    (databaseStatus.value !== 'error' && lookupIssue.value !== 'error')
+  )
+    return
+  stopWorker()
+  startWorker(true)
+}
 const cancelDatabaseDownload = () => postWorker({ type: 'cancel' })
 const retry = () => {
   if (workerSlow.value || lookupIssue.value === 'slow') {
@@ -889,6 +924,13 @@ watch(
   { flush: 'sync' },
 )
 watch(activeConnections, scheduleRouteRefresh)
+watch(
+  myIPLanguage,
+  () => {
+    if (earthIPInfoAPI.value === IP_INFO_API.MYIP) void loadOrigin(true)
+  },
+  { flush: 'sync' },
+)
 watch(earthIPInfoAPI, () => void loadOrigin(), { flush: 'sync' })
 watch(
   language,
@@ -910,7 +952,7 @@ watch(
   { flush: 'post' },
 )
 
-const startWorker = () => {
+const startWorker = (replace = false) => {
   databaseStatus.value = 'checking'
   databaseError.value = undefined
   try {
@@ -924,8 +966,11 @@ const startWorker = () => {
     current.onerror = current.onmessageerror = () => {
       if (worker === current) workerFailed()
     }
-    waitForWorker()
-    postWorker({ type: 'init' })
+    if (replace) downloadDatabase()
+    else {
+      waitForWorker()
+      postWorker({ type: 'init' })
+    }
   } catch {
     workerFailed()
   }

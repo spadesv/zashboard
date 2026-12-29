@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import SelectInput from '@/components/common/SelectInput.vue'
-import { getPublicIPInfo, type IPInfo } from '@/api/geoip'
+import { getPublicIPInfo, myIPLanguage, type IPInfo } from '@/api/geoip'
 import { backendSignal } from '@/store/setup'
 import {
   emptyIPResult,
@@ -129,16 +129,16 @@ const distinct = (values: string[]) => [
 ]
 
 const displayLabel = (info: IPInfo, api: IP_INFO_API) => {
-  if (api === IP_INFO_API.IPIP) {
-    return distinct([info.country, info.region, info.city, info.organization]).join(' ')
+  if (api === IP_INFO_API.MYIP) {
+    return distinct([info.country, info.region, info.city, info.organization]).join(' ') || '—'
   }
 
-  return distinct([info.country, info.organization]).join(' ') || info.ip
+  return distinct([info.country, info.organization]).join(' ') || '—'
 }
 
 const successResult = (info: IPInfo, api: IP_INFO_API): IPCheckResult => {
   const label = displayLabel(info, api)
-  const privateLabel = api === IP_INFO_API.IPIP ? `${info.country || '**'} ** ** **` : label
+  const privateLabel = api === IP_INFO_API.MYIP ? `${info.country || '**'} ** ** **` : label
 
   return {
     api,
@@ -179,6 +179,15 @@ const useProbe = (source: Ref<IP_INFO_API>, result: Ref<IPCheckResult>) => {
     () => {
       cancel()
       void query()
+    },
+    { flush: 'sync' },
+  )
+  watch(
+    myIPLanguage,
+    () => {
+      if (source.value !== IP_INFO_API.MYIP) return
+      cancel()
+      if (autoIPCheck.value) void query()
     },
     { flush: 'sync' },
   )

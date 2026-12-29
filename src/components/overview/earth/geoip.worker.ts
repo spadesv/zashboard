@@ -92,7 +92,7 @@ const createReader = async (manifest: GeoIPFileManifest) => {
     geoIPChunkStore.createSource(DATABASE_KEY, manifest, CITY_CHUNK_CACHE_MAX),
   )
 
-  if (!nextReader.metadata.databaseType || nextReader.metadata.nodeCount <= 0) {
+  if (!nextReader.metadata.databaseType?.includes('City') || nextReader.metadata.nodeCount <= 0) {
     throw new WorkerError('invalid')
   }
 
@@ -122,7 +122,7 @@ const migrateLegacyCache = async (cached: LegacyCachedDatabase) => {
   }
 }
 
-const init = async () => {
+const init = async (refresh = true) => {
   post({ type: 'status', status: 'checking' })
 
   try {
@@ -136,13 +136,12 @@ const init = async () => {
         void deleteLegacyDatabase()
         post({ type: 'status', status: 'ready' })
 
-        if (Date.now() - cached.updatedAt > DATABASE_TTL) void download(true)
+        if (refresh && Date.now() - cached.updatedAt > DATABASE_TTL) void download(true)
         return
       } catch (error) {
         if (error instanceof DOMException || error instanceof GeoIPChunkStoreError) throw error
-        reader = null
-        readerGeneration = null
-        await geoIPChunkStore.invalidate(DATABASE_KEY, cached.generation).catch(() => {})
+        post({ type: 'status', status: 'error', error: 'invalid' })
+        return
       }
     }
 
@@ -168,9 +167,10 @@ const init = async () => {
     }
 
     void deleteLegacyDatabase()
-    post({ type: 'status', status: 'idle', recoveredCorruptCache: Boolean(cached) })
-  } catch {
-    post({ type: 'status', status: 'error', error: 'storage' })
+    post({ type: 'status', status: 'idle' })
+  } catch (error) {
+    const invalid = error instanceof GeoIPChunkStoreError && error.code === 'incomplete'
+    post({ type: 'status', status: 'error', error: invalid ? 'invalid' : 'storage' })
   }
 }
 
@@ -257,6 +257,8 @@ const download = async (background = false) => {
 
     try {
       nextReader = await createReader(staged)
+      // Exercise the search tree before replacing the local copy.
+      await nextReader.get('8.8.8.8')
     } catch {
       await geoIPChunkStore.discard(DATABASE_KEY, staged.generation).catch(() => {})
       throw new WorkerError('invalid')
@@ -283,7 +285,9 @@ const download = async (background = false) => {
   } catch (error) {
     if (!background) {
       if (controller.signal.aborted) {
-        post({ type: 'status', status: 'idle' })
+        const stored = await geoIPChunkStore.getManifest(DATABASE_KEY).catch(() => undefined)
+        if (stored) await init(false)
+        else post({ type: 'status', status: 'idle' })
       } else {
         post({
           type: 'status',

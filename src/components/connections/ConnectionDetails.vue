@@ -149,7 +149,8 @@ import { useConnections } from '@/composables/use-connections'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY } from '@/constant'
 import { getConnectionChains, getConnectionSourceIP, getDestinationFromConnection } from '@/helper'
 import { PROXIES_PARENT_CLASS } from '@/helper/utils'
-import { proxyChainDirection } from '@/store/settings'
+import { backendSignal } from '@/store/setup'
+import { IPInfoAPI, proxyChainDirection } from '@/store/settings'
 import {
   ArrowRightCircleIcon,
   MapPinIcon,
@@ -291,22 +292,19 @@ watch(
   },
 )
 
-watch(
-  () => destinationIP.value,
-  (newIP) => {
-    if (!newIP || !isValidDestinationIP.value || isPrivateIP.value) {
-      details.value = null
-      return
-    }
-
-    if (details.value?.ip === newIP) {
-      return
-    }
-
-    details.value = null
-    getIPInfo(newIP).then((res) => {
-      details.value = res
+watch(backendSignal, () => {
+  details.value = null
+})
+watch([destinationIP, IPInfoAPI], ([newIP, api], _, onCleanup) => {
+  const signal = backendSignal.value
+  details.value = null
+  if (!newIP || !isValidDestinationIP.value || isPrivateIP.value) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  getIPInfo(newIP, api, controller.signal)
+    .then((res) => {
+      if (!controller.signal.aborted && !signal.aborted) details.value = res
     })
-  },
-)
+    .catch(() => {})
+})
 </script>

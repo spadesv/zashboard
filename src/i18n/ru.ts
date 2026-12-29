@@ -368,7 +368,7 @@ const ru: LANG_MESSAGE = {
   flushSmartWeights: 'Очистить Smart веса',
   IPInfoAPI: 'API информации о IP',
   IPInfoAPITip:
-    'Этот API используется для определения геолокации IP-адресов в деталях соединения и DNS-запросах панели. Проверка IP и глобус используют собственные настройки API.',
+    'Для сведений о подключениях и DNS-запросов. В карточках сети и глобальных подключений источник выбирается отдельно.',
   general: 'Универсальный',
   groupProxiesByProvider: 'Группировать прокси по провайдеру',
   useSmartGroupSort: 'Сортировать Smart группы по частоте использования',
@@ -450,13 +450,16 @@ const ru: LANG_MESSAGE = {
     'Конечные точки подключений остаются в этом браузере. Для DB-IP City Lite требуется около {download} для загрузки и {stored} локального хранилища после распаковки.',
   earthDatabaseCacheRecovered:
     'Повреждённая база удалена из кэша. Скачайте чистую копию для восстановления геолокации.',
+  earthRedownload: 'Скачать снова',
+  earthRedownloadConfirm:
+    'Скачать базу городов заново? Локальная копия будет заменена только после проверки новой базы.',
   earthDatabaseDownload: 'Скачать базу',
   earthDatabaseLearnMore: 'О DB-IP City Lite',
   earthDatabaseDownloading: 'Загрузка базы городов',
   earthDatabaseError_space: 'Недостаточно места в хранилище браузера для базы городов.',
   earthDatabaseError_network: 'Не удалось скачать базу городов.',
   earthDatabaseError_decompress: 'Не удалось распаковать базу городов.',
-  earthDatabaseError_invalid: 'Скачанная база городов повреждена.',
+  earthDatabaseError_invalid: 'База городов повреждена или загружена не полностью.',
   earthDatabaseError_storage: 'Не удалось сохранить базу городов в браузере.',
   earthDatabaseError_unsupported: 'Этот браузер не может распаковать базу городов.',
   earthDatabaseError_unknown: 'Не удалось загрузить базу городов.',

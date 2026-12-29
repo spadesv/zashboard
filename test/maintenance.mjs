@@ -253,7 +253,7 @@ try {
     for (const { url, resolve } of delayed.slice().reverse()) {
       const stale = delayed.find((item) => item.url === url).resolve === resolve
       const ip = stale ? '1.1.1.1' : '8.8.8.8'
-      resolve(Response.json(url.includes('ipip.net') ? { ret: 'ok', data: { ip } } : { ip }))
+      resolve(Response.json(url.includes('i5p.com') ? { code: 0, data: { ip } } : { ip }))
       await pause(0)
     }
     result.remount = [
@@ -467,16 +467,23 @@ try {
     }
     await import('/src/components/overview/earth/geoip.worker.ts?lock-test')
     const run = (type) => self.onmessage({ data: { type } })
+    const waitForStatus = async (status) => {
+      const start = performance.now()
+      while (!statuses.includes(status)) {
+        if (performance.now() - start > 3000) throw Error('Missing GeoIP status: ' + status)
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+    }
     run('download')
     run('download')
     run('cancel')
     const concurrent = jobs.length
     jobs.splice(0).forEach((resolve) => resolve({}))
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await waitForStatus('idle')
     const cancelled = requests
     run('download')
     jobs.splice(0).forEach((resolve) => resolve({}))
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await waitForStatus('error')
     return { concurrent, cancelled, requests, statuses }
   }
   const lock = await page.evaluate(
@@ -518,11 +525,11 @@ try {
       return calls
     }
     result.attempts = [
-      await codes('ipip.net', 400),
+      await codes('myip.la', 400),
       await codes('ip.sb', 400),
       await codes('ip.sb', 429, '1'),
-      await codes('ipip.net', 429, '60'),
-      await codes('ipip.net', 429, 'bad 2099'),
+      await codes('myip.la', 429, '60'),
+      await codes('myip.la', 429, 'bad 2099'),
       await codes('ip.sb', 429, new Date(Date.now() + 60000).toUTCString()),
     ]
 
@@ -607,7 +614,7 @@ try {
     return result
   }
   assert.deepEqual(await page.evaluate(`(${checkUpdates.toString()})()`), {
-    attempts: [2, 1, 2, 1, 2, 1],
+    attempts: [1, 1, 2, 1, 2, 1],
     backoff: true,
     waited: true,
     full: true,
@@ -867,6 +874,206 @@ try {
     )
   }
   console.log('DNS reset, background transactions and dashboard refresh passed.')
+  await page.evaluate("location.hash = '#/proxies'")
+  assert.notEqual(await page.waitForCards(1), null)
+  const checkSources = async () => {
+    const { getIPInfo, getPublicIPInfo } = await import('/src/api/geoip.ts')
+    const { applyDashboardSettingsToStorage, ipSourceKeys } =
+      await import('/src/helper/dashboard-settings.ts')
+    const { language } = await import('/src/store/settings.ts')
+    const original = window.fetch
+    const urls = []
+    let body
+    const rejected = (promise) =>
+      promise.then(
+        () => false,
+        () => true,
+      )
+    try {
+      applyDashboardSettingsToStorage(
+        Object.fromEntries(
+          ipSourceKeys.map((k, i) => [k, ['ipip.net', 'ipapi.is', 'ip.sb', 'ipwho.is'][i]]),
+        ),
+      )
+      const migrated = ipSourceKeys.map((k) => localStorage.getItem(k))
+      language.value = 'zh-CN'
+      window.fetch = async (url) => {
+        urls.push(url)
+        return Response.json(body)
+      }
+      body = {
+        ip: '8.8.8.8',
+        location: {
+          country_name: '美国',
+          province: '加州',
+          city: '山景城',
+          latitude: '37.42',
+          longitude: '-122.08',
+        },
+      }
+      const local = await getPublicIPInfo('myip.la')
+      const blocked = await rejected(getIPInfo('8.8.8.8', 'myip.la'))
+      const empty = await rejected(getIPInfo('', 'i5p.com'))
+      body = {
+        code: 0,
+        data: {
+          ip: '2001:db8::1',
+          ip_country_code: 'US',
+          isp: 'Example',
+          asn: 123,
+          latitude: null,
+          longitude: 185,
+        },
+      }
+      const dest = await getIPInfo('2001:0DB8:0:0:0:0:0:1', 'i5p.com')
+      const mismatch = await rejected(getIPInfo('8.8.8.8', 'i5p.com'))
+      body.data.ip = '123'
+      const invalid = await rejected(getPublicIPInfo('i5p.com'))
+      body.data.ip = '8.8.8.8'
+      body.code = 1
+      const failed = await rejected(getPublicIPInfo('i5p.com'))
+      return { migrated, urls, blocked, empty, mismatch, invalid, failed, local, dest }
+    } finally {
+      window.fetch = original
+    }
+  }
+  assert.deepEqual(await page.evaluate(`(${checkSources.toString()})()`), {
+    migrated: ['myip.la', 'i5p.com', 'ip.sb', 'ipwho.is'],
+    urls: [
+      'https://api.myip.la/cn?json',
+      'https://www.i5p.com/api/ip?ip=2001%3A0DB8%3A0%3A0%3A0%3A0%3A0%3A1',
+      'https://www.i5p.com/api/ip?ip=8.8.8.8',
+      'https://www.i5p.com/api/myip',
+      'https://www.i5p.com/api/myip',
+    ],
+    blocked: true,
+    empty: true,
+    mismatch: true,
+    invalid: true,
+    failed: true,
+    local: {
+      ip: '8.8.8.8',
+      country: '美国',
+      region: '加州',
+      city: '山景城',
+      latitude: 37.42,
+      longitude: -122.08,
+      asn: '',
+      organization: '',
+    },
+    dest: {
+      ip: '2001:db8::1',
+      country: 'US',
+      region: '',
+      city: '',
+      latitude: null,
+      longitude: null,
+      asn: '123',
+      organization: 'Example',
+    },
+  })
+  const checkChunks = async () => {
+    const { geoIPChunkStore: writer } = await import('/src/helper/geoip-chunk-store.ts')
+    const { geoIPChunkStore: other } = await import('/src/helper/geoip-chunk-store.ts?other')
+    const key = 'test-db'
+    const stage = (n) => writer.stageStream(key, new Response(new Uint8Array([n])).body)
+    const first = await writer.activate(key, await stage(1))
+    const next = await stage(2)
+    await other.getManifest(key)
+    await writer.activate(key, next)
+    const read = async (manifest) => (await other.createSource(key, manifest).read(0, 1))[0]
+    const short = await stage(3)
+    const invalid = await writer.activate(key, { ...short, size: 2 }).then(
+      () => false,
+      () => true,
+    )
+    await writer.discard(key, short.generation)
+    return [invalid, await read(first), await read(await other.getManifest(key))]
+  }
+  assert.deepEqual(await page.evaluate(`(${checkChunks.toString()})()`), [true, 1, 2])
+  const checkCaches = async () => {
+    const { getConnectionGeoIPInfoSync: lookup } =
+      await import('/src/api/connection-geoip-database.ts')
+    const { geoIPChunkStore } = await import('/src/helper/geoip-chunk-store.ts')
+    const { AsyncMMDBReader } = await import('/src/helper/mmdb.ts')
+    const {
+      language,
+      geoipCountryDatabaseURL: country,
+      geoipASNDatabaseURL: asn,
+      resolveClientHostname,
+    } = await import('/src/store/settings.ts')
+    const { beginBackendSession } = await import('/src/store/setup.ts')
+    const { getReverseDNSHostname: hostname } = await import('/src/helper/reverse-dns.ts')
+    const { driver } = await import('/src/assembly/driver/index.ts')
+    const delay = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms))
+    const ip = '192.0.2.123'
+    const config = driver().config
+    const saved = [geoIPChunkStore.getManifest, AsyncMMDBReader.open, config.queryDNS]
+    const result = []
+    try {
+      let calls = 0
+      let finish
+      config.queryDNS = async () =>
+        ++calls === 1
+          ? new Promise((resolve) => {
+              finish = resolve
+            })
+          : { Answer: [{ type: 12, data: 'client.' }] }
+      resolveClientHostname.value = true
+      hostname(ip)
+      hostname(ip)
+      beginBackendSession()
+      finish(null)
+      await delay()
+      hostname(ip)
+      await delay()
+      result.push(calls, hostname(ip))
+      geoIPChunkStore.getManifest = async () => ({ updatedAt: Date.now() })
+      const late = []
+      const record = {
+        country: { names: { en: 'New', 'zh-CN': '新' } },
+        autonomous_system_number: 42,
+      }
+      AsyncMMDBReader.open = async () => ({
+        get: () => new Promise((resolve) => late.push(resolve)),
+      })
+      lookup(ip)
+      await delay()
+      country.value = 'https://example.invalid/country'
+      asn.value = 'https://example.invalid/asn'
+      AsyncMMDBReader.open = async () => ({ get: async () => record })
+      await delay(900)
+      lookup(ip)
+      await delay()
+      late.forEach((resolve) => resolve(null))
+      await delay()
+      result.push(late.length, lookup(ip).country, lookup(ip).asn)
+      language.value = 'en-US'
+      lookup(ip)
+      await delay()
+      result.push(lookup(ip).country)
+      const savedURL = country.value
+      country.value = 'https://example.invalid/temporary'
+      country.value = savedURL
+      await delay(900)
+      lookup(ip)
+      await delay()
+      result.push(lookup(ip).asn)
+      return result
+    } finally {
+      ;[geoIPChunkStore.getManifest, AsyncMMDBReader.open, config.queryDNS] = saved
+    }
+  }
+  assert.deepEqual(await page.evaluate(`(${checkCaches.toString()})()`), [
+    2,
+    'client',
+    2,
+    '新',
+    '42',
+    'New',
+    '42',
+  ])
+  console.log('IP sources, GeoIP staging, database changes and PTR cancellation passed.')
 } finally {
   await harness.close()
   await server.close()

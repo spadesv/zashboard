@@ -3,10 +3,11 @@ import { LANG } from '@/constant'
 import { geoIPChunkStore, type GeoIPFileManifest } from '@/helper/geoip-chunk-store'
 import { AsyncMMDBReader } from '@/helper/mmdb'
 import { geoipASNDatabaseURL, geoipCountryDatabaseURL, language } from '@/store/settings'
+import { backendSignal } from '@/store/setup'
 import { watchDebounced } from '@vueuse/core'
 import * as ipaddr from 'ipaddr.js'
 import type { AsnResponse, CountryResponse } from 'mmdb-lib'
-import { reactive } from 'vue'
+import { reactive, ref, shallowRef, watch } from 'vue'
 
 const GEOIP_DATABASE_TTL = 30 * 24 * 60 * 60 * 1000
 
@@ -15,8 +16,13 @@ type GeoIPResponse = CountryResponse | AsnResponse
 const openReader = <T extends GeoIPResponse>(key: string, manifest: GeoIPFileManifest) =>
   AsyncMMDBReader.open<T>(geoIPChunkStore.createSource(key, manifest))
 
-const loadReader = async (url: string): Promise<AsyncMMDBReader<GeoIPResponse>> => {
-  let cached = await geoIPChunkStore.getManifest(url).catch(() => undefined)
+let databaseSession = new AbortController()
+
+const loadReader = async (
+  url: string,
+  signal: AbortSignal,
+): Promise<AsyncMMDBReader<GeoIPResponse>> => {
+  const cached = await geoIPChunkStore.getManifest(url).catch(() => undefined)
   let staleReader: AsyncMMDBReader<GeoIPResponse> | undefined
 
   if (cached) {
@@ -25,13 +31,12 @@ const loadReader = async (url: string): Promise<AsyncMMDBReader<GeoIPResponse>> 
 
       if (Date.now() - cached.updatedAt <= GEOIP_DATABASE_TTL) return staleReader
     } catch {
-      await geoIPChunkStore.invalidate(url, cached.generation).catch(() => {})
-      cached = undefined
+      // Leave the current file intact until a replacement is ready.
     }
   }
 
   try {
-    const response = await fetch(url)
+    const response = await fetch(url, { signal })
 
     if (!response.ok || !response.body) {
       throw new Error(`Failed to stream GeoIP database: ${response.status}`)
@@ -42,7 +47,7 @@ const loadReader = async (url: string): Promise<AsyncMMDBReader<GeoIPResponse>> 
 
     try {
       nextReader = await openReader<GeoIPResponse>(url, staged)
-      await geoIPChunkStore.activate(url, staged, { retainPrevious: true })
+      await geoIPChunkStore.activate(url, staged, { retainPrevious: true, signal })
     } catch (error) {
       await geoIPChunkStore.discard(url, staged.generation).catch(() => {})
       throw error
@@ -68,8 +73,8 @@ const getReader = <T extends GeoIPResponse>(url: string): Promise<AsyncMMDBReade
     return cached as Promise<AsyncMMDBReader<T>>
   }
 
-  const reader = loadReader(url).catch((error) => {
-    readerCache.delete(url)
+  const reader = loadReader(url, databaseSession.signal).catch((error) => {
+    if (readerCache.get(url) === reader) readerCache.delete(url)
     throw error
   })
 
@@ -139,10 +144,11 @@ const EMPTY_GEOIP_INFO: IPInfo = {
 
 const GEOIP_INFO_CACHE_MAX = 4096
 const geoInfoCache = reactive(new Map<string, IPInfo>())
-const geoInfoPending = new Set<string>()
+const geoInfoPending = shallowRef(new Set<string>())
+const editingURL = ref(false)
 
 export const getConnectionGeoIPInfoSync = (ip: string): IPInfo => {
-  if (!ip || !ipaddr.isValid(ip)) {
+  if (editingURL.value || !ip || !ipaddr.isValid(ip)) {
     return EMPTY_GEOIP_INFO
   }
 
@@ -152,10 +158,12 @@ export const getConnectionGeoIPInfoSync = (ip: string): IPInfo => {
     return cached
   }
 
-  if (!geoInfoPending.has(ip)) {
-    geoInfoPending.add(ip)
+  const pending = geoInfoPending.value
+  if (!pending.has(ip)) {
+    pending.add(ip)
     getGeoIPInfo(ip)
       .then((info) => {
+        if (pending !== geoInfoPending.value) return
         geoInfoCache.set(ip, info)
 
         while (geoInfoCache.size > GEOIP_INFO_CACHE_MAX) {
@@ -169,18 +177,34 @@ export const getConnectionGeoIPInfoSync = (ip: string): IPInfo => {
         }
       })
       .catch(() => {})
-      .finally(() => geoInfoPending.delete(ip))
+      .finally(() => pending.delete(ip))
   }
 
   return EMPTY_GEOIP_INFO
 }
 
-watchDebounced(
-  [geoipCountryDatabaseURL, geoipASNDatabaseURL],
+const resetInfo = () => {
+  geoInfoPending.value = new Set()
+  geoInfoCache.clear()
+}
+
+const urls = [geoipCountryDatabaseURL, geoipASNDatabaseURL]
+watch([language, backendSignal], resetInfo, { flush: 'sync' })
+watch(
+  urls,
   () => {
+    editingURL.value = true
+    databaseSession.abort()
+    databaseSession = new AbortController()
     readerCache.clear()
-    geoInfoCache.clear()
-    geoInfoPending.clear()
+    resetInfo()
   },
-  { debounce: 800 },
+  { flush: 'sync' },
+)
+watchDebounced(
+  urls,
+  () => {
+    editingURL.value = false
+  },
+  { debounce: 800, flush: 'sync' },
 )

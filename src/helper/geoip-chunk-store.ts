@@ -21,7 +21,7 @@ export interface GeoIPFileManifest {
 
 export class GeoIPChunkStoreError extends Error {
   constructor(
-    readonly code: 'storage' | 'stream',
+    readonly code: 'storage' | 'stream' | 'incomplete',
     options?: ErrorOptions,
   ) {
     super(`GeoIP chunk store ${code} error`, options)
@@ -102,26 +102,56 @@ const isManifest = (value: unknown): value is GeoIPFileManifest => {
   )
 }
 
-const stagedGenerations = new Set<string>()
+// Compound manifest keys are shared by tabs and workers, including on HTTP.
+const STAGE_TTL = 24 * 60 * 60 * 1000
+const READER_TTL = 5 * 60 * 1000
+const chunkRange = (key: string, generation: string) =>
+  IDBKeyRange.bound([key, generation, 0], [key, generation, Number.MAX_SAFE_INTEGER])
+
+const finished = (transaction: IDBTransaction) =>
+  new Promise<void>((resolve, reject) => {
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () => reject(transaction.error ?? new GeoIPChunkStoreError('storage'))
+  })
+
+const onSuccess = <T>(
+  transaction: IDBTransaction,
+  request: IDBRequest<T>,
+  handle: (result: T) => void,
+) => {
+  request.onsuccess = () => {
+    try {
+      handle(request.result)
+    } catch {
+      transaction.abort()
+    }
+  }
+}
+
 const sweptKeys = new Set<string>()
 
 const getManifest = async (key: string): Promise<GeoIPFileManifest | undefined> => {
   const database = await openDatabase()
   const manifest = await new Promise<GeoIPFileManifest | undefined>((resolve, reject) => {
-    const request = database
-      .transaction(MANIFEST_STORE, 'readonly')
-      .objectStore(MANIFEST_STORE)
-      .get(key)
-
-    request.onsuccess = () => resolve(isManifest(request.result) ? request.result : undefined)
-    request.onerror = () => reject(request.error)
+    const tx = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readonly')
+    tx.onabort = () => reject(tx.error)
+    onSuccess(tx, tx.objectStore(MANIFEST_STORE).get(key), (current) => {
+      if (!current) return resolve(undefined)
+      if (!isManifest(current)) return reject(new GeoIPChunkStoreError('incomplete'))
+      onSuccess(
+        tx,
+        tx.objectStore(CHUNK_STORE).count(chunkRange(key, current.generation)),
+        (count) => {
+          if (count === current.chunkCount) resolve(current)
+          else reject(new GeoIPChunkStoreError('incomplete'))
+        },
+      )
+    })
   })
 
-  if (manifest && !sweptKeys.has(key)) {
+  if (!sweptKeys.has(key)) {
     sweptKeys.add(key)
-    void deleteInactiveGenerations(key, manifest.generation, manifest.previousGeneration).catch(
-      () => sweptKeys.delete(key),
-    )
+    void deleteInactiveGenerations(key).catch(() => sweptKeys.delete(key))
   }
 
   return manifest
@@ -135,17 +165,14 @@ const writeChunks = async (
 ) => {
   const database = await openDatabase()
 
-  return new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(CHUNK_STORE, 'readwrite')
-    const store = transaction.objectStore(CHUNK_STORE)
-
-    chunks.forEach((chunk, index) => {
-      store.put(chunk.buffer, [key, generation, firstIndex + index])
-    })
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error)
+  const transaction = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readwrite')
+  const store = transaction.objectStore(CHUNK_STORE)
+  const manifests = transaction.objectStore(MANIFEST_STORE)
+  manifests.put({ generation, expires: Date.now() + STAGE_TTL }, [key, generation])
+  chunks.forEach((chunk, index) => {
+    store.put(chunk.buffer, [key, generation, firstIndex + index])
   })
+  return finished(transaction)
 }
 
 const readChunk = async (key: string, generation: string, index: number) => {
@@ -173,57 +200,50 @@ const readChunk = async (key: string, generation: string, index: number) => {
 
 const deleteGeneration = async (key: string, generation: string) => {
   const database = await openDatabase()
-
-  return new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(CHUNK_STORE, 'readwrite')
-    const range = IDBKeyRange.bound(
-      [key, generation, 0],
-      [key, generation, Number.MAX_SAFE_INTEGER],
-    )
-
-    transaction.objectStore(CHUNK_STORE).delete(range)
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error)
+  const transaction = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readwrite')
+  const manifests = transaction.objectStore(MANIFEST_STORE)
+  onSuccess(transaction, manifests.get(key), (current) => {
+    if (current?.generation === generation || current?.previousGeneration === generation) return
+    manifests.delete([key, generation])
+    transaction.objectStore(CHUNK_STORE).delete(chunkRange(key, generation))
   })
+  return finished(transaction)
 }
 
-const deleteInactiveGenerations = async (
-  key: string,
-  activeGeneration: string,
-  previousGeneration?: string,
-) => {
+// Read the live manifest and reservations in the same transaction as deletion.
+const deleteInactiveGenerations = async (key: string) => {
   const database = await openDatabase()
-
-  return new Promise<void>((resolve, reject) => {
-    const transaction = database.transaction(CHUNK_STORE, 'readwrite')
-    const request = transaction
-      .objectStore(CHUNK_STORE)
-      .openKeyCursor(IDBKeyRange.bound([key, ''], [key, '\uffff']))
-
-    request.onsuccess = () => {
-      const cursor = request.result
-
-      if (!cursor) return
-      const chunkKey = cursor.primaryKey as [string, string, number]
-
-      if (
-        chunkKey[1] !== activeGeneration &&
-        chunkKey[1] !== previousGeneration &&
-        !stagedGenerations.has(chunkKey[1])
-      ) {
-        cursor.delete()
-      }
-      cursor.continue()
+  const transaction = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readwrite')
+  const manifests = transaction.objectStore(MANIFEST_STORE)
+  const chunks = transaction.objectStore(CHUNK_STORE)
+  const keep = new Set<string>()
+  const range = IDBKeyRange.bound([key], [key, []])
+  onSuccess(transaction, manifests.get(key), (current) => {
+    if (isManifest(current)) {
+      keep.add(current.generation)
+      if (current.previousGeneration) keep.add(current.previousGeneration)
     }
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error)
   })
+  onSuccess(transaction, manifests.getAll(range), (reservations) => {
+    for (const { generation, expires } of reservations) {
+      if (expires > Date.now()) keep.add(generation)
+      else manifests.delete([key, generation])
+    }
+  })
+  onSuccess(transaction, chunks.getAllKeys(range), (keys) => {
+    for (const id of keys) {
+      const generation = (id as [string, string, number])[1]
+      if (keep.has(generation)) continue
+      chunks.delete(chunkRange(key, generation))
+      keep.add(generation)
+    }
+  })
+  return finished(transaction)
 }
 
 class IndexedDBMMDBSource implements MMDBByteSource {
   readonly size: number
+  private renewAt = 0
   private readonly chunks = new Map<number, Promise<Uint8Array>>()
 
   constructor(
@@ -274,7 +294,26 @@ class IndexedDBMMDBSource implements MMDBByteSource {
     return result
   }
 
+  // Renew only on use. An abandoned tab needs no timer or unload handler.
+  private async protectReader() {
+    const database = await openDatabase()
+    const transaction = database.transaction(MANIFEST_STORE, 'readwrite')
+    const store = transaction.objectStore(MANIFEST_STORE)
+    const generation = this.manifest.generation
+    const id = [this.key, generation]
+    onSuccess(transaction, store.get(id), (reservation) => {
+      const expires = Date.now() + READER_TTL
+      if (!(reservation?.expires >= expires)) store.put({ generation, expires }, id)
+    })
+    return finished(transaction)
+  }
+
   private loadChunk(index: number) {
+    if (Date.now() >= this.renewAt) {
+      this.renewAt = Date.now() + READER_TTL / 2
+      void this.protectReader().catch(() => {})
+    }
+
     if (index < 0 || index >= this.manifest.chunkCount) {
       return Promise.reject(new Error(`Invalid GeoIP database chunk ${index}`))
     }
@@ -331,8 +370,6 @@ export const geoIPChunkStore = {
   ): Promise<GeoIPFileManifest> {
     const generation =
       globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
-
-    stagedGenerations.add(generation)
 
     const reader = stream.getReader()
     let current = new Uint8Array(GEOIP_CHUNK_SIZE)
@@ -410,7 +447,6 @@ export const geoIPChunkStore = {
     } catch (error) {
       await reader.cancel().catch(() => {})
       await deleteGeneration(key, generation).catch(() => {})
-      stagedGenerations.delete(generation)
       throw error
     }
   },
@@ -424,81 +460,63 @@ export const geoIPChunkStore = {
     let committed: GeoIPFileManifest | undefined
 
     try {
-      await new Promise<void>((resolve, reject) => {
-        const signal = options.signal
-        signal?.throwIfAborted()
-        const transaction = database.transaction(MANIFEST_STORE, 'readwrite')
-        const cancel = () => {
-          // A completed transaction can no longer be cancelled.
-          try {
-            transaction.abort()
-          } catch {}
+      const signal = options.signal
+      signal?.throwIfAborted()
+      if (!isManifest(staged)) throw new GeoIPChunkStoreError('storage')
+      const transaction = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readwrite')
+      const cancel = () => {
+        try {
+          transaction.abort()
+        } catch {
+          /* Already committed. */
         }
-        signal?.addEventListener('abort', cancel, { once: true })
-        const cleanup = () => signal?.removeEventListener('abort', cancel)
-        transaction.addEventListener('complete', cleanup)
-        transaction.addEventListener('abort', cleanup)
-        const store = transaction.objectStore(MANIFEST_STORE)
-        const request = store.get(key)
-
-        request.onsuccess = () => {
-          const current = isManifest(request.result) ? request.result : undefined
-
+      }
+      signal?.addEventListener('abort', cancel, { once: true })
+      const store = transaction.objectStore(MANIFEST_STORE)
+      const chunks = transaction.objectStore(CHUNK_STORE)
+      const id = [key, staged.generation]
+      onSuccess(transaction, store.get(key), (current) => {
+        let index = 0
+        // Check each stored buffer without materializing the whole file in memory.
+        onSuccess(transaction, chunks.openCursor(chunkRange(key, staged.generation)), (cursor) => {
+          if (cursor) {
+            const expected = Math.min(staged.chunkSize, staged.size - index * staged.chunkSize)
+            if (
+              (cursor.primaryKey as IDBValidKey[])[2] !== index ||
+              !(cursor.value instanceof ArrayBuffer) ||
+              cursor.value.byteLength !== expected
+            ) {
+              transaction.abort()
+              return
+            }
+            index++
+            cursor.continue()
+            return
+          }
+          if (index !== staged.chunkCount || signal?.aborted) {
+            transaction.abort()
+            return
+          }
           committed = {
             ...staged,
-            previousGeneration: options.retainPrevious ? current?.generation : undefined,
+            previousGeneration:
+              options.retainPrevious && isManifest(current) ? current.generation : undefined,
           }
           store.put(committed, key)
-        }
-        transaction.oncomplete = () => resolve()
-        transaction.onerror = () => reject(transaction.error)
-        transaction.onabort = () => reject(transaction.error)
+          store.put({ generation: staged.generation, expires: Date.now() + READER_TTL }, id)
+        })
       })
+      await finished(transaction).finally(() => signal?.removeEventListener('abort', cancel))
     } catch (error) {
       throw new GeoIPChunkStoreError('storage', { cause: error })
     }
 
     if (!committed) throw new GeoIPChunkStoreError('storage')
 
-    stagedGenerations.delete(committed.generation)
     sweptKeys.add(key)
-
-    void deleteInactiveGenerations(key, committed.generation, committed.previousGeneration).catch(
-      () => {},
-    )
-
+    void deleteInactiveGenerations(key).catch(() => sweptKeys.delete(key))
     return committed
   },
 
-  async discard(key: string, generation: string) {
-    try {
-      await deleteGeneration(key, generation)
-    } finally {
-      stagedGenerations.delete(generation)
-    }
-  },
-
-  async invalidate(key: string, generation: string) {
-    const database = await openDatabase()
-
-    return new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction([MANIFEST_STORE, CHUNK_STORE], 'readwrite')
-      const manifests = transaction.objectStore(MANIFEST_STORE)
-      const request = manifests.get(key)
-      const range = IDBKeyRange.bound(
-        [key, generation, 0],
-        [key, generation, Number.MAX_SAFE_INTEGER],
-      )
-
-      request.onsuccess = () => {
-        const current = isManifest(request.result) ? request.result : undefined
-
-        if (current?.generation === generation) manifests.delete(key)
-      }
-      transaction.objectStore(CHUNK_STORE).delete(range)
-      transaction.oncomplete = () => resolve()
-      transaction.onerror = () => reject(transaction.error)
-      transaction.onabort = () => reject(transaction.error)
-    })
-  },
+  discard: deleteGeneration,
 }

@@ -1,5 +1,5 @@
-import { IP_INFO_API } from '@/constant'
-import { IPInfoAPI } from '@/store/settings'
+import { IP_INFO_API, LANG } from '@/constant'
+import { IPInfoAPI, language } from '@/store/settings'
 import { backendSignal } from '@/store/setup'
 import * as ipaddr from 'ipaddr.js'
 
@@ -14,8 +14,21 @@ export interface IPInfo {
   longitude: number | null
 }
 
-const coordinate = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) ? value : null
+const isAddress = (ip: string) =>
+  ip.includes(':')
+    ? !ip.includes('%') && ipaddr.IPv6.isValid(ip)
+    : ipaddr.IPv4.isValidFourPartDecimal(ip)
+
+const coordinate = (value: unknown, limit: number) => {
+  if (typeof value === 'string' && /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim()))
+    value = Number(value)
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= limit
+    ? value
+    : null
+}
+const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+const asn = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) ? String(value) : text(value)
 
 const backoff = 350
 const maxRetryAfter = 3000
@@ -45,175 +58,90 @@ const ensureResponseOK = (response: Response, service: string) => {
       const delay = retryAfter(response.headers.get('Retry-After'))
       if (delay <= maxRetryAfter) throw new TransientError(response.statusText, delay)
     }
-    if (
-      (service === IP_INFO_API.IPIP && response.status === 400) ||
-      [408, 500, 502, 503, 504].includes(response.status)
-    )
+    if ([408, 500, 502, 503, 504].includes(response.status))
       throw new TransientError(response.statusText)
     throw new Error(`${service} lookup failed: ${response.status}`)
   }
 }
 
-export const getIPFromIpipnetAPI = async (signal?: AbortSignal) => {
-  const response = await fetch('https://myip.ipip.net/json', { signal, cache: 'no-store' })
-  ensureResponseOK(response, IP_INFO_API.IPIP)
+export const myIPLanguage = () => ([LANG.ZH_CN, LANG.ZH_TW].includes(language.value) ? 'cn' : 'en')
 
-  return (await response.json()) as {
-    ret: string
-    data: {
-      ip: string
-      location: string[]
-    }
-  }
-}
-
-export const getIPFromIpsbAPI = async (ip = '', signal?: AbortSignal) => {
-  const response = await fetch('https://api.ip.sb/geoip' + (ip ? `/${ip}` : ''), {
-    signal,
-    cache: 'no-store',
-  })
-  ensureResponseOK(response, IP_INFO_API.IPSB)
-
-  return (await response.json()) as {
-    ip: string
-    organization?: string
-    asn_organization?: string
-    asn?: number
-    country?: string
-    region?: string
-    city?: string
-    latitude?: number
-    longitude?: number
-  }
-}
-
-const getIPFromIPWhoisAPI = async (ip = '', signal?: AbortSignal) => {
-  const response = await fetch('https://ipwho.is' + (ip ? `/${ip}` : ''), {
-    signal,
-    cache: 'no-store',
-  })
-  ensureResponseOK(response, IP_INFO_API.IPWHOIS)
-
-  return (await response.json()) as
-    | {
-        ip: string
-        success: true
-        country?: string
-        region?: string
-        city?: string
-        latitude?: number
-        longitude?: number
-        connection?: {
-          asn?: number
-          org?: string
-        }
-      }
-    | {
-        ip?: string
-        success: false
-        message: string
-      }
-}
-
-const getIPFromIPapiisAPI = async (ip = '', signal?: AbortSignal) => {
-  const response = await fetch('https://api.ipapi.is' + (ip ? `/?q=${ip}` : ''), {
-    signal,
-    cache: 'no-store',
-  })
-  ensureResponseOK(response, IP_INFO_API.IPAPI)
-
-  return (await response.json()) as
-    | {
-        ip: string
-        company_name: string | null
-        asn_num: number | null
-        asn_org: string | null
-        cc: string | null
-        lat: number | null
-        lon: number | null
-      }
-    | {
-        error: string
-      }
-}
-
-export const getIPInfo = async (
-  ip = '',
-  api: IP_INFO_API = IPInfoAPI.value,
-  signal?: AbortSignal,
-): Promise<IPInfo> => {
+const lookup = async (ip: string, api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => {
+  let url: string
   switch (api) {
-    case IP_INFO_API.IPIP:
-      if (ip) {
-        throw new Error('IPIP.net only supports public IP detection')
-      }
-
-      const ipip = await getIPFromIpipnetAPI(signal)
-
-      if (ipip.ret !== 'ok' || !ipaddr.isValid(ipip.data?.ip)) {
-        throw new Error('IPIP.net lookup failed')
-      }
-
-      const [country = '', region = '', city = '', ...organizationParts] = ipip.data.location ?? []
-
-      return {
-        ip: ipip.data.ip,
-        country,
-        region,
-        city,
-        asn: '',
-        organization: organizationParts.filter(Boolean).join(' '),
-        latitude: null,
-        longitude: null,
-      }
-    case IP_INFO_API.IPAPI:
-      const ipapi = await getIPFromIPapiisAPI(ip, signal)
-
-      if ('error' in ipapi) {
-        throw new Error(`ipapi.is lookup failed: ${ipapi.error}`)
-      }
-
-      return {
-        ip: ipapi.ip,
-        country: ipapi.cc ?? '',
-        region: '',
-        city: '',
-        asn: ipapi.asn_num?.toString() ?? '',
-        organization: ipapi.asn_org ?? ipapi.company_name ?? '',
-        latitude: coordinate(ipapi.lat),
-        longitude: coordinate(ipapi.lon),
-      }
+    case IP_INFO_API.MYIP:
+      if (ip) throw new Error('MyIP.la only supports public IP detection')
+      url = `https://api.myip.la/${myIPLanguage()}?json`
+      break
+    case IP_INFO_API.I5P:
+      url = ip
+        ? `https://www.i5p.com/api/ip?ip=${encodeURIComponent(ip)}`
+        : 'https://www.i5p.com/api/myip'
+      break
     case IP_INFO_API.IPWHOIS:
-      const ipwhois = await getIPFromIPWhoisAPI(ip, signal)
-
-      if (!ipwhois.success) {
-        throw new Error(`IPWhois lookup failed: ${ipwhois.message}`)
-      }
-
-      return {
-        ip: ipwhois.ip,
-        region: ipwhois.region ?? '',
-        country: ipwhois.country ?? '',
-        city: ipwhois.city ?? '',
-        asn: ipwhois.connection?.asn?.toString() ?? '',
-        organization: ipwhois.connection?.org ?? '',
-        latitude: coordinate(ipwhois.latitude),
-        longitude: coordinate(ipwhois.longitude),
-      }
+      url = 'https://ipwho.is' + (ip ? `/${ip}` : '')
+      break
     case IP_INFO_API.IPSB:
+      url = 'https://api.ip.sb/geoip' + (ip ? `/${ip}` : '')
+      break
     default:
-      const ipsb = await getIPFromIpsbAPI(ip, signal)
+      throw new Error('Unknown IP service')
+  }
 
-      return {
-        ip: ipsb.ip,
-        country: ipsb.country ?? '',
-        region: ipsb.region ?? '',
-        city: ipsb.city ?? '',
-        asn: ipsb.asn?.toString() ?? '',
-        organization: ipsb.organization ?? ipsb.asn_organization ?? '',
-        latitude: coordinate(ipsb.latitude),
-        longitude: coordinate(ipsb.longitude),
-      }
+  const response = await fetch(url, { signal, cache: 'no-store' })
+  ensureResponseOK(response, api)
+  const body = await response.json()
+  signal.throwIfAborted()
+  if (api === IP_INFO_API.I5P && body?.code !== 0) throw new Error('I5P lookup failed')
+  if (api === IP_INFO_API.IPWHOIS && body?.success !== true)
+    throw new Error(text(body?.message) || 'ipwho.is lookup failed')
+  const data = api === IP_INFO_API.I5P ? body.data : body
+  const address = text(data?.ip)
+  if (
+    !isAddress(address) ||
+    (ip && ipaddr.parse(ip).toNormalizedString() !== ipaddr.parse(address).toNormalizedString())
+  ) {
+    throw new Error(`${api} returned an invalid or unexpected IP`)
+  }
+  const location = api === IP_INFO_API.MYIP ? data.location : data
+  return {
+    ip: address,
+    country:
+      text(location?.country_name) ||
+      text(location?.country) ||
+      text(location?.ip_country_code) ||
+      text(location?.country_code),
+    region: text(location?.province) || text(location?.region),
+    city: text(location?.city),
+    asn: asn(data.connection?.asn ?? data.asn ?? location?.asn),
+    organization:
+      text(data.connection?.org) ||
+      text(data.organization) ||
+      text(data.asn_organization) ||
+      text(location?.isp) ||
+      text(data.isp),
+    latitude: coordinate(location?.latitude ?? location?.lat, 90),
+    longitude: coordinate(location?.longitude ?? location?.lng ?? location?.lon, 180),
+  }
+}
+
+// Never turn a missing or invalid destination into a public IP probe.
+export const getIPInfo = async (
+  ip: string,
+  api: IP_INFO_API = IPInfoAPI.value,
+  signal: AbortSignal = backendSignal.value,
+) => {
+  if (!ip || !isAddress(ip)) throw new Error('Invalid destination IP')
+  const controller = new AbortController()
+  const cancel = () => controller.abort()
+  signal.throwIfAborted()
+  signal.addEventListener('abort', cancel, { once: true })
+  const timer = setTimeout(cancel, 6000)
+  try {
+    return await lookup(ip, api, controller.signal)
+  } finally {
+    clearTimeout(timer)
+    signal.removeEventListener('abort', cancel)
   }
 }
 
@@ -226,9 +154,8 @@ const probe = async (api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => 
     let delay = backoff
     const timer = setTimeout(cancel, 6000)
     try {
-      const info = await getIPInfo('', api, controller.signal)
+      const info = await lookup('', api, controller.signal)
       controller.signal.throwIfAborted()
-      if (!ipaddr.isValid(info.ip)) throw new Error(`${api} returned an invalid public IP`)
       return info
     } catch (error) {
       const transient =
@@ -244,12 +171,13 @@ const probe = async (api: IP_INFO_API, signal: AbortSignal): Promise<IPInfo> => 
 }
 
 type Probe = { controller: AbortController; promise: Promise<IPInfo>; users: number }
-const pending = new Map<IP_INFO_API, Probe>()
+const pending = new Map<string, Probe>()
 
 // The network card and globe can share a probe until the last consumer leaves.
 export const getPublicIPInfo = async (api: IP_INFO_API, signal?: AbortSignal) => {
   signal?.throwIfAborted()
-  let request = pending.get(api)
+  const key = api === IP_INFO_API.MYIP ? api + myIPLanguage() : api
+  let request = pending.get(key)
   if (!request || request.controller.signal.aborted) {
     const session = backendSignal.value
     const controller = new AbortController()
@@ -257,10 +185,10 @@ export const getPublicIPInfo = async (api: IP_INFO_API, signal?: AbortSignal) =>
     session.addEventListener('abort', cancel, { once: true })
     const promise = probe(api, controller.signal).finally(() => {
       session.removeEventListener('abort', cancel)
-      if (pending.get(api)?.controller === controller) pending.delete(api)
+      if (pending.get(key)?.controller === controller) pending.delete(key)
     })
     request = { controller, promise, users: 0 }
-    pending.set(api, request)
+    pending.set(key, request)
   }
   const current = request
   current.users++

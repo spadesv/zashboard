@@ -382,10 +382,10 @@ export const DEFAULT_THEME = {
 export type THEME = Record<string, string>
 
 export enum IP_INFO_API {
-  IPIP = 'ipip.net',
+  MYIP = 'myip.la',
   IPSB = 'ip.sb',
   IPWHOIS = 'ipwho.is',
-  IPAPI = 'ipapi.is',
+  I5P = 'i5p.com',
 }
 
 export const GEOIP_COUNTRY_DATABASE_URL =

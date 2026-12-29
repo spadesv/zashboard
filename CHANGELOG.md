@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.31.0-r7 (unreleased)
+
+### Features
+
+- Redownload the city database from the error message.
+- Replace ipip.net and ipapi.is with myip.la and i5p.com.
+
+### Bug Fixes
+
+- Keep the city database available while other tabs download or clean up files.
+- Reject IP lookup results for the wrong address.
+- Refresh connection locations when the language or database changes.
+- Fix hostname lookups after switching backends and limit cache growth.
+
 ## 3.31.0-r6
 
 ### Features

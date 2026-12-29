@@ -1,3 +1,4 @@
+import { IP_INFO_API } from '@/constant'
 import { normalizeSpeedtestTimeout } from './speedtest-timeout'
 
 type Settings = Record<string, string>
@@ -78,13 +79,30 @@ export const isDashboardSettings = (data: unknown): data is Settings => {
   })
 }
 
+export const ipSourceKeys = [
+  'config/ip-check-primary-api',
+  'config/ip-check-secondary-api',
+  'config/earth-ip-info-api',
+  'config/geoip-info-api',
+]
+
+export const migrateIPSource = (key: string, value: string) => {
+  if (!ipSourceKeys.includes(key)) return value
+  if (value === 'ipapi.is') return IP_INFO_API.I5P
+  if (key === 'config/geoip-info-api' && (value === 'ipip.net' || value === IP_INFO_API.MYIP))
+    return IP_INFO_API.I5P
+  return value === 'ipip.net' ? IP_INFO_API.MYIP : value
+}
+
 export const applyDashboardSettingsToStorage = (settings: unknown) => {
   if (!isDashboardSettings(settings)) throw new Error('Invalid dashboard settings')
   const previous = new Map<string, string | null>()
   try {
     for (const [key, raw] of Object.entries(settings)) {
       const value =
-        key === 'config/speedtest-timeout' ? String(normalizeSpeedtestTimeout(raw)) : raw
+        key === 'config/speedtest-timeout'
+          ? String(normalizeSpeedtestTimeout(raw))
+          : migrateIPSource(key, raw)
       const old = localStorage.getItem(key)
       if (old === value) continue
       localStorage.setItem(key, value)

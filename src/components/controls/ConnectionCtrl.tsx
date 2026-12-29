@@ -32,6 +32,7 @@ import {
   quickFilterRegex,
   renderConnections,
   searchHiddenColumns,
+  sourceIPFilter,
 } from '@/store/connections'
 import { connectionSearchHistory, isConnectionCard } from '@/store/settings'
 import {
@@ -67,7 +68,13 @@ const handlerClickCloseAll = () => {
     return
   }
 
-  if (targets.length === activeConnections.value.length) {
+  if (
+    !isPaused.value &&
+    sourceIPFilter.value === null &&
+    !connectionFilter.value &&
+    !quickFilterEnabled.value &&
+    targets.length === activeConnections.value.length
+  ) {
     disconnectAll().catch(notifyRequestError)
     return
   }
@@ -100,9 +107,9 @@ export default defineComponent({
 
     return () => {
       const sortForCards = (
-        <div class={`join flex-1 ${isLargeCtrlsBar.value ? 'min-w-46' : ''}`}>
+        <div class={`join flex-1 ${isLargeCtrlsBar.value ? 'min-w-46' : 'min-w-32'}`}>
           <SelectInput
-            class="join-item select select-sm flex-1"
+            class="join-item select select-sm min-w-0 flex-1"
             aria-label={t('sortBy')}
             modelValue={connectionSortType.value}
             onUpdate:modelValue={(value) => {
@@ -329,15 +336,17 @@ export default defineComponent({
             )}
           </div>
           {isConnectionCard.value && (
-            <div class="flex w-full items-center gap-2">
+            <div class="flex w-full flex-wrap items-center gap-2">
               {sortForCards}
-              {toggleGroupsButton}
-              {settingsModal}
-              {buttons}
+              <div class="ml-auto flex shrink-0 items-center gap-2">
+                {toggleGroupsButton}
+                {settingsModal}
+                {buttons}
+              </div>
             </div>
           )}
           <div class="join w-full">
-            <SourceIPFilter class="join-item w-40" />
+            <SourceIPFilter class="join-item w-40 max-w-[42%]" />
             {searchInput}
           </div>
         </div>

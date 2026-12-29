@@ -2,7 +2,9 @@ import { getReverseDNSHostname } from '@/helper/reverse-dns'
 import { sourceIPLabelList } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import * as ipaddr from 'ipaddr.js'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
+
+export const sourceIPLabelRevision = ref(0)
 
 const CACHE_SIZE = 256
 const ipLabelCache = new Map<string, string | null>()
@@ -43,6 +45,7 @@ const preprocessSourceIPList = () => {
 
     sourceIPMap.set(stripZone(key), label)
   }
+  sourceIPLabelRevision.value++
 }
 
 const cacheResult = (ip: string, label: string | null) => {
@@ -92,7 +95,7 @@ const getManualIPLabel = (ip: string): string | null => {
 
   if (addr) {
     for (const { cidr, label } of sourceIPCIDRList) {
-      if (addr.match(cidr)) {
+      if (addr.kind() === cidr[0].kind() && addr.match(cidr)) {
         return cacheResult(ip, label)
       }
     }

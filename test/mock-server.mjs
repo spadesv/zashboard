@@ -182,7 +182,14 @@ export const createMockServer = async ({
       })
     })
 
-  const counters = { tests: 0, restarts: 0, versions: 0, upgrades: 0 }
+  const counters = {
+    tests: 0,
+    restarts: 0,
+    versions: 0,
+    upgrades: 0,
+    trafficStreams: 0,
+    connectionDeletes: [],
+  }
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost')
 
@@ -191,6 +198,9 @@ export const createMockServer = async ({
       return res.end()
     }
 
+    if (req.method === 'DELETE' && pathname.startsWith('/connections')) {
+      counters.connectionDeletes.push(pathname)
+    }
     if (pathname === '/version') counters.versions++
     if (pathname === '/restart') counters.restarts++
     if (pathname === '/upgrade') counters.upgrades++
@@ -274,8 +284,9 @@ export const createMockServer = async ({
 
   server.on('upgrade', (req, socket) => {
     socket.on('data', (chunk) => {
-      if ((chunk[0] & 15) === 8) socket.end(Buffer.from([136, 0]))
+      if ((chunk[0] & 15) === 8 && !socket.writableEnded) socket.end(Buffer.from([136, 0]))
     })
+    socket.on('error', () => socket.destroy())
     liveSockets.add(socket)
     socket.on('close', () => liveSockets.delete(socket))
     const accept = createHash('sha1')
@@ -288,6 +299,13 @@ export const createMockServer = async ({
     )
 
     const { pathname } = new URL(req.url, 'http://localhost')
+    if (pathname === '/traffic') {
+      counters.trafficStreams++
+      if (control.trafficFailure) {
+        socket.end(Buffer.from([136, 0]))
+        return
+      }
+    }
     let tick = 0
     const timer = setInterval(() => {
       tick++
@@ -299,11 +317,17 @@ export const createMockServer = async ({
                 downloadTotal: 1e9 + tick * 1e6,
                 uploadTotal: 1e8,
                 memory: 1e8,
-                connections: activeConnections.map((connection) => ({
-                  ...connection,
-                  download: connection.download + tick * 1000,
-                  upload: connection.upload + tick * 100,
-                })),
+                connections: activeConnections
+                  .slice(0, control.connectionLimit ?? activeConnections.length)
+                  .map((connection, index) => ({
+                    ...connection,
+                    metadata: {
+                      ...connection.metadata,
+                      sourceIP: control.connectionSources?.[index] ?? connection.metadata.sourceIP,
+                    },
+                    download: connection.download + tick * 1000,
+                    upload: connection.upload + tick * 100,
+                  })),
               }),
             ),
           )

@@ -30,7 +30,7 @@ watch(supportedLogLevels, (levels) => {
 })
 
 const createSourceIPMatchers = () => {
-  const matchers: [RegExp, string][] = []
+  const matchers: [RegExp, string, boolean][] = []
 
   for (const { key, label, scope } of sourceIPLabelList.value) {
     if (scope && !scope.includes(activeBackend.value?.uuid as string)) continue
@@ -38,9 +38,9 @@ const createSourceIPMatchers = () => {
 
     const pattern = escapeRegExp(key)
     if (key.includes(':')) {
-      matchers.push([new RegExp(`${pattern}]:`, 'ig'), `${key}] (${label}) :`])
+      matchers.push([new RegExp(`${pattern}]:`, 'ig'), `${key}] (${label}) :`, false])
     } else {
-      matchers.push([new RegExp(`${pattern}:`, 'ig'), `${key} (${label}) :`])
+      matchers.push([new RegExp(`(^|[^0-9.])${pattern}:`, 'ig'), `${key} (${label}) :`, true])
     }
   }
 
@@ -75,8 +75,8 @@ export const initLogs = () => {
       }
 
       let payload = data.payload
-      for (const [regex, label] of matchers) {
-        payload = payload.replace(regex, () => label)
+      for (const [regex, label, hasPrefix] of matchers) {
+        payload = payload.replace(regex, (_match, prefix) => (hasPrefix ? prefix + label : label))
       }
 
       pending.unshift({

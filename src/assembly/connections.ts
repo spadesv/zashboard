@@ -39,6 +39,7 @@ export const initConnections = (resync: () => void, initiallyOffline: boolean) =
   const accessor = connectionAccessor()
   const source = driver().connections.subscribe()
   let previousMap = new Map<string, Connection>()
+  let recentClosed: Connection[] = []
 
   let disconnected = initiallyOffline
   let lastFrame = 0
@@ -84,11 +85,7 @@ export const initConnections = (resync: () => void, initiallyOffline: boolean) =
     const closed = Array.from(previousMap.values())
     previousMap = currentMap
 
-    if (isPaused.value) return
-
-    activeConnections.value = active
-
-    const known = new Set(closedConnections.value.map((connection) => connection.id))
+    const known = new Set(recentClosed.map((connection) => connection.id))
     const reported = (payload.closed ?? []).filter(
       (connection) => !known.has(connection.id) && !currentMap.has(connection.id),
     ) as Connection[]
@@ -97,8 +94,13 @@ export const initConnections = (resync: () => void, initiallyOffline: boolean) =
     )
 
     if (batch.length > 0) {
-      closedConnections.value = closedConnections.value.concat(batch).slice(-500)
+      recentClosed = recentClosed.concat(batch).slice(-500)
       closedBatch.value = batch
+    }
+
+    if (!isPaused.value) {
+      activeConnections.value = active
+      if (closedConnections.value !== recentClosed) closedConnections.value = recentClosed
     }
   })
 

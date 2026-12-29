@@ -211,6 +211,8 @@ const zhTW: LANG_MESSAGE = {
   backendSwitched: '已切換後端',
   backendConnecting: '正在連線...',
   backendReachable: '連線正常',
+  streamUnavailable: '即時資料暫不可用（{stream}）',
+  historyStorageUnavailable: '連線歷史儲存暫不可用，新紀錄僅暫時保留。',
   backendUnreachable: '連線失敗',
   switchToAnotherBackend: '切換到其他後端',
   autoSwitchBackend: '切換到第一個可用的後端',

@@ -217,6 +217,8 @@ const ru: LANG_MESSAGE = {
   backendSwitched: 'Бэкенд переключён',
   backendConnecting: 'Подключение...',
   backendReachable: 'Подключено',
+  streamUnavailable: 'Нет данных в реальном времени ({stream})',
+  historyStorageUnavailable: 'Хранилище истории недоступно. Новые записи временные.',
   backendUnreachable: 'Ошибка подключения',
   switchToAnotherBackend: 'Переключиться на другой бэкенд',
   autoSwitchBackend: 'Переключиться на первый доступный бэкенд',

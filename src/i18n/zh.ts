@@ -211,6 +211,8 @@ const zh: LANG_MESSAGE = {
   backendSwitched: '已切换后端',
   backendConnecting: '正在连接...',
   backendReachable: '连接正常',
+  streamUnavailable: '实时数据暂不可用（{stream}）',
+  historyStorageUnavailable: '连接历史存储暂不可用，新记录仅临时保留。',
   backendUnreachable: '连接失败',
   switchToAnotherBackend: '切换到其他后端',
   autoSwitchBackend: '切换到第一个可用的后端',

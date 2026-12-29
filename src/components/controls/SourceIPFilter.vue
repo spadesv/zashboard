@@ -10,7 +10,7 @@
 import { getConnectionSourceIP } from '@/helper'
 import SelectInput from '@/components/common/SelectInput.vue'
 import { reverseDNSRevision } from '@/helper/reverse-dns'
-import { getIPLabelFromMap } from '@/helper/source-ip'
+import { getIPLabelFromMap, sourceIPLabelRevision } from '@/helper/source-ip'
 import { connections, sourceIPFilter } from '@/store/connections'
 import { resolveClientHostname } from '@/store/settings'
 import { activeUuid } from '@/store/setup'
@@ -47,7 +47,7 @@ const sourceIPOpts = ref<{ label: string; value: string[] }[]>([])
 const sourceIPsKey = computed(() => sourceIPs.value.join('\u0000'))
 
 watch(
-  [sourceIPsKey, reverseDNSRevision, resolveClientHostname, activeUuid],
+  [sourceIPsKey, reverseDNSRevision, resolveClientHostname, activeUuid, sourceIPLabelRevision],
   () => {
     const options: { label: string; value: string[] }[] = []
 

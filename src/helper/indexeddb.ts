@@ -228,32 +228,124 @@ export enum ConnectionHistoryType {
   ProxyGroup = 'proxyGroup',
 }
 
-const connectionHistoryDB = useIndexedDB('connection-history')
+// History uses a fresh transaction rather than the page-local background-image
+// cache. A clear and every subsequent snapshot must share one persisted generation.
+const HISTORY_DB = 'connection-history'
+const HISTORY_GENERATION = '__clear-generation__'
+const HISTORY_TIMEOUT = 5000
+export type ConnectionHistorySnapshot = Record<ConnectionHistoryType, ConnectionHistoryData[]>
 
-export const saveConnectionHistoryToIndexedDB = async (
+const historyTransaction = <T>(
+  mode: IDBTransactionMode,
+  operation: (store: IDBObjectStore, complete: (value: T) => void) => void,
+) =>
+  new Promise<T>((resolve, reject) => {
+    let db: IDBDatabase | undefined
+    let tx: IDBTransaction | undefined
+    let finished = false
+    let result: T
+    const finish = (success: boolean, error?: unknown) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      db?.close()
+      if (success) resolve(result)
+      else reject(error)
+    }
+    const timer = setTimeout(() => {
+      try {
+        tx?.abort()
+      } catch {}
+      finish(false, new Error('Connection history storage timed out'))
+    }, HISTORY_TIMEOUT)
+    try {
+      const request = indexedDB.open(HISTORY_DB, 1)
+      request.onupgradeneeded = () => {
+        if (finished) {
+          request.transaction?.abort()
+          return
+        }
+        if (!request.result.objectStoreNames.contains(HISTORY_DB)) {
+          request.result.createObjectStore(HISTORY_DB, { keyPath: 'key' })
+        }
+      }
+      request.onerror = () => finish(false, request.error)
+      request.onsuccess = () => {
+        db = request.result
+        if (finished) {
+          db.close()
+          return
+        }
+        try {
+          tx = db.transaction(HISTORY_DB, mode)
+          tx.oncomplete = () => finish(true)
+          tx.onabort = () => finish(false, tx?.error)
+          operation(tx.objectStore(HISTORY_DB), (value) => {
+            result = value
+          })
+        } catch (error) {
+          try {
+            tx?.abort()
+          } catch {}
+          finish(false, error)
+        }
+      }
+    } catch (error) {
+      finish(false, error)
+    }
+  })
+
+const generationOf = (entry: { value?: unknown } | undefined) =>
+  typeof entry?.value === 'number' ? entry.value : 0
+
+export const loadConnectionHistory = (uuid: string) =>
+  historyTransaction<{ generation: number; snapshot: ConnectionHistorySnapshot }>(
+    'readonly',
+    (store, complete) => {
+      const generation = store.get(HISTORY_GENERATION)
+      const snapshot = {} as ConnectionHistorySnapshot
+      for (const type of Object.values(ConnectionHistoryType)) {
+        const request = store.get(`${uuid}-${type}`)
+        request.onsuccess = () => {
+          try {
+            const value = JSON.parse(request.result?.value ?? '[]')
+            snapshot[type] = Array.isArray(value) ? value : []
+          } catch {
+            snapshot[type] = []
+          }
+          // Requests execute in order; the last one completes the snapshot.
+          complete({ generation: generationOf(generation.result), snapshot })
+        }
+      }
+    },
+  )
+
+export const saveConnectionHistorySnapshot = (
   uuid: string,
-  aggregationType: ConnectionHistoryType,
-  data: ConnectionHistoryData[],
-) => {
-  const jsonData = JSON.stringify(data)
-  return connectionHistoryDB.put(`${uuid}-${aggregationType}`, jsonData)
-}
+  generation: number,
+  snapshot: ConnectionHistorySnapshot,
+) =>
+  historyTransaction<boolean>('readwrite', (store, complete) => {
+    const request = store.get(HISTORY_GENERATION)
+    request.onsuccess = () => {
+      if (generationOf(request.result) !== generation) {
+        complete(false)
+        return
+      }
+      for (const type of Object.values(ConnectionHistoryType)) {
+        store.put({ key: `${uuid}-${type}`, value: JSON.stringify(snapshot[type]) })
+      }
+      complete(true)
+    }
+  })
 
-export const getConnectionHistoryFromIndexedDB = async (
-  uuid: string,
-  aggregationType: ConnectionHistoryType,
-): Promise<ConnectionHistoryData[]> => {
-  const jsonData = await connectionHistoryDB.get(`${uuid}-${aggregationType}`)
-  if (!jsonData) {
-    return []
-  }
-  try {
-    return JSON.parse(jsonData) as ConnectionHistoryData[]
-  } catch {
-    return []
-  }
-}
-
-export const clearConnectionHistoryFromIndexedDB = async () => {
-  return connectionHistoryDB.clear()
-}
+export const clearConnectionHistoryFromIndexedDB = () =>
+  historyTransaction<number>('readwrite', (store, complete) => {
+    const request = store.get(HISTORY_GENERATION)
+    request.onsuccess = () => {
+      const generation = generationOf(request.result) + 1
+      store.clear()
+      store.put({ key: HISTORY_GENERATION, value: generation })
+      complete(generation)
+    }
+  })

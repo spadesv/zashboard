@@ -10,10 +10,11 @@ import {
 import {
   clearConnectionHistoryFromIndexedDB,
   ConnectionHistoryType,
-  getConnectionHistoryFromIndexedDB,
-  saveConnectionHistoryToIndexedDB,
+  loadConnectionHistory,
+  saveConnectionHistorySnapshot,
   type ConnectionHistoryData,
 } from '@/helper/indexeddb'
+import { dismissNotification, showNotification } from '@/helper/notification'
 import type { Connection } from '@/types'
 import ipaddr from 'ipaddr.js'
 import { getDomain } from 'tldts'
@@ -57,7 +58,7 @@ const TRIM_KEEP = 1500
 interface Session {
   uuid: string
   maps: AggregationMaps
-  pending: Connection[]
+  generation?: number
   ready: boolean
   dirty: boolean
   disposed: boolean
@@ -112,43 +113,39 @@ const snapshotMaps = (
     allHistoryTypes.map((type) => [type, Array.from(maps[type].values(), (item) => ({ ...item }))]),
   ) as Record<ConnectionHistoryType, ConnectionHistoryData[]>
 
-const saveSnapshot = async (
-  targetUuid: string,
-  snapshot: Record<ConnectionHistoryType, ConnectionHistoryData[]>,
-) => {
-  let success = true
-
-  for (const type of allHistoryTypes) {
-    try {
-      await saveConnectionHistoryToIndexedDB(targetUuid, type, snapshot[type])
-    } catch (error) {
-      success = false
-      console.error(`Failed to save connection history for ${type}:`, error)
-    }
-  }
-  return success
-}
+const warnStorage = () =>
+  showNotification({ content: 'historyStorageUnavailable', type: 'alert-warning' })
 
 const flush = (target = session) => {
   clearTimeout(flushTimer)
   flushTimer = undefined
-  if (!target?.ready || !target.dirty) {
-    return
-  }
+  if (!target?.ready || !target.dirty || target.generation === undefined) return
 
   const snapshot = snapshotMaps(target.maps)
-
+  const generation = target.generation
   target.dirty = false
   enqueuePersistence(async () => {
-    if (!(await saveSnapshot(target.uuid, snapshot)) && !target.disposed) {
-      markDirty(target)
+    try {
+      const saved = await saveConnectionHistorySnapshot(target.uuid, generation, snapshot)
+      if (!saved && target === session && !target.disposed) {
+        // Another page cleared the history. Never resurrect an old snapshot.
+        void startSession(target.uuid, false)
+      }
+    } catch (error) {
+      console.error('Failed to save connection history:', error)
+      if (target === session && !target.disposed) {
+        markDirty(target)
+        warnStorage()
+      }
     }
   })
 }
 
 const markDirty = (target: Session) => {
   target.dirty = true
-  flushTimer ??= setTimeout(() => flush(), FLUSH_DELAY_MS)
+  if (target.ready && target.generation !== undefined) {
+    flushTimer ??= setTimeout(() => flush(), FLUSH_DELAY_MS)
+  }
 }
 
 const accumulate = (target: Session, connections: Connection[]) => {
@@ -172,89 +169,103 @@ const accumulate = (target: Session, connections: Connection[]) => {
   markDirty(target)
 }
 
-const loadHistoryMaps = async (targetUuid: string) => {
-  const maps = createAggregationMaps()
-
-  for (const type of allHistoryTypes) {
-    let data = await getConnectionHistoryFromIndexedDB(targetUuid, type)
-
-    if (data.length > TRIM_THRESHOLD) {
-      data = data.sort((a, b) => b.download - a.download).slice(0, TRIM_KEEP)
-      await saveConnectionHistoryToIndexedDB(targetUuid, type, data)
-    }
-
-    for (const item of data) {
-      maps[type].set(item.key, item)
-    }
-  }
-  return maps
-}
-
-const startSession = async (
-  targetUuid: string,
-  inheritPending: boolean,
-  load: () => Promise<AggregationMaps>,
-) => {
+const startSession = async (targetUuid: string, flushPrevious: boolean) => {
   const prev = session
   const next: Session = {
     uuid: targetUuid,
     maps: createAggregationMaps(),
-    pending: [],
     ready: false,
     dirty: false,
     disposed: false,
   }
-
   if (prev) {
-    flush(prev)
-    prev.disposed = true
-    if (inheritPending && !prev.ready && prev.uuid === targetUuid) {
-      next.pending = prev.pending
+    if (flushPrevious && !prev.ready && prev.uuid === targetUuid) {
+      next.maps = prev.maps
+      next.dirty = prev.dirty
     }
+    if (flushPrevious) flush(prev)
+    else {
+      clearTimeout(flushTimer)
+      flushTimer = undefined
+    }
+    prev.disposed = true
   }
   session = next
   viewDirty = false
   aggregatedDataMap.value = emptyView()
 
-  const maps = await enqueuePersistence(load)
-
-  if (next.disposed) {
-    return
+  try {
+    const { generation, snapshot } = await enqueuePersistence(() =>
+      loadConnectionHistory(targetUuid),
+    )
+    if (next.disposed) return
+    // Closed events arriving during the read have already been aggregated into
+    // bounded maps. Merge only once with the durable baseline.
+    for (const type of allHistoryTypes) {
+      const old = snapshot[type]
+      const pending = Array.from(next.maps[type].values())
+      const merged = mergeAggregatedData(old, pending)
+      next.maps[type] = new Map(merged.map((item) => [item.key, item]))
+      if (next.maps[type].size > TRIM_THRESHOLD) next.dirty = true
+      trimMap(next.maps[type])
+    }
+    next.generation = generation
+    dismissNotification('historyStorageUnavailable')
+  } catch (error) {
+    if (next.disposed) return
+    // Keep bounded in-memory statistics, but do not overwrite a database
+    // whose baseline/generation could not be read.
+    console.error('Failed to load connection history:', error)
+    warnStorage()
   }
-  next.maps = maps
   next.ready = true
-  if (next.pending.length) {
-    accumulate(next, next.pending.splice(0))
-  }
+  if (next.dirty) markDirty(next)
   viewDirty = true
   refreshView()
 }
 
-setInterval(() => {
-  if (!document.hidden) {
-    refreshView()
+const historyChannel = (() => {
+  try {
+    return new BroadcastChannel('zashboard-connection-history')
+  } catch {
+    return undefined
   }
+})()
+
+historyChannel?.addEventListener('message', (event) => {
+  if (
+    event.data?.type === 'cleared' &&
+    Number.isSafeInteger(event.data.generation) &&
+    session &&
+    (session.generation === undefined || session.generation < event.data.generation)
+  ) {
+    void startSession(session.uuid, false)
+  }
+})
+
+setInterval(() => {
+  if (!document.hidden) refreshView()
 }, VIEW_REFRESH_MS)
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     flush()
+  } else if (session?.ready && session.generation === undefined) {
+    // Retry a failed initialization on return; never write an unknown baseline.
+    void startSession(session.uuid, false)
   } else {
     refreshView()
   }
 })
 
-export const initAggregatedDataMap = () => {
-  const targetUuid = uuid()
+export const initAggregatedDataMap = () => startSession(uuid(), true)
 
-  return startSession(targetUuid, true, () => loadHistoryMaps(targetUuid))
+export const clearConnectionHistory = async () => {
+  // If clearing fails, retain the current session and its history.
+  const generation = await enqueuePersistence(clearConnectionHistoryFromIndexedDB)
+  historyChannel?.postMessage({ type: 'cleared', generation })
+  if (session) await startSession(session.uuid, false)
 }
-
-export const clearConnectionHistory = () =>
-  startSession(uuid(), false, async () => {
-    await clearConnectionHistoryFromIndexedDB()
-    return createAggregationMaps()
-  })
 
 export const aggregateConnections = (
   connections: Connection[],
@@ -334,11 +345,7 @@ export const saveConnectionHistory = (newClosedConnections: Connection[]) => {
     return
   }
 
-  if (session.ready) {
-    accumulate(session, newClosedConnections)
-  } else {
-    session.pending.push(...newClosedConnections)
-  }
+  accumulate(session, newClosedConnections)
 }
 
 watch(
@@ -349,4 +356,4 @@ watch(
   { immediate: true },
 )
 
-watch(closedBatch, (batch) => saveConnectionHistory(batch))
+watch(closedBatch, (batch) => saveConnectionHistory(batch), { flush: 'sync' })

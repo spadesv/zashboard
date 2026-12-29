@@ -64,7 +64,7 @@ import { baiduLatency, cloudflareLatency, githubLatency, youtubeLatency } from '
 import { getColorForLatency } from '@/helper'
 import { autoConnectionCheck } from '@/store/settings'
 import { BoltIcon } from '@heroicons/vue/24/outline'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import LatencyChart from './LatencyChart.vue'
 
 const ROUNDS = 10
@@ -77,6 +77,7 @@ const targets = [
 ]
 
 const isTesting = ref(false)
+let run: AbortController | undefined
 
 const computeStats = (values: number[]) => {
   const ok = values.filter((v) => v > 0).sort((a, b) => a - b)
@@ -95,6 +96,8 @@ const latencyItems = computed(() =>
 
 const getLatency = async () => {
   if (isTesting.value) return
+  const controller = new AbortController()
+  run = controller
   isTesting.value = true
   targets.forEach((t) => (t.ref.value = []))
 
@@ -102,15 +105,22 @@ const getLatency = async () => {
     await Promise.all(
       targets.map(async (t) => {
         for (let i = 0; i < ROUNDS; i++) {
-          const res = await t.api()
+          if (controller.signal.aborted) break
+          const res = await t.api(controller.signal)
+          if (controller.signal.aborted) break
           t.ref.value = [...t.ref.value, Math.round(res)]
         }
       }),
     )
   } finally {
-    isTesting.value = false
+    if (run === controller) {
+      isTesting.value = false
+      run = undefined
+    }
   }
 }
+
+onBeforeUnmount(() => run?.abort())
 
 onMounted(() => {
   if (autoConnectionCheck.value && targets.every((t) => t.ref.value.length === 0)) {

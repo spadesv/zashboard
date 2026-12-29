@@ -211,7 +211,7 @@ export default defineComponent({
         ? `${t('searchProxyNode')} | Regex`
         : `${t('searchProxyGroup')} | Regex`
       const searchInput = (
-        <div class={['relative w-32 flex-1', isLargeCtrlsBar.value && 'max-w-80']}>
+        <div class={['relative w-32 flex-1', isLargeCtrlsBar.value ? 'max-w-80' : 'min-w-28']}>
           <button
             class="btn btn-circle btn-ghost btn-xs absolute top-1/2 left-1 z-20 h-6 min-h-6 w-6 -translate-y-1/2 p-0"
             title={
@@ -352,12 +352,14 @@ export default defineComponent({
               {upgradeAllIcon}
             </div>
           )}
-          <div class="flex w-full gap-2">
+          <div class="flex w-full flex-wrap gap-2">
             {modeSelect}
             {searchInput}
-            {settingsModal}
-            {toggleCollapseAll}
-            {latencyTestAll}
+            <div class="ml-auto flex shrink-0 items-center gap-2">
+              {settingsModal}
+              {toggleCollapseAll}
+              {latencyTestAll}
+            </div>
           </div>
         </div>
       ) : (

@@ -1,6 +1,8 @@
 import { coreUpgradeAllowed } from '@/assembly/backend'
 import type { ProbeResult } from '@/helper/connectivity'
+import { dismissNotification, showNotification } from '@/helper/notification'
 import { getUrlFromBackend } from '@/helper/utils'
+import { i18n } from '@/i18n'
 import { activeBackend, backendSignal } from '@/store/setup'
 import type {
   Backend,
@@ -145,13 +147,13 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   }
 
   const data = shallowRef<T>()
-  const websocket = new ReconnectingWebSocket(resurl.toString(), [], {
-    timeoutInterval: 8000,
-    maxReconnectAttempts: 12,
-  })
+  let websocket: ReconnectingWebSocket
   let idle: ReturnType<typeof setTimeout> | undefined
   let failures = 0
   let openedAt = 0
+  let exhausted = false
+  let disposed = false
+  const toastKey = `stream-unavailable:${url}`
   const armTimeout = () => {
     if (url === 'logs') return // log streams can legitimately be quiet
     clearTimeout(idle)
@@ -161,44 +163,85 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
       websocket.refresh()
     }, 12000)
   }
-  websocket.onopen = () => {
-    openedAt = Date.now()
-    armTimeout()
-  }
-  websocket.onconnecting = () => {
-    clearTimeout(idle)
-    buffered.cancel()
-    data.value = undefined
-    // The library resets its retry counter even on an immediately closed handshake.
-    if (openedAt && Date.now() - openedAt > 30000) failures = 0
-    openedAt = 0
-    if (++failures > 12) {
-      websocket.open = () => {}
-      if (url !== 'logs' && !signal.aborted) streamFailure.value++
-    }
-  }
-
   const messageHandler = ({ data: message }: { data: string }) => {
+    if (disposed || signal.aborted || exhausted) return
     try {
       data.value = JSON.parse(message)
       failures = 0
+      dismissNotification(toastKey)
       armTimeout()
     } catch {
       // Ignore malformed frames without dropping the stream.
     }
   }
-
   const buffered = debounce(messageHandler, 100, { maxWait: 500 })
-  websocket.onmessage = url === 'logs' ? messageHandler : buffered
-  const close = () => {
-    // reconnectingwebsocket 1.x calls self.open even after close during backoff.
+  const stopSocket = () => {
     clearTimeout(idle)
+    // A previously scheduled reconnect must never reopen this instance.
     websocket.onopen = websocket.onconnecting = () => {}
     websocket.open = () => {}
     websocket.onmessage = () => {}
     buffered.cancel()
     websocket.close()
   }
+  const connect = () => {
+    if (disposed || signal.aborted) return
+    failures = 0
+    openedAt = 0
+    exhausted = false
+    // The library resets its retry count after a successful handshake. Keep
+    // our own bound, and create a fresh instance only after exhaustion.
+    websocket = new ReconnectingWebSocket(resurl.toString(), [], {
+      timeoutInterval: 8000,
+      maxReconnectAttempts: 12,
+    })
+    websocket.onopen = () => {
+      openedAt = Date.now()
+      armTimeout()
+      if (url === 'logs') dismissNotification(toastKey)
+    }
+    websocket.onconnecting = () => {
+      clearTimeout(idle)
+      buffered.cancel()
+      data.value = undefined
+      if (openedAt && Date.now() - openedAt > 30000) failures = 0
+      openedAt = 0
+      if (++failures > 12) {
+        exhausted = true
+        stopSocket()
+        if (!signal.aborted) {
+          if (url !== 'logs') streamFailure.value++
+          showNotification({
+            content: 'streamUnavailable',
+            params: { stream: i18n.global.t(url === 'memory' ? 'memoryUsage' : url) },
+            key: toastKey,
+            type: 'alert-warning',
+            timeout: 0,
+          })
+        }
+      }
+    }
+    websocket.onmessage = url === 'logs' ? messageHandler : buffered
+  }
+  const recover = () => {
+    if (exhausted && !disposed && !signal.aborted) connect()
+  }
+  const onVisibility = () => {
+    if (!document.hidden) recover()
+  }
+  const close = () => {
+    if (disposed) return
+    disposed = true
+    document.removeEventListener('visibilitychange', onVisibility)
+    window.removeEventListener('online', recover)
+    signal.removeEventListener('abort', close)
+    stopSocket()
+    dismissNotification(toastKey)
+  }
+  connect()
+  document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('online', recover)
+  signal.addEventListener('abort', close, { once: true })
 
   return {
     data,

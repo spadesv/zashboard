@@ -1547,3 +1547,6 @@ try {
   await harness.close()
   await server.close()
 }
+
+// Reproduce the long-running history, connection and viewport edge cases.
+await import('./deep-maintenance.mjs')

@@ -214,6 +214,8 @@ const en = {
   backendSwitched: 'Backend switched',
   backendConnecting: 'Connecting...',
   backendReachable: 'Connected',
+  streamUnavailable: 'Live data unavailable ({stream})',
+  historyStorageUnavailable: 'Connection history storage unavailable. New history is temporary.',
   backendUnreachable: 'Connection failed',
   switchToAnotherBackend: 'Switch to another backend',
   autoSwitchBackend: 'Switch to the first reachable backend',

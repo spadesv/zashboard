@@ -46,7 +46,10 @@
           {{ confirmDialogState.link.text }}
         </a>
       </div>
-      <div class="flex shrink-0 items-center justify-end gap-2">
+      <div
+        class="flex shrink-0 items-center justify-end gap-2"
+        :class="mobileUpgrade && '[&>button]:h-[44px] [&>button]:min-w-0 [&>button]:flex-1'"
+      >
         <label
           v-if="confirmDialogState.checkboxText"
           class="mr-auto flex cursor-pointer items-center gap-2 text-sm"
@@ -68,7 +71,9 @@
           :class="['btn btn-sm', confirmDialogState.confirmButtonClass || 'btn-primary']"
           @click="handleConfirm"
         >
-          {{ confirmDialogState.confirmText || $t('confirm') }}
+          {{
+            mobileUpgrade ? $t('confirmUpgrade') : confirmDialogState.confirmText || $t('confirm')
+          }}
         </button>
       </div>
     </div>
@@ -76,10 +81,11 @@
 </template>
 
 <script setup lang="ts">
+import { isDrawer } from '@/composables/use-dialog-state'
 import { confirmDialogState, resolveConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
 import { ClipboardDocumentIcon } from '@heroicons/vue/24/outline'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import DialogWrapper from './DialogWrapper.vue'
 
 const copyUrl = async (url: string) => {
@@ -108,6 +114,7 @@ const copyUrl = async (url: string) => {
   showNotification({ content: 'copySuccess', type: 'alert-success' })
 }
 
+const mobileUpgrade = computed(() => isDrawer.value && confirmDialogState.value?.upgrade)
 const isReady = ref(false)
 const checked = ref(false)
 

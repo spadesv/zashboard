@@ -9,6 +9,7 @@ export type ConfirmDialogOptions = {
     text: string
     url: string
   }
+  upgrade?: boolean
   confirmText?: string
   cancelText?: string
   confirmButtonClass?: string

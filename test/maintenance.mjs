@@ -833,12 +833,13 @@ try {
   await page.evaluate("location.hash='#/settings';localStorage.setItem('config/language','zh-CN')")
   const refresh = "document.querySelector('button[title=刷新]')"
   const waitForRefresh = async (time) => {
-    assert.ok(
+    assert.notEqual(
       await waitFor(
         () =>
           page.evaluate(`performance.timeOrigin !== ${time} && !!${refresh}`).catch(() => false),
         { timeout: 20000 },
       ),
+      null,
     )
   }
   const time = await page.evaluate('performance.timeOrigin')
@@ -1260,7 +1261,7 @@ try {
   const search = 'document.querySelector(".page-tools .input input")'
   const dock = 'document.querySelector(".tab-bar")'
   const wait = async (condition) =>
-    assert.ok(await waitFor(() => page.evaluate(condition), { timeout: 15000 }), condition)
+    assert.notEqual(await waitFor(() => page.evaluate(condition), { timeout: 15000 }), null, condition)
   try {
     await wait(`!!${search} && !!${dock}`)
   } catch (error) {

@@ -1,5 +1,6 @@
 <template>
   <TimeSeriesChart
+    connections
     :title="$t('connections')"
     :data="chartsData"
     :label-formatter="labelFormatter"

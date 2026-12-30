@@ -5,7 +5,7 @@ import {
   type OverlayDimState,
 } from '@/helper/dialog'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onUnmounted, shallowRef, shallowReactive, watch, type Ref } from 'vue'
+import { computed, onUnmounted, shallowReactive, shallowRef, watch, type Ref } from 'vue'
 
 const useCount = (count: Ref<number>, active: Ref<boolean | undefined>) => {
   let held = false
@@ -56,16 +56,15 @@ export const isDrawer = useMediaQuery(
   '(width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem)',
 )
 
-// Keep session-bound dialogs mounted through exit, but start fresh on every open.
-export const useDialogMount = (open: Ref<boolean>) => {
+// A desktop dialog can reopen during leave, but never reuse a previous session.
+export const useDialogMount = (open: Ref<boolean>, session: Ref<AbortSignal>) => {
+  let owner: AbortSignal | undefined
   const mount = shallowRef<{ key: symbol; onAfterLeave: () => void }>()
   watch(
-    open,
-    (visible) => {
-      if (!visible) {
-        if (!isDrawer.value) mount.value = undefined
-        return
-      }
+    [open, session],
+    ([visible, signal]) => {
+      if (!visible || (mount.value && !isDrawer.value && owner === signal)) return
+      owner = signal
       const key = Symbol()
       mount.value = {
         key,

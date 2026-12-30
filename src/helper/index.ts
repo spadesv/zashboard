@@ -5,10 +5,10 @@ import { showNotification } from '@/helper/notification'
 import { hiddenGroupMap } from '@/store/proxies'
 import {
   customCSS,
-  customThemes,
   lowLatency,
   mediumLatency,
   proxyChainDirection,
+  selectableThemes,
   splitOverviewPage,
 } from '@/store/settings'
 import type { Connection } from '@/types'
@@ -102,9 +102,7 @@ export const renderRoutes = computed(() =>
 
 export const applyCustomThemes = () => {
   document.head.querySelectorAll('style.custom-theme').forEach((style) => style.remove())
-  if (!Array.isArray(customThemes.value)) return
-  for (const theme of customThemes.value) {
-    if (!theme || typeof theme.name !== 'string') continue
+  for (const theme of selectableThemes.value) {
     const style = document.createElement('style')
     style.className = `custom-theme ${theme.name}`
     style.textContent = `[data-theme="${CSS.escape(theme.name)}"] {}`
@@ -138,15 +136,6 @@ export const applyCustomCSS = () => {
   }
 
   style.textContent = css
-}
-
-export const applyKsuTheme = () => {
-  if (window.ksu) {
-    const link = document.createElement('link')
-    link.rel = 'stylesheet'
-    link.href = 'https://mui.kernelsu.org/internal/colors.css'
-    document.head.appendChild(link)
-  }
 }
 
 export const isHiddenGroup = (group: string) => {

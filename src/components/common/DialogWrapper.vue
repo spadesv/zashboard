@@ -2,8 +2,9 @@
   <Teleport to="#app-content">
     <Transition
       name="modal"
-      :duration="isDrawer && reducedMotion ? 0 : 350"
-      :appear="isDrawer"
+      :css="!reducedMotion"
+      :duration="350"
+      appear
       @before-leave="onBeforeLeave"
       @after-leave="onAfterLeave"
     >
@@ -72,7 +73,16 @@
 import { isDrawer, useDialogOpenState, useDrawerLayer } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, ref, watch, useId, onBeforeUnmount, onUnmounted, nextTick, type CSSProperties } from 'vue'
+import {
+  computed,
+  ref,
+  watch,
+  useId,
+  onBeforeUnmount,
+  onUnmounted,
+  nextTick,
+  type CSSProperties,
+} from 'vue'
 
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const titleId = useId()

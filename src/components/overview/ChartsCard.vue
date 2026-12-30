@@ -56,6 +56,7 @@
         <div class="mt-1 h-14">
           <SparklineChart
             :data="connectionsHistory"
+            color="connections"
             :y-axis-floor="10"
             :window-seconds="timeSaved"
             :name="t('connections')"

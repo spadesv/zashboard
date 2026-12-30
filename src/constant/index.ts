@@ -325,23 +325,20 @@ export const DETAILED_CARD_STYLE = [
   ],
 ]
 
-export const ALL_THEME = [
-  'light',
-  'dark',
-  'light-neutral',
-  'dark-neutral',
-  ...(window.ksu ? ['light-monet', 'dark-monet'] : []),
-  'halloween',
-  'forest',
-  'dracula',
-  'night',
-  'dim',
-  'nord',
-  'sunset',
-  'abyss',
-  'cupcake',
-  'dark-daisyui5',
-]
+export const themeLabels: Record<string, string> = {
+  light: 'Light',
+  dark: 'Dark',
+  'glacier-light': 'Glacier Light',
+  'glacier-dark': 'Glacier Dark',
+  'carbon-light': 'Carbon Light',
+  'carbon-dark': 'Carbon Dark',
+}
+
+export const themeOptions = Object.entries(themeLabels).map(([value, label]) => ({
+  value,
+  label,
+  theme: value,
+}))
 
 export const DEFAULT_THEME = {
   name: 'custom',

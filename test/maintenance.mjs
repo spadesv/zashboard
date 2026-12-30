@@ -748,7 +748,8 @@ try {
     const { customThemes, customCSS } = await import('/src/store/settings.ts')
     const { applyCustomThemes, applyCustomCSS } = await import('/src/helper/index.ts')
     const { DEFAULT_THEME } = await import('/src/constant/index.ts')
-    const { isDashboardSettings } = await import('/src/helper/dashboard-settings.ts')
+    const { isDashboardSettings, applyDashboardSettingsToStorage } =
+      await import('/src/helper/dashboard-settings.ts')
     const theme = {
       ...DEFAULT_THEME,
       name: 'Blue "night" [A]',
@@ -757,7 +758,7 @@ try {
       '--radius-box': '1rem; --leaked: 1',
       position: 'fixed',
     }
-    customThemes.value = [theme]
+    customThemes.value = [{ ...theme, name: 'carbon-dark' }, theme]
     applyCustomThemes()
     customCSS.value = '.theme-test { --user-css: ok }'
     applyCustomCSS()
@@ -765,9 +766,22 @@ try {
     el.className = 'theme-test'
     el.dataset.theme = theme.name
     document.body.appendChild(el)
+    applyDashboardSettingsToStorage({
+      'config/default-theme': 'dracula',
+      'config/dark-theme': 'nord',
+    })
+    const migrated = [localStorage['config/default-theme'], localStorage['config/dark-theme']]
+    applyDashboardSettingsToStorage({
+      'config/default-theme': theme.name,
+      'config/custom-themes': JSON.stringify([theme]),
+      'config/dark-theme': 'missing',
+    })
     const rule = document.head.querySelector('style.custom-theme').sheet.cssRules[0]
     const css = getComputedStyle(el)
     return [
+      migrated,
+      localStorage['config/default-theme'],
+      localStorage['config/dark-theme'],
       isDashboardSettings({ 'config/custom-themes': JSON.stringify([theme]) }),
       css.getPropertyValue('--color-primary').trim(),
       css.getPropertyValue('--color-extra').trim(),
@@ -777,6 +791,9 @@ try {
     ]
   }
   assert.deepEqual(await page.evaluate(`(${checkThemes.toString()})()`), [
+    ['dark', 'light'],
+    'Blue "night" [A]',
+    'dark',
     true,
     '#123456',
     'oklch(70% 0.1 30)',
@@ -1261,7 +1278,11 @@ try {
   const search = 'document.querySelector(".page-tools .input input")'
   const dock = 'document.querySelector(".tab-bar")'
   const wait = async (condition) =>
-    assert.notEqual(await waitFor(() => page.evaluate(condition), { timeout: 15000 }), null, condition)
+    assert.notEqual(
+      await waitFor(() => page.evaluate(condition), { timeout: 15000 }),
+      null,
+      condition,
+    )
   try {
     await wait(`!!${search} && !!${dock}`)
   } catch (error) {

@@ -9,7 +9,7 @@
       >
         <div class="setting-item-label">{{ $t('upgradeDashboard') }}</div>
         <button
-          :class="twMerge('btn btn-sm', isUIUpgrading ? 'animate-pulse' : '')"
+          :class="twMerge('btn btn-sm btn-primary', isUIUpgrading ? 'animate-pulse' : '')"
           @click="handlerClickUpgradeUI"
         >
           <ArrowUpCircleIcon class="h-4 w-4" />

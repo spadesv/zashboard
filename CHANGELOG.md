@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.0-r10 (unreleased)
+
+### Features
+
+- Add Glacier and Carbon themes in light and dark.
+- Match chart colors and upgrade controls to the selected theme.
+- Align filters and search fields in Connections and Logs.
+
+### Bug Fixes
+
+- Restore desktop dialog transitions and keyboard focus when reopening dialogs.
+- Keep theme selections valid when importing or syncing settings.
+
 ## 3.31.0-r9
 
 ### Features

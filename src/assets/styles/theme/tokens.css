@@ -11,12 +11,33 @@
   --radius-selector: 0.5rem;
 }
 
-[data-theme='light-neutral'],
-[data-theme='dark-neutral'] {
-  --color-low-latency: oklch(0.551 0.08 167);
-  --color-medium-latency: light-dark(oklch(66.233% 0.12404 81.495), oklch(0.72 0.14 85));
-  --color-high-latency: oklch(0.56 0.17 22);
-  --color-backend-online: oklch(0.62 0.045 167);
+:root:is([data-theme='glacier-light'], [data-theme='glacier-dark']) {
+  --control-radius: 999px;
+
+  :is(
+    .card,
+    .base-container,
+    .settings-grid,
+    .collapse:not(.transparent-collapse, .rounded-none),
+    .panel-reveal-panel
+  ) {
+    border-radius: 1.25rem;
+  }
+
+  :is(.btn:not(.btn-square, .btn-circle), .input, .select):not(.join-item),
+  .nav-menu-horizontal,
+  .nav-menu-horizontal :is(.nav-item, .nav-indicator) {
+    border-radius: var(--control-radius);
+  }
+}
+
+[data-theme='glacier-light'] .text-primary:not(.bg-primary) {
+  color: #0064c4;
+}
+
+:root:is([data-theme='glacier-light'], [data-theme='glacier-dark'])
+  :is(.mobile-topbar, .dialog-footer):not(.custom-background *) {
+  background-color: color-mix(in srgb, var(--color-base-100) 84%, transparent);
 }
 
 @theme inline {

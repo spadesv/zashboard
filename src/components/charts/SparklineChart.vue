@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import { echarts, useChartTheme, useEChart, type EChartOption } from '@/composables/use-echart'
+import { chartArea, useChartTheme, useEChart, type EChartOption } from '@/composables/use-echart'
 import { computed, ref } from 'vue'
 import type { ChartPoint, ChartTooltipParam } from './chart-types'
 import { getChartPointValue } from './chart-types'
@@ -20,7 +20,7 @@ const props = withDefaults(
   defineProps<{
     data: ChartPoint[]
     yAxisFloor?: number
-    color?: 'primary' | 'secondary'
+    color?: 'primary' | 'secondary' | 'connections'
     name?: string
     windowSeconds?: number
     labelFormatter?: (value: number) => string
@@ -39,7 +39,10 @@ const { colors, fontFamily } = useChartTheme(chartRef)
 const options = computed<EChartOption>(() => {
   const latestPoint = props.data.at(-1)
   const latest = latestPoint ? getChartPointValue(latestPoint)[0] : Date.now()
-  const lineColor = props.color === 'secondary' ? colors.seriesSecondary : colors.seriesPrimary
+  const lineColor =
+    props.color === 'secondary'
+      ? colors.seriesSecondary
+      : (props.color === 'connections' && colors.connections) || colors.seriesPrimary
   const areaColor =
     props.color === 'secondary' ? colors.seriesSecondaryMuted : colors.seriesPrimaryMuted
 
@@ -102,10 +105,7 @@ const options = computed<EChartOption>(() => {
         color: lineColor,
         emphasis: { disabled: true },
         areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: lineColor },
-            { offset: 1, color: areaColor },
-          ]),
+          color: chartArea(lineColor, areaColor, colors),
         },
       },
     ],

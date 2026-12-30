@@ -106,11 +106,23 @@ try {
   // Grant permission only on the first profile, leaving the second on its old defaults.
   await change('perf')
   await until(upgrade + '?.disabled')
-  const appearance = () =>
-    run(
-      `(b=>[b.offsetWidth,b.offsetHeight,getComputedStyle(b).color,getComputedStyle(b).backgroundColor,b.querySelector('svg').getBoundingClientRect().width])(${upgrade})`,
-    )
-  const locked = await appearance()
+  const checkAppearance = async (locked) => {
+    const actual = await run(`(b => {
+      const expected = document.createElement('span')
+      expected.style.color = b.disabled ? 'var(--color-error)' : 'var(--color-primary-content)'
+      expected.style.backgroundColor = b.disabled
+        ? 'color-mix(in oklab, var(--color-error) 10%, transparent)'
+        : 'var(--color-primary)'
+      b.appendChild(expected)
+      const style = getComputedStyle(b)
+      const target = getComputedStyle(expected)
+      const colors = style.color === target.color && style.backgroundColor === target.backgroundColor
+      expected.remove()
+      return [b.disabled, colors, b.offsetWidth, b.offsetHeight, b.querySelector('svg').getBoundingClientRect().width]
+    })(${upgrade})`)
+    assert.deepEqual(actual, [locked, true, 44, 32, 16])
+  }
+  await checkAppearance(true)
   const lock = await run(upgrade + ".querySelector('path').getAttribute('d')")
   await run("document.querySelector('button.btn.w-full.justify-between').click()")
   await until(textButton('Manage backends') + '!=null')
@@ -126,7 +138,7 @@ try {
   await until(upgrade + '?.disabled===false')
   assert.notEqual(await waitFor(() => h.mock.counters.upgrades === 1, { timeout: 5000 }), null)
   assert.notEqual(await run(upgrade + ".querySelector('path').getAttribute('d')"), lock)
-  assert.deepEqual(await appearance(), locked)
+  await checkAppearance(false)
   await run(button('close') + '.click()')
   const automatic = `document.querySelector('[data-setting-key$=".autoUpgradeCore"] input')`
   await until(automatic + '?.checked')
@@ -189,6 +201,9 @@ try {
   await run(upgrade + ".scrollIntoView({block:'center'})")
   await clickCenter(upgrade)
   await until(stable + '!=null')
+  // The outer dialog fades in before the nested backdrop handoff.
+  await until("!!document.querySelector('.modal-enter-active .modal-box')")
+  await until("!document.querySelector('.modal-enter-active')")
   // The backdrop must stay opaque while ownership moves between dialogs.
   await run(`window.backdropFrames = []
     requestAnimationFrame(function sample() {
@@ -218,8 +233,12 @@ try {
   await press('Escape')
   await until(closed + ' && document.activeElement === ' + config)
 
-  // Reopen immediately, before a stale close could steal focus.
+  // Reopen during leave without moving focus back to the trigger first.
   await clickCenter(config)
+  await until(configFocused)
+  await press('Escape')
+  await until("!!document.querySelector('.modal-leave-active')")
+  await run(config + '.click()')
   await until(configFocused)
   await sleep(400)
   assert.ok(await run(configFocused))

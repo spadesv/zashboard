@@ -95,7 +95,7 @@
         <SelectInput
           class="select select-sm w-26"
           v-model="applyFrom"
-          :options="ALL_THEME.map((value) => ({ value, label: value }))"
+          :options="themeOptions"
         />
         <button
           class="btn btn-sm"
@@ -123,11 +123,10 @@
 </template>
 
 <script setup lang="ts">
-import { ALL_THEME, DEFAULT_THEME, type THEME } from '@/constant'
-import { applyCustomThemes } from '@/helper'
-import { customThemes, darkTheme, defaultTheme } from '@/store/settings'
+import { themeOptions, DEFAULT_THEME, type THEME } from '@/constant'
+import { customThemes, selectableThemes, darkTheme, defaultTheme } from '@/store/settings'
 import { v4 as uuid } from 'uuid'
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import DialogWrapper from '../../common/DialogWrapper.vue'
 import SelectInput from '../../common/SelectInput.vue'
 import TextInput from '../../common/TextInput.vue'
@@ -136,8 +135,8 @@ const model = defineModel<boolean>('value', {
   default: false,
 })
 
-const applyFrom = ref(ALL_THEME[0])
-const customTheme = reactive<THEME>({ ...(customThemes.value[0] || DEFAULT_THEME) })
+const applyFrom = ref('light')
+const customTheme = reactive<THEME>({ ...(selectableThemes.value[0] || DEFAULT_THEME) })
 const colors = computed(() => {
   return Object.keys(customTheme).filter((key) => key.startsWith('--color-'))
 })
@@ -169,22 +168,17 @@ const dark = computed({
   },
 })
 
-const handlerCustomThemeSave = async () => {
+const handlerCustomThemeSave = () => {
   customThemes.value = [
     {
       ...customTheme,
       id: uuid(),
     } as THEME,
+    ...selectableThemes.value.slice(1),
   ]
-
-  defaultTheme.value = ''
-  darkTheme.value = ''
-
-  await nextTick()
 
   defaultTheme.value = customTheme.name
   darkTheme.value = customTheme.name
-  applyCustomThemes()
 }
 
 const resetCustomTheme = () => {

@@ -1,4 +1,4 @@
-import { IP_INFO_API } from '@/constant'
+import { IP_INFO_API, themeLabels, type THEME } from '@/constant'
 import { normalizeSpeedtestTimeout } from './speedtest-timeout'
 
 type Settings = Record<string, string>
@@ -97,6 +97,44 @@ export const normalizeIPSource = (key: IPSourceKey, value: string): IP_INFO_API 
   return Object.values(IP_INFO_API).find((api) => api === source) ?? ipSourceDefaults[key]
 }
 
+const legacyDark = new Set([
+  'dark-apple',
+  'dark-neutral',
+  'dark-monet',
+  'dark-daisyui5',
+  'halloween',
+  'forest',
+  'dracula',
+  'night',
+  'dim',
+  'sunset',
+  'abyss',
+  'black',
+  'business',
+])
+const legacyLight = new Set([
+  'light-neutral',
+  'light-monet',
+  'lofi',
+  'wireframe',
+  'nord',
+  'cupcake',
+])
+
+export const availableCustomThemes = (themes: THEME[]) =>
+  Array.isArray(themes)
+    ? themes.filter(
+        (t) => typeof t?.name === 'string' && t.name.trim() && !Object.hasOwn(themeLabels, t.name),
+      )
+    : []
+
+export const normalizeTheme = (value: string, fallback: 'light' | 'dark', themes: THEME[]) => {
+  if (Object.hasOwn(themeLabels, value) || themes.some((t) => t.name === value)) return value
+  if (legacyDark.has(value)) return 'dark'
+  if (legacyLight.has(value)) return 'light'
+  return fallback
+}
+
 const normalizeSetting = (key: string, value: string) => {
   if (key === 'config/speedtest-timeout') return String(normalizeSpeedtestTimeout(value))
   if (Object.hasOwn(ipSourceDefaults, key)) return normalizeIPSource(key as IPSourceKey, value)
@@ -107,8 +145,17 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
   if (!isDashboardSettings(settings)) throw new Error('Invalid dashboard settings')
   const previous = new Map<string, string | null>()
   try {
-    for (const [key, raw] of Object.entries(settings)) {
-      const value = normalizeSetting(key, raw)
+    // Publish custom definitions before their selections in other tabs.
+    const custom = 'config/custom-themes'
+    const entries = Object.entries(settings)
+    const index = entries.findIndex(([key]) => key === custom)
+    if (index > 0) entries.unshift(...entries.splice(index, 1))
+    for (const [key, raw] of entries) {
+      let value = normalizeSetting(key, raw)
+      if (key === 'config/default-theme' || key === 'config/dark-theme') {
+        const themes = availableCustomThemes(JSON.parse(localStorage.getItem(custom) || '[]'))
+        value = normalizeTheme(raw, key === 'config/default-theme' ? 'light' : 'dark', themes)
+      }
       const old = localStorage.getItem(key)
       if (old === value) continue
       localStorage.setItem(key, value)

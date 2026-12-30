@@ -2,7 +2,7 @@
   <SelectInput
     v-model="theme"
     class="select select-sm w-48"
-    :options="themeOptions"
+    :options="themes"
     panel-class="p-0!"
     option-class="rounded-none!"
   >
@@ -17,8 +17,8 @@
 
 <script setup lang="ts">
 import SelectInput from '@/components/common/SelectInput.vue'
-import { ALL_THEME } from '@/constant'
-import { customThemes } from '@/store/settings'
+import { themeOptions } from '@/constant'
+import { selectableThemes } from '@/store/settings'
 import { computed } from 'vue'
 
 const theme = defineModel<string>('value', {
@@ -26,18 +26,8 @@ const theme = defineModel<string>('value', {
   required: true,
 })
 
-const themes = computed(() => {
-  if (customThemes.value.length) {
-    return [...ALL_THEME, ...customThemes.value.map((theme) => theme.name)]
-  }
-
-  return ALL_THEME
-})
-const themeOptions = computed(() =>
-  themes.value.map((value) => ({
-    value,
-    label: value,
-    theme: value,
-  })),
-)
+const themes = computed(() => [
+  ...themeOptions,
+  ...selectableThemes.value.map(({ name }) => ({ value: name, label: name, theme: name })),
+])
 </script>

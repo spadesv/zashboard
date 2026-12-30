@@ -1,6 +1,6 @@
 import { themeColorScheme, type ThemeColorScheme } from '@/helper/theme'
 import { isMiddleScreen } from '@/helper/utils'
-import { emoji, font } from '@/store/settings'
+import { emoji, font, theme } from '@/store/settings'
 import { useElementSize } from '@vueuse/core'
 import { BarChart, LineChart, SankeyChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
@@ -18,6 +18,7 @@ export type EChartOption = echarts.EChartsCoreOption
 type ChartElementRef = Ref<HTMLElement | null | undefined>
 
 export interface ChartTheme {
+  connections?: string
   seriesPrimary: string
   seriesPrimaryMuted: string
   seriesSecondary: string
@@ -54,8 +55,40 @@ const CHART_COLOR_SCHEMES: Record<ThemeColorScheme, ChartTheme> = {
   },
 }
 
+const seriesColors: Record<string, [string, string, string]> = {
+  'glacier-light': ['#006ac6', '#198040', '#646469'],
+  'glacier-dark': ['#0091ff', '#30d158', '#aeaeb2'],
+  'carbon-light': ['#2563eb', '#7c3aed', '#047857'],
+  'carbon-dark': ['#60a5fa', '#a78bfa', '#34d399'],
+}
+
+const chartPalette = () => {
+  const base = CHART_COLOR_SCHEMES[themeColorScheme.value]
+  const series = Object.hasOwn(seriesColors, theme.value) ? seriesColors[theme.value] : undefined
+  if (!series) return { ...base, connections: undefined }
+  const [seriesPrimary, seriesSecondary, connections] = series
+  return {
+    ...base,
+    seriesPrimary,
+    seriesPrimaryMuted: seriesPrimary + '40',
+    seriesSecondary,
+    seriesSecondaryMuted: seriesSecondary + '40',
+    connections,
+  }
+}
+
+export const chartArea = (
+  line: string,
+  muted: string,
+  colors: ChartTheme,
+): InstanceType<typeof echarts.graphic.LinearGradient> =>
+  new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+    { offset: 0, color: colors.connections ? line + '50' : line },
+    { offset: 1, color: colors.connections ? line + '00' : muted },
+  ])
+
 export const useChartTheme = (chartRef: ChartElementRef) => {
-  const colors = reactive<ChartTheme>({ ...CHART_COLOR_SCHEMES[themeColorScheme.value] })
+  const colors = reactive<ChartTheme>(chartPalette())
   const fontFamily = ref('')
 
   const updateFont = () => {
@@ -64,7 +97,7 @@ export const useChartTheme = (chartRef: ChartElementRef) => {
   }
 
   onMounted(updateFont)
-  watch(themeColorScheme, (scheme) => Object.assign(colors, CHART_COLOR_SCHEMES[scheme]), {
+  watch([theme, themeColorScheme], () => Object.assign(colors, chartPalette()), {
     flush: 'post',
   })
   watch([font, emoji], () => nextTick(updateFont))

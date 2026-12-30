@@ -2,7 +2,6 @@ import { fontOptions } from '@/assets/load-fonts'
 import { useStorage } from '@/composables/use-storage'
 import { DEFAULT_SETTINGS_MENU_ORDER } from '@/config/settings-items'
 import {
-  ALL_THEME,
   CONNECTION_DISPLAY_STYLE,
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   DETAILED_CARD_STYLE,
@@ -28,7 +27,13 @@ import {
   TEST_URL,
   type THEME,
 } from '@/constant'
-import { ipSourceDefaults, normalizeIPSource, type IPSourceKey } from '@/helper/dashboard-settings'
+import {
+  availableCustomThemes,
+  ipSourceDefaults,
+  normalizeIPSource,
+  normalizeTheme,
+  type IPSourceKey,
+} from '@/helper/dashboard-settings'
 import { DEFAULT_SPEEDTEST_TIMEOUT, normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
@@ -102,8 +107,31 @@ const useIPSource = (key: IPSourceKey) =>
     },
   })
 
-export const defaultTheme = useStorage<string>('config/default-theme', 'light')
-export const darkTheme = useStorage<string>('config/dark-theme', 'dark')
+export const customThemes = useStorage<THEME[]>('config/custom-themes', [])
+export const selectableThemes = computed(() => availableCustomThemes(customThemes.value))
+
+const useThemeSetting = (key: string, fallback: 'light' | 'dark') => {
+  const resolve = (value: string) => normalizeTheme(value, fallback, selectableThemes.value)
+  const stored = useStorage<string>(key, fallback, undefined, {
+    serializer: {
+      read(value) {
+        const valid = resolve(value)
+        if (valid !== value && localStorage.getItem(key) === value) localStorage.setItem(key, valid)
+        return valid
+      },
+      write: resolve,
+    },
+  })
+  return computed({
+    get: () => resolve(stored.value),
+    set: (value: string) => {
+      stored.value = resolve(value)
+    },
+  })
+}
+
+export const defaultTheme = useThemeSetting('config/default-theme', 'light')
+export const darkTheme = useThemeSetting('config/dark-theme', 'dark')
 export const autoTheme = useStorage<boolean>('config/auto-theme', true)
 export const theme = computed(() => {
   if (autoTheme.value && isPreferredDark.value) {
@@ -111,34 +139,6 @@ export const theme = computed(() => {
   }
   return defaultTheme.value
 })
-export const customThemes = useStorage<THEME[]>('config/custom-themes', [])
-
-const replaceLegacyTheme = (theme: string, defaultTheme: string) => {
-  const legacyThemeReplacements: Record<string, string> = {
-    'dark-apple': 'dark',
-    lofi: 'light',
-    wireframe: 'light',
-    black: 'dark-neutral',
-    business: 'dark-neutral',
-  }
-
-  if (theme in legacyThemeReplacements) {
-    return legacyThemeReplacements[theme]
-  }
-  if ([...ALL_THEME, ...customThemes.value.map((theme) => theme.name)].includes(theme)) {
-    return theme
-  }
-  return defaultTheme
-}
-
-const migratedDefaultTheme = replaceLegacyTheme(defaultTheme.value, 'light')
-if (migratedDefaultTheme !== defaultTheme.value) {
-  defaultTheme.value = migratedDefaultTheme
-}
-const migratedDarkTheme = replaceLegacyTheme(darkTheme.value, 'dark')
-if (migratedDarkTheme !== darkTheme.value) {
-  darkTheme.value = migratedDarkTheme
-}
 
 export const language = useStorage<LANG>(
   'config/language',

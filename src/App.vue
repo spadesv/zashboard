@@ -29,8 +29,8 @@ import { emoji, font, theme } from './store/settings'
 import { backendSignal, backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
-const coreDialog = useDialogMount(showUpgradeCoreModal)
-const configDialog = useDialogMount(showUpdateConfigModal)
+const coreDialog = useDialogMount(showUpgradeCoreModal, backendSignal)
+const configDialog = useDialogMount(showUpdateConfigModal, backendSignal)
 const app = ref<HTMLElement>()
 const toast = ref<HTMLElement>()
 

@@ -44,18 +44,14 @@ jobs:
 
             ### Features
 
-            - Refine desktop headers, controls, navigation and dialogs for a consistent experience across devices.
-            - Simplify mobile settings and improve search usability.
+            - Add Glacier and Carbon themes in light and dark.
+            - Match chart colors and upgrade controls to the selected theme.
+            - Align filters and search fields in Connections and Logs.
 
             ### Bug Fixes
 
-            - Fix mobile proxy group overlays appearing behind toolbars and the Dock.
-            - Fix settings search results being hidden by the header.
-            - Fix nested dialog flickering and keyboard focus restoration on desktop.
-            - Fix 3D globe cleanup when graphics acceleration is unavailable.
-            - Keep backend settings accurate after failed changes.
-            - Prevent outdated settings imports from overriding current preferences.
-            - Release unused latency caches when test URLs or providers change.
+            - Restore desktop dialog transitions and keyboard focus when reopening dialogs.
+            - Keep theme selections valid when importing or syncing settings.
 
             Commit `${{ github.sha }}`
 

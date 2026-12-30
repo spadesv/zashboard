@@ -49,7 +49,7 @@
             :class="[
               'btn btn-sm min-w-11',
               action.key === k.upgradeCore &&
-                'btn-neutral disabled:bg-neutral disabled:text-neutral-content',
+                (action.locked ? 'disabled:bg-error/10 disabled:text-error' : 'btn-primary'),
             ]"
             :disabled="action.running || action.locked"
             :aria-label="$t(action.label)"

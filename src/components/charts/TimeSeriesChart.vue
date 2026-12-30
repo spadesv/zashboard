@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { echarts, useChartTheme, useEChart, type EChartOption } from '@/composables/use-echart'
+import { chartArea, useChartTheme, useEChart, type EChartOption } from '@/composables/use-echart'
 import { PauseCircleIcon, PlayCircleIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'
 import type { ChartSeries, ChartTooltipParam } from './chart-types'
@@ -52,6 +52,7 @@ import { getChartPointValue } from './chart-types'
 
 const props = withDefaults(
   defineProps<{
+    connections?: boolean
     title: string
     data: ChartSeries[]
     labelFormatter: (value: number) => string
@@ -72,7 +73,10 @@ const { colors, fontFamily } = useChartTheme(chartRef)
 
 const colorOf = (index: number) =>
   index === props.data.length - 1
-    ? { line: colors.seriesPrimary, area: colors.seriesPrimaryMuted }
+    ? {
+        line: (props.connections && colors.connections) || colors.seriesPrimary,
+        area: colors.seriesPrimaryMuted,
+      }
     : { line: colors.seriesSecondary, area: colors.seriesSecondaryMuted }
 
 const legend = computed(() =>
@@ -153,10 +157,7 @@ const options = computed<EChartOption>(() => {
         emphasis: { disabled: true },
         lineStyle: { width: 1 },
         areaStyle: {
-          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-            { offset: 0, color: lineColor },
-            { offset: 1, color: areaColor },
-          ]),
+          color: chartArea(lineColor, areaColor, colors),
         },
       }
     }),

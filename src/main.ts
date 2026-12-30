@@ -1,13 +1,14 @@
 import '@/helper/dayjs'
 import 'tippy.js/animations/scale.css'
 import 'tippy.js/dist/tippy.css'
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import App from './App.vue'
 import { loadFonts } from './assets/load-fonts'
 import './assets/main.css'
-import { applyCustomCSS, applyCustomThemes, applyKsuTheme } from './helper'
+import { applyCustomCSS, applyCustomThemes } from './helper'
 import { i18n } from './i18n'
 import router from './router'
+import { selectableThemes } from './store/settings'
 
 const isEdge = /Edg\//.test(navigator.userAgent)
 
@@ -19,9 +20,8 @@ if (isEdge) {
   }
 }
 
-applyCustomThemes()
+watch(selectableThemes, applyCustomThemes, { immediate: true, deep: true })
 applyCustomCSS()
-applyKsuTheme()
 loadFonts()
 
 const app = createApp(App)

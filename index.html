@@ -37,6 +37,17 @@
     <script>
       ;(function () {
         const media = window.matchMedia('(prefers-color-scheme: dark)')
+        // Paint the selected built-in theme while the app loads.
+        try {
+          const dark = media.matches && localStorage.getItem('config/auto-theme') !== 'false'
+          const key = dark ? 'config/dark-theme' : 'config/default-theme'
+          const theme = localStorage.getItem(key)
+          if (theme && /^(?:(?:carbon|glacier)-)?(?:light|dark)$/.test(theme)) {
+            document.documentElement.dataset.theme = theme
+          }
+        } catch {
+          // Storage may be unavailable.
+        }
         const favicon = document.getElementById('favicon')
         const setFavicon = (isDark) => {
           favicon.href = isDark ? './favicon-dark.svg' : './favicon.svg'

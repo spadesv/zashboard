@@ -107,7 +107,9 @@ export default defineComponent({
 
     return () => {
       const sortForCards = (
-        <div class={`join flex-1 ${isLargeCtrlsBar.value ? 'min-w-46' : 'min-w-32'}`}>
+        <div
+          class={`join filter-join flex-1 ${isLargeCtrlsBar.value ? 'min-w-46' : 'filter-sort'}`}
+        >
           <SelectInput
             class="join-item select select-sm min-w-0 flex-1"
             aria-label={t('sortBy')}
@@ -254,7 +256,7 @@ export default defineComponent({
       const searchScopeLabel = () =>
         searchHiddenColumns.value ? t('searchHiddenColumns') : t('searchVisibleColumns')
       const searchInput = (
-        <div class={['relative w-32 min-w-0 flex-1', isLargeCtrlsBar.value && 'max-w-80']}>
+        <div class={['relative min-w-0 flex-1', isLargeCtrlsBar.value && 'w-32 max-w-80']}>
           <button
             class="btn btn-circle btn-ghost btn-xs absolute top-1/2 left-1 z-20 h-6 min-h-6 w-6 -translate-y-1/2 p-0"
             aria-label={searchScopeLabel()}
@@ -325,8 +327,8 @@ export default defineComponent({
       )
 
       const content = !isLargeCtrlsBar.value ? (
-        <div class="flex flex-wrap items-center gap-2 p-2">
-          <div class="flex w-full items-center justify-between gap-2">
+        <div class="filter-grid p-2">
+          <div class="col-span-full flex w-full items-center justify-between gap-2">
             <ConnectionTabs />
             {!isConnectionCard.value && (
               <div class="flex items-center gap-1">
@@ -336,17 +338,17 @@ export default defineComponent({
             )}
           </div>
           {isConnectionCard.value && (
-            <div class="flex w-full flex-wrap items-center gap-2">
+            <>
               {sortForCards}
-              <div class="ml-auto flex shrink-0 items-center gap-2">
+              <div class="ml-2 flex items-center gap-2 justify-self-end">
                 {toggleGroupsButton}
                 {settingsModal}
                 {buttons}
               </div>
-            </div>
+            </>
           )}
-          <div class="join w-full">
-            <SourceIPFilter class="join-item w-40 max-w-[42%]" />
+          <div class="join filter-join filter-search">
+            <SourceIPFilter class="join-item w-full min-w-0" />
             {searchInput}
           </div>
         </div>

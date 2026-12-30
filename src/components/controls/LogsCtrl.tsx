@@ -87,7 +87,7 @@ export default defineComponent({
     return () => {
       const levelSelect = (
         <SelectInput
-          class={['select select-sm min-w-0 max-md:w-30 md:min-w-30']}
+          class={['select select-sm min-w-0', isLargeCtrlsBar.value ? 'min-w-30' : 'w-full']}
           modelValue={logLevel.value}
           onUpdate:modelValue={(value) => (logLevel.value = value as string)}
           onChange={initLogs}
@@ -109,10 +109,7 @@ export default defineComponent({
 
       const logTypeSelect = (
         <SelectInput
-          class={[
-            'join-item select select-sm',
-            isLargeCtrlsBar.value ? 'w-36' : 'w-24 max-w-40 flex-1',
-          ]}
+          class={['join-item select select-sm', isLargeCtrlsBar.value ? 'w-36' : 'w-full min-w-0']}
           modelValue={logTypeFilter.value}
           onUpdate:modelValue={(value) => (logTypeFilter.value = value as string)}
           options={[
@@ -243,12 +240,10 @@ export default defineComponent({
       )
 
       const content = !isLargeCtrlsBar.value ? (
-        <div class="flex flex-col gap-2 p-2">
-          <div class="flex w-full justify-between gap-2">
-            <div class="flex min-w-0 flex-1">{levelSelect}</div>
-            {buttons}
-          </div>
-          <div class="join">
+        <div class="filter-grid p-2">
+          {levelSelect}
+          <div class="col-start-3 ml-2 justify-self-end">{buttons}</div>
+          <div class="join filter-join filter-search">
             {logTypeSelect}
             {searchInput}
           </div>
@@ -257,7 +252,7 @@ export default defineComponent({
         <div class="flex items-center justify-between gap-2 p-2">
           <div class="flex items-center gap-2">
             {levelSelect}
-            <div class="join w-96">
+            <div class="join filter-join w-96">
               {logTypeSelect}
               {searchInput}
             </div>

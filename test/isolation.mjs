@@ -188,9 +188,20 @@ try {
   const closed = "!document.querySelector('.modal-open')"
   await run(upgrade + ".scrollIntoView({block:'center'})")
   await clickCenter(upgrade)
+  await until(stable + '!=null')
+  // The backdrop must stay opaque while ownership moves between dialogs.
+  await run(`window.backdropFrames = []
+    requestAnimationFrame(function sample() {
+      const shades = [...document.querySelectorAll('.modal-open .modal-backdrop')]
+        .map(el => getComputedStyle(el)).filter(style => style.backdropFilter !== 'none')
+      backdropFrames.push(shades.length === 1 && shades[0].opacity === '1')
+      window.backdropFrame = requestAnimationFrame(sample)
+    })`)
   await openConfirmation()
   await clickCenter(textButton('Cancel'))
   await until(parentFocused)
+  const frames = await run('cancelAnimationFrame(backdropFrame); backdropFrames')
+  assert.ok(frames.length && frames.every(Boolean), 'Nested backdrop flickered')
   await openConfirmation()
   for (let i = 0; i < 4; i++) await press('Tab')
   assert.ok(await run(`${confirmUpgrade}.closest('.modal-box').contains(document.activeElement)`))

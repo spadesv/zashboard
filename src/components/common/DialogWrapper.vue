@@ -10,7 +10,7 @@
       <div
         v-if="isOpen"
         class="modal modal-open"
-        :class="{ 'mobile-sheet': isDrawer, 'nested-sheet': isDrawer && layer > 0 }"
+        :class="{ 'mobile-sheet': isDrawer, 'nested-dialog': layer > 0 }"
         :inert="!top"
         :style="backdropSwipeStyle"
         role="dialog"
@@ -509,7 +509,8 @@ function enter() {
     backdrop-filter: blur(8px);
     transition: opacity 0.25s ease-out;
   }
-  .modal:not(.mobile-sheet):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
+  /* Only fade the backdrop when entering or leaving the dialog stack. */
+  .modal:not(.mobile-sheet, .nested-dialog):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
     opacity: 0;
   }
   /* Custom backgrounds retain their chosen surface opacity, without a second blur. */
@@ -544,7 +545,7 @@ function enter() {
 .mobile-sheet[inert] .modal-backdrop {
   display: none;
 }
-.mobile-sheet:not(.nested-sheet):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
+.mobile-sheet:not(.nested-dialog):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
   opacity: 0;
 }
 .mobile-sheet .modal-box {

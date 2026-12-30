@@ -1,21 +1,20 @@
 # Changelog
 
-## 3.31.0-r9 (unreleased)
+## 3.31.0-r9
 
 ### Features
 
-- Refine desktop headers, controls, navigation and dialogs to match the mobile design.
-- Simplify the mobile settings page and unify its search layout.
+- Refine desktop headers, controls, navigation and dialogs for a consistent experience across devices.
+- Simplify mobile settings and improve search usability.
 
 ### Bug Fixes
 
 - Fix mobile proxy group overlays appearing behind toolbars and the Dock.
 - Fix settings search results being hidden by the header.
-- Keep keyboard focus inside dialogs and restore it when closing.
-- Prevent backdrop flicker in nested desktop dialogs.
+- Fix nested dialog flickering and keyboard focus restoration on desktop.
 - Fix 3D globe cleanup when graphics acceleration is unavailable.
-- Keep backend settings in sync after failed changes.
-- Cancel outdated settings imports.
+- Keep backend settings accurate after failed changes.
+- Prevent outdated settings imports from overriding current preferences.
 - Release unused latency caches when test URLs or providers change.
 
 ## 3.31.0-r8

@@ -44,16 +44,24 @@ jobs:
 
             ### Features
 
-            - Refine mobile navigation, toolbars, menus and dialogs.
-            - Replace IPIP, ipapi.is and IP.SB with MyIP.la, I5P and IP Info.
-            - Add an option to redownload the city database.
+            - Refine mobile headers and toolbars with a consistent glass style.
+            - Improve overview typography and control spacing.
+            - Improve Dock behavior when the mobile keyboard opens and closes.
+            - Refine floating menus, dialogs and keyboard interactions.
+            - Update frontend dependencies, including Three.js, to improve long-running globe rendering.
 
             ### Bug Fixes
 
-            - Fix city database loading and recovery across browser tabs.
-            - Fix incorrect IP lookup results and outdated location information.
-            - Improve client hostname lookup when switching backends.
-            - Fix clipped log controls on narrow screens.
+            - Fix intermittent IP lookup failures caused by outdated settings.
+            - Prevent closing unrelated connections when the list is filtered or paused.
+            - Keep connection history recording while the connection list is paused.
+            - Prevent memory buildup when history storage is unavailable.
+            - Keep connection history consistent across browser tabs and prevent duplicate statistics.
+            - Ensure automatic history cleanup runs even when the page stays open.
+            - Allow interrupted live data streams to recover.
+            - Prevent stale results from affecting overview latency tests.
+            - Fix source IP labels, mixed IPv4/IPv6 network matching and log labeling.
+            - Fix clipped controls and search fields on narrow screens and with larger text.
 
             Commit `${{ github.sha }}`
 

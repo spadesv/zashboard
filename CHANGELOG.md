@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.31.0-r8
+
+### Features
+
+- Refine mobile headers and toolbars with a consistent glass style.
+- Improve overview typography and control spacing.
+- Improve Dock behavior when the mobile keyboard opens and closes.
+- Refine floating menus, dialogs and keyboard interactions.
+- Update frontend dependencies, including Three.js, to improve long-running globe rendering.
+
+### Bug Fixes
+
+- Fix intermittent IP lookup failures caused by outdated settings.
+- Prevent closing unrelated connections when the list is filtered or paused.
+- Keep connection history recording while the connection list is paused.
+- Prevent memory buildup when history storage is unavailable.
+- Keep connection history consistent across browser tabs and prevent duplicate statistics.
+- Ensure automatic history cleanup runs even when the page stays open.
+- Allow interrupted live data streams to recover.
+- Prevent stale results from affecting overview latency tests.
+- Fix source IP labels, mixed IPv4/IPv6 network matching and log labeling.
+- Fix clipped controls and search fields on narrow screens and with larger text.
+
 ## 3.31.0-r7
 
 ### Features

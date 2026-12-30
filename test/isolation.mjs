@@ -132,6 +132,7 @@ try {
   await until(automatic + '?.checked')
   await run(automatic + '.click()')
   await until("localStorage['config/auto-upgrade-core']==='false'")
+  await run(upgrade + '.focus()')
   await run(upgrade + '.click()')
   const confirmUpgrade = textButton('Confirm upgrade')
   const stable = textButton('Stable (Release)')
@@ -142,6 +143,7 @@ try {
   await until(upgrade + '?.disabled')
   await run(confirmUpgrade + '?.click()')
   await until(stable + '==null')
+  assert.ok(await run(upgrade + ' !== document.activeElement'))
   await change('perf')
   await until(upgrade + '?.disabled===false')
   await until('document.querySelector(".indicator .animate-ping")!=null')
@@ -195,8 +197,23 @@ try {
   await press('Escape')
   await until(parentFocused)
   await press('Escape')
-  await until(closed)
+  await until(closed + ' && document.activeElement === ' + upgrade)
   assert.equal(h.mock.counters.upgrades, 1)
+
+  const config = button('Update configs')
+  const configFocused = "document.activeElement === document.querySelector('.modal-box')"
+  await clickCenter(config)
+  await until(configFocused)
+  await press('Escape')
+  await until(closed + ' && document.activeElement === ' + config)
+
+  // Reopen immediately, before a stale close could steal focus.
+  await clickCenter(config)
+  await until(configFocused)
+  await sleep(400)
+  assert.ok(await run(configFocused))
+  await press('Escape')
+  await until(closed + ' && document.activeElement === ' + config)
 
   for (const method of ['mouse', 'keyboard']) {
     await clickCenter(upgrade)

@@ -5,7 +5,7 @@ import {
   type OverlayDimState,
 } from '@/helper/dialog'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, onUnmounted, ref, shallowReactive, watch, type Ref } from 'vue'
+import { computed, onUnmounted, shallowRef, shallowReactive, watch, type Ref } from 'vue'
 
 const useCount = (count: Ref<number>, active: Ref<boolean | undefined>) => {
   let held = false
@@ -58,16 +58,25 @@ export const isDrawer = useMediaQuery(
 
 // Keep session-bound dialogs mounted through exit, but start fresh on every open.
 export const useDialogMount = (open: Ref<boolean>) => {
-  const key = ref<symbol>()
+  const mount = shallowRef<{ key: symbol; onAfterLeave: () => void }>()
   watch(
     open,
     (visible) => {
-      if (visible) key.value = Symbol()
-      else if (!isDrawer.value) key.value = undefined
+      if (!visible) {
+        if (!isDrawer.value) mount.value = undefined
+        return
+      }
+      const key = Symbol()
+      mount.value = {
+        key,
+        onAfterLeave: () => {
+          if (!open.value && mount.value?.key === key) mount.value = undefined
+        },
+      }
     },
     { immediate: true },
   )
-  return key
+  return mount
 }
 
 // Keep the dimmer with the top drawer until its leave transition ends.

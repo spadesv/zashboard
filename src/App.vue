@@ -150,15 +150,13 @@ useKeyboard()
     <BackendManager />
     <UpgradeCoreModal
       v-if="coreDialog"
-      :key="coreDialog"
+      v-bind="coreDialog"
       v-model="showUpgradeCoreModal"
-      @after-leave="coreDialog = undefined"
     />
     <UpdateConfigModal
       v-if="configDialog"
-      :key="configDialog"
+      v-bind="configDialog"
       v-model="showUpdateConfigModal"
-      @after-leave="configDialog = undefined"
     />
     <ConfirmDialogHost />
     <div

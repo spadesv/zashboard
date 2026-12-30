@@ -72,7 +72,7 @@
 import { isDrawer, useDialogOpenState, useDrawerLayer } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, ref, watch, useId, onBeforeUnmount, nextTick, type CSSProperties } from 'vue'
+import { computed, ref, watch, useId, onBeforeUnmount, onUnmounted, nextTick, type CSSProperties } from 'vue'
 
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const titleId = useId()
@@ -186,27 +186,36 @@ const onBeforeLeave = (element: Element) => {
 // A leaving node no longer receives template updates.
 watch(top, (active) => leaving?.toggleAttribute('inert', !active))
 
+const restoreFocus = () => {
+  const previous = returnFocus
+  returnFocus = undefined
+  if (!previous) return
+  void nextTick(() => {
+    if (
+      isDrawer.value ||
+      !previous.isConnected ||
+      previous.closest('[inert]') ||
+      previous.matches(':disabled') ||
+      !previous.getClientRects().length
+    )
+      return
+    const dialog = document.querySelector('.modal.modal-open[role="dialog"]:not([inert])')
+    if (dialog && !dialog.contains(previous)) return
+    const active = document.activeElement
+    if (active === document.body || active === dialog?.querySelector('.modal-box'))
+      previous.focus({ preventScroll: true })
+  })
+}
+
+// Session dialogs can unmount without a leave transition.
+onUnmounted(restoreFocus)
+
 const onAfterLeave = () => {
   leaving = undefined
   if (isOpen.value) return
   isPresenting.value = false
   resetSwipe()
-  const previous = returnFocus
-  returnFocus = undefined
-  if (previous && !isDrawer.value) {
-    void nextTick(() => {
-      if (
-        isOpen.value ||
-        !previous.isConnected ||
-        previous.closest('[inert]') ||
-        previous.matches(':disabled') ||
-        !previous.getClientRects().length
-      )
-        return
-      const activeDialog = document.querySelector('.modal.modal-open[role="dialog"]:not([inert])')
-      if (!activeDialog || activeDialog.contains(previous)) previous.focus({ preventScroll: true })
-    })
-  }
+  restoreFocus()
   emits('after-leave')
 }
 

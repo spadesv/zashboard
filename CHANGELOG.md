@@ -12,6 +12,8 @@
 - Fix mobile proxy group overlays appearing behind toolbars and the Dock.
 - Fix settings search results being hidden by the header.
 - Keep keyboard focus inside dialogs and restore it when closing.
+- Prevent backdrop flicker in nested desktop dialogs.
+- Fix 3D globe cleanup when graphics acceleration is unavailable.
 
 ## 3.31.0-r8
 

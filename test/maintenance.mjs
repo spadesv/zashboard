@@ -1562,3 +1562,6 @@ await import('./settings-mobile.mjs')
 
 // Check desktop geometry and keyboard focus across normal and small windows.
 await import('./desktop-ui.mjs')
+
+// Ensure unsupported GPU initialization falls back without an unhandled rejection.
+await import('./earth-fallback.mjs')

@@ -71,9 +71,13 @@ export const createEarthRenderer = async (
   try {
     container.appendChild(renderer.domElement)
     registerCleanup(() => {
-      renderer.setAnimationLoop(null)
+      const reportFailure = (error: unknown) => console.warn('Earth renderer cleanup failed', error)
       try {
-        renderer.dispose()
+        // setAnimationLoop would retry a failed initialization.
+        if (renderer.hasInitialized()) {
+          void renderer.setAnimationLoop(null).catch(reportFailure)
+        }
+        void renderer.dispose().catch(reportFailure)
       } finally {
         renderer.domElement.remove()
       }

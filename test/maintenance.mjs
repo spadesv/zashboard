@@ -1552,3 +1552,5 @@ try {
 await import('./deep-maintenance.mjs')
 
 await import('./history-concurrency.mjs')
+
+await import('./history-cleanup.mjs')

@@ -144,26 +144,22 @@ import VirtualTable from '@/components/common/VirtualTable.vue'
 import {
   aggregateConnections,
   aggregatedDataMap,
+  AutoCleanupInterval,
+  autoCleanupInterval,
+  historyStartTime,
   clearConnectionHistory,
   mergeAggregatedData,
 } from '@/store/conn-history'
 import { QuestionMarkCircleIcon, TrashIcon } from '@heroicons/vue/24/outline'
 import type { ColumnDef } from '@tanstack/vue-table'
 import dayjs from 'dayjs'
-import { computed, h, onMounted, ref } from 'vue'
+import { computed, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogWrapper from '../common/DialogWrapper.vue'
 import ProxyName from '../proxies/ProxyName.vue'
 
 const { t, locale } = useI18n()
 const { showTip } = useTooltip()
-
-enum AutoCleanupInterval {
-  Never = 'never',
-  Week = 'week',
-  Month = 'month',
-  Quarter = 'quarter',
-}
 
 interface ConnectionHistoryData {
   key: string
@@ -270,62 +266,16 @@ const columns = computed<ColumnDef<ConnectionHistoryData>[]>(() => {
 })
 
 const showClearDialog = ref(false)
-const autoCleanupInterval = useStorage<AutoCleanupInterval>(
-  'config/connection-history-auto-cleanup-interval',
-  AutoCleanupInterval.Month,
-)
-const startTime = useStorage<number>(
-  'cache/connection-history-stats-start-time',
-  Date.now(),
-  undefined,
-  {
-    writeDefaults: true,
-  },
-)
 const totalConnectionsTip = computed(() => {
-  const dayjsTime = dayjs(startTime.value)
+  const dayjsTime = dayjs(historyStartTime.value)
 
   return t('totalConnectionsTip', {
     statsStartTime: `${dayjsTime.format('YYYY-MM-DD HH:mm')} (${dayjsTime.fromNow()})`,
   })
 })
-const getCleanupIntervalMs = (interval: AutoCleanupInterval): number => {
-  switch (interval) {
-    case AutoCleanupInterval.Week:
-      return 7 * 24 * 60 * 60 * 1000
-    case AutoCleanupInterval.Month:
-      return 30 * 24 * 60 * 60 * 1000
-    case AutoCleanupInterval.Quarter:
-      return 90 * 24 * 60 * 60 * 1000
-    case AutoCleanupInterval.Never:
-    default:
-      return 0
-  }
-}
-
-const checkAndPerformAutoCleanup = async () => {
-  if (autoCleanupInterval.value === AutoCleanupInterval.Never) {
-    return
-  }
-
-  const now = Date.now()
-  const intervalMs = getCleanupIntervalMs(autoCleanupInterval.value)
-  const timeSinceLastCleanup = now - startTime.value
-
-  if (timeSinceLastCleanup >= intervalMs) {
-    try {
-      await clearConnectionHistory()
-      startTime.value = now
-    } catch (error) {
-      console.error('Failed to perform auto cleanup:', error)
-    }
-  }
-}
-
 const handleClearHistory = async () => {
   try {
     await clearConnectionHistory()
-    startTime.value = Date.now()
     showClearDialog.value = false
     showNotification({
       content: t('clearConnectionHistorySuccess'),
@@ -339,8 +289,4 @@ const handleClearHistory = async () => {
     })
   }
 }
-
-onMounted(() => {
-  checkAndPerformAutoCleanup()
-})
 </script>

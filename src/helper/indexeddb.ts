@@ -246,7 +246,7 @@ export interface ConnectionHistoryEvent {
   upload: number
 }
 type HistoryTotals = Omit<ConnectionHistoryEvent, 'id' | 'observedAt'>
-export type HistoryGeneration = { generation: number; clearedAt: number }
+export type HistoryGeneration = { generation: number; clearedAt: number; cleanupAt: number }
 type HistoryState = HistoryGeneration & { snapshot: ConnectionHistorySnapshot }
 export const historyClock = () => performance.timeOrigin + performance.now()
 
@@ -334,7 +334,7 @@ const historyTransaction = <T>(
 
 const generationOf = (entry: { value?: unknown } | undefined): HistoryGeneration => {
   const value = entry?.value
-  if (typeof value === 'number') return { generation: value, clearedAt: 0 }
+  if (typeof value === 'number') return { generation: value, clearedAt: 0, cleanupAt: 0 }
   if (
     value &&
     typeof value === 'object' &&
@@ -343,9 +343,16 @@ const generationOf = (entry: { value?: unknown } | undefined): HistoryGeneration
     typeof value.generation === 'number' &&
     typeof value.clearedAt === 'number'
   ) {
-    return { generation: value.generation, clearedAt: value.clearedAt }
+    return {
+      generation: value.generation,
+      clearedAt: value.clearedAt,
+      cleanupAt:
+        'cleanupAt' in value && typeof value.cleanupAt === 'number'
+          ? value.cleanupAt
+          : value.clearedAt,
+    }
   }
-  return { generation: 0, clearedAt: 0 }
+  return { generation: 0, clearedAt: 0, cleanupAt: 0 }
 }
 
 const readHistory = (
@@ -460,16 +467,24 @@ export const appendConnectionHistory = (
     },
   )
 
-export const clearConnectionHistoryFromIndexedDB = () =>
-  historyTransaction<HistoryGeneration>('readwrite', (store, complete) => {
+// The optional deadline is used only for automatic cleanup. Check it inside
+// the same transaction so two open tabs cannot clear fresh history twice.
+export const clearConnectionHistoryFromIndexedDB = (dueBefore?: number) =>
+  historyTransaction<HistoryGeneration & { cleared: boolean }>('readwrite', (store, complete) => {
     const request = store.get(HISTORY_GENERATION)
     request.onsuccess = () => {
+      const previous = generationOf(request.result)
+      if (dueBefore !== undefined && previous.cleanupAt > dueBefore) {
+        complete({ ...previous, cleared: false })
+        return
+      }
       const marker = {
-        generation: generationOf(request.result).generation + 1,
+        generation: previous.generation + 1,
         clearedAt: historyClock(),
+        cleanupAt: Date.now(),
       }
       store.clear()
       store.put({ key: HISTORY_GENERATION, value: marker })
-      complete(marker)
+      complete({ ...marker, cleared: true })
     }
   })

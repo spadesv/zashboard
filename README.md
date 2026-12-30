@@ -6,7 +6,7 @@
     &nbsp; · &nbsp; <a href="./CHANGELOG.md">更新记录</a>
   </p>
   <br>
-  <a href="./readme/desktop.png"><img src="./readme/desktop.png" width="80%" alt="Zashboard 桌面端界面"></a>&nbsp;<a href="./readme/phone.png"><img src="./readme/phone.png" width="16.2%" alt="Zashboard 手机端界面"></a>
+  <a href="./readme/desktop.png"><img src="./readme/desktop.png" width="78.2%" alt="Zashboard 桌面端界面"></a>&nbsp;<a href="./readme/phone.png"><img src="./readme/phone.png" width="18.3%" alt="Zashboard 手机端界面"></a>
   <p><sup>界面展示 · 网络数据为示例</sup></p>
 </div>
 

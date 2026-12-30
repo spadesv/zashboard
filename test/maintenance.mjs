@@ -1555,3 +1555,10 @@ await import('./deep-maintenance.mjs')
 await import('./history-concurrency.mjs')
 
 await import('./history-cleanup.mjs')
+
+// Guard mobile overlay ownership and settings search positioning.
+await import('./panel-layer.mjs')
+await import('./settings-mobile.mjs')
+
+// Check desktop geometry and keyboard focus across normal and small windows.
+await import('./desktop-ui.mjs')

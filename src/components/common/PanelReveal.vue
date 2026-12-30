@@ -1,48 +1,51 @@
 <template>
-  <template v-if="active">
-    <div
-      class="panel-reveal-backdrop fixed inset-0 z-40 overflow-hidden"
-      :class="!ready && 'invisible'"
-      style="opacity: 0"
-      ref="backdropRef"
-      @click.stop="open = !open"
-    />
-    <div
-      class="panel-reveal-panel fixed z-50 flex flex-col rounded-xl"
-      :class="[!ready && 'invisible', animating && 'panel-reveal-moving']"
-      :style="panelStyle"
-      ref="panelRef"
-      @click.stop="open = !open"
-    >
+  <!-- Keep the overlay outside the proxy grid's local stacking context. -->
+  <Teleport to="#app-content">
+    <template v-if="active">
       <div
-        class="pointer-events-none absolute inset-0 origin-top-left rounded-[inherit] shadow-xs"
-        ref="shadowRef"
+        class="panel-reveal-backdrop fixed inset-0 z-40 overflow-hidden"
+        :class="!ready && 'invisible'"
+        style="opacity: 0"
+        ref="backdropRef"
+        @click.stop="open = !open"
       />
-      <RoundedClip>
+      <div
+        class="panel-reveal-panel group fixed z-50 flex flex-col rounded-xl"
+        :class="[!ready && 'invisible', animating && 'panel-reveal-moving']"
+        :style="panelStyle"
+        ref="panelRef"
+        @click.stop="open = !open"
+      >
         <div
-          class="base-container overlay-glass pointer-events-none absolute inset-0 rounded-none shadow-none"
+          class="pointer-events-none absolute inset-0 origin-top-left rounded-[inherit] shadow-xs"
+          ref="shadowRef"
         />
-        <div
-          class="panel-reveal-content relative flex min-h-0 flex-1 flex-col gap-2 p-2"
-          ref="contentRef"
-        >
+        <RoundedClip>
           <div
-            v-if="$slots.header"
-            class="panel-reveal-header relative z-10 shrink-0"
-            ref="headerRef"
-          >
-            <slot name="header" />
-          </div>
+            class="base-container overlay-glass pointer-events-none absolute inset-0 rounded-none shadow-none"
+          />
           <div
-            class="panel-reveal-body flex min-h-0 flex-col"
-            ref="bodyRef"
+            class="panel-reveal-content relative flex min-h-0 flex-1 flex-col gap-2 p-2"
+            ref="contentRef"
           >
-            <slot />
+            <div
+              v-if="$slots.header"
+              class="panel-reveal-header relative z-10 shrink-0"
+              ref="headerRef"
+            >
+              <slot name="header" />
+            </div>
+            <div
+              class="panel-reveal-body flex min-h-0 flex-col"
+              ref="bodyRef"
+            >
+              <slot />
+            </div>
           </div>
-        </div>
-      </RoundedClip>
-    </div>
-  </template>
+        </RoundedClip>
+      </div>
+    </template>
+  </Teleport>
 </template>
 
 <script setup lang="ts">

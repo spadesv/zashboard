@@ -37,8 +37,7 @@ onUnmounted(() => {
 </script>
 
 <style>
-@media (360px <= width < 48rem),
-  (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+@media (width >= 360px), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
   .page-tools > .flex {
     padding-inline: 12px;
   }

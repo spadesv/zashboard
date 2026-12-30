@@ -6,94 +6,96 @@
     :style="padding"
   >
     <CtrlsBar v-if="!showSideNavigation">
-      <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2 p-2">
-        <button
-          v-if="!showMobileIndex"
-          type="button"
-          class="btn btn-circle btn-ghost btn-sm shrink-0"
-          :aria-label="$t('back')"
-          @click="backToCategories"
-        >
-          <ChevronLeftIcon class="h-5 w-5" />
-        </button>
-
-        <div class="flex min-w-0 flex-1 items-center gap-2">
-          <span
-            v-if="showMobileIndex || !activeCategory"
-            class="min-w-0 shrink truncate text-base font-semibold"
+      <div
+        ref="toolbarRef"
+        class="mx-auto w-full max-w-4xl"
+      >
+        <div class="settings-heading flex w-full items-center gap-2 p-2">
+          <button
+            v-if="!showMobileIndex"
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            :aria-label="$t('back')"
+            @click="backToCategories"
           >
-            {{ $t('settings') }}
-          </span>
-          <SelectInput
-            v-else
-            v-model="mobileCategoryKey"
-            class="select-sm max-w-48 min-w-0 shrink font-semibold"
-            :aria-label="$t('settingsCategory')"
-            :options="categorySelectOptions"
-          />
-          <template v-if="activeBackend">
-            <span class="text-base-content/30 shrink-0">|</span>
-            <span class="text-base-content/55 flex min-w-0 shrink items-center gap-1.5 text-xs">
-              <BackendStatusDot
-                :status="connectionStatus"
-                :show-latency="false"
-              />
-              <span class="min-w-0 truncate">{{ connectedBackendLabel }}</span>
-            </span>
-          </template>
-        </div>
+            <ChevronLeftIcon class="h-5 w-5" />
+          </button>
 
+          <div class="flex min-w-0 flex-1 items-center gap-2">
+            <h1
+              v-if="showMobileIndex || !activeCategory"
+              class="settings-heading-name min-w-0 shrink truncate text-base font-semibold"
+            >
+              {{ $t('settings') }}
+            </h1>
+            <SelectInput
+              v-else
+              v-model="mobileCategoryKey"
+              class="select-sm max-w-48 min-w-0 shrink font-semibold"
+              :aria-label="$t('settingsCategory')"
+              :options="categorySelectOptions"
+            />
+            <template v-if="activeBackend">
+              <span
+                class="settings-heading-separator text-base-content/30 shrink-0"
+                aria-hidden="true"
+                >|</span
+              >
+              <span
+                class="settings-heading-backend text-base-content/55 flex min-w-0 shrink items-center gap-1.5 text-xs"
+              >
+                <BackendStatusDot
+                  :status="connectionStatus"
+                  :show-latency="false"
+                />
+                <span class="min-w-0 truncate">{{ connectedBackendLabel }}</span>
+              </span>
+            </template>
+          </div>
+
+          <button
+            v-if="!showMobileIndex"
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            :class="mobileSearchOpen && 'btn-active'"
+            :aria-label="$t('searchSettings')"
+            @click="mobileSearchOpen = !mobileSearchOpen"
+          >
+            <MagnifyingGlassIcon class="h-4 w-4" />
+          </button>
+          <button
+            v-if="isPWA"
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            :title="$t('refresh')"
+            @click="refreshPages"
+          >
+            <ArrowPathIcon class="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            :title="$t('customizeSettingsPage')"
+            @click="customizationOpen = true"
+          >
+            <AdjustmentsHorizontalIcon class="h-4 w-4" />
+          </button>
+        </div>
         <SettingsSearch
           v-if="showMobileIndex || mobileSearchOpen"
-          :class="[
-            'min-w-0 flex-1',
-            showMobileIndex && 'order-last w-full flex-none',
-            !showMobileIndex && 'absolute! top-full right-2 left-2 mt-1',
-          ]"
+          class="settings-search-row px-2 pb-2"
           @select="openSetting"
           @customize="customizationOpen = true"
         />
-
-        <button
-          v-if="!showMobileIndex"
-          type="button"
-          class="btn btn-circle btn-ghost btn-sm shrink-0"
-          :class="mobileSearchOpen && 'btn-active'"
-          :aria-label="$t('searchSettings')"
-          @click="mobileSearchOpen = !mobileSearchOpen"
-        >
-          <MagnifyingGlassIcon class="h-4 w-4" />
-        </button>
-        <button
-          v-if="isPWA"
-          type="button"
-          class="btn btn-circle btn-ghost btn-sm shrink-0"
-          :title="$t('refresh')"
-          @click="refreshPages"
-        >
-          <ArrowPathIcon class="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          class="btn btn-circle btn-ghost btn-sm shrink-0"
-          :title="$t('customizeSettingsPage')"
-          @click="customizationOpen = true"
-        >
-          <AdjustmentsHorizontalIcon class="h-4 w-4" />
-        </button>
       </div>
     </CtrlsBar>
 
     <main
       v-if="showMobileIndex"
-      class="mx-auto w-full max-w-2xl p-3 pb-6"
+      class="mx-auto w-full max-w-2xl p-3 pt-4 pb-6"
       :class="settingsPaneTransition === 'pop' && 'settings-pane-pop'"
       @animationend.self="clearPaneAnimation"
     >
-      <div class="mb-4 px-1 pt-2">
-        <h1 class="text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
-      </div>
-
       <div class="settings-grid">
         <button
           v-for="category in menuItems"
@@ -130,6 +132,7 @@
 
     <div
       v-show="!showMobileIndex"
+      ref="sectionPaneRef"
       class="mx-auto w-full"
       :class="[
         showSideNavigation
@@ -270,7 +273,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { useElementSize } from '@vueuse/core'
 import type { Component } from 'vue'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -286,6 +289,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const scrollContainerRef = ref<HTMLDivElement>()
+const toolbarRef = ref<HTMLDivElement>()
+const sectionPaneRef = ref<HTMLDivElement>()
 const { width } = useElementSize(scrollContainerRef)
 const { padding } = usePaddingForViews({ offsetTop: 0, offsetBottom: 8 })
 
@@ -383,28 +388,47 @@ const backToCategories = async () => {
   scrollContainerRef.value?.scrollTo({ top: 0 })
 }
 
+// Wait for the new pane and the measured toolbar padding before locating an anchor.
+let revealSequence = 0
 const revealSetting = async (settingKey: string) => {
+  const sequence = ++revealSequence
   await nextTick()
-  requestAnimationFrame(() => {
-    const element = document.getElementById(`setting-${settingKey}`)
-    if (!element || !scrollContainerRef.value) return
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  await Promise.allSettled(
+    sectionPaneRef.value?.getAnimations().map((animation) => animation.finished) ?? [],
+  )
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  if (sequence !== revealSequence || route.query.setting !== settingKey) return
 
-    const containerRect = scrollContainerRef.value.getBoundingClientRect()
-    const elementRect = element.getBoundingClientRect()
-    const top = scrollContainerRef.value.scrollTop + elementRect.top - containerRect.top - 20
-    scrollContainerRef.value.scrollTo({ top, behavior: 'smooth' })
-    element.classList.remove('highlight-flash')
-    element.classList.add('highlight-flash')
-    element.addEventListener('animationend', () => element.classList.remove('highlight-flash'), {
-      once: true,
-    })
-    element.focus({ preventScroll: true })
+  const element = document.getElementById(`setting-${settingKey}`)
+  const container = scrollContainerRef.value
+  if (!element || !container || !container.contains(element) || !element.getClientRects().length)
+    return
+  const containerTop = container.getBoundingClientRect().top
+  const toolbarBottom = toolbarRef.value?.getBoundingClientRect().bottom ?? containerTop
+  // Mobile content already reserves the toolbar height as padding. Subtract the
+  // applied padding, not the just-resized toolbar, so a pending resize cannot
+  // shift the anchor underneath the header.
+  const inset = isMiddleScreen.value
+    ? Number.parseFloat(getComputedStyle(container).paddingTop) || 0
+    : Math.max(0, toolbarBottom - containerTop)
+  const top = container.scrollTop + element.getBoundingClientRect().top - containerTop - inset - 16
+  element.focus({ preventScroll: true })
+  container.scrollTo({ top, behavior: 'smooth' })
+  element.classList.remove('highlight-flash')
+  element.classList.add('highlight-flash')
+  element.addEventListener('animationend', () => element.classList.remove('highlight-flash'), {
+    once: true,
   })
 }
 
 const openSetting = async (category: SETTINGS_MENU_KEY, settingKey: string) => {
+  const repeat = route.query.section === category && route.query.setting === settingKey
+  mobileSearchOpen.value = false
   await selectSection(category, settingKey)
-  await revealSetting(settingKey)
+  // A repeated search does not change the route, so the watcher will not run.
+  if (repeat) await revealSetting(settingKey)
 }
 
 const refreshPages = async () => {
@@ -419,8 +443,9 @@ const refreshPages = async () => {
 }
 
 watch(
-  () => [route.query.section, route.query.setting, route.query.scrollTo, menuItems.value],
+  () => [routeSection.value, route.query.setting, route.query.scrollTo],
   async () => {
+    revealSequence++
     if (route.query.scrollTo) {
       await normalizeQuery()
       return
@@ -428,7 +453,7 @@ watch(
     const settingKey = route.query.setting
     if (typeof settingKey === 'string' && routeSection.value) await revealSetting(settingKey)
   },
-  { deep: true },
+  { immediate: true, flush: 'post' },
 )
 
 watch(routeSection, () => {
@@ -448,11 +473,49 @@ watch(
   },
   { deep: true, immediate: true },
 )
-
-onMounted(normalizeQuery)
 </script>
 
 <style>
+.settings-heading {
+  min-height: 52px;
+  padding-inline: 12px;
+}
+
+.settings-heading-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.settings-heading-separator {
+  width: 1px;
+  height: 15px;
+  font-size: 0;
+  background: color-mix(in srgb, var(--color-base-content) 22%, transparent);
+}
+
+.settings-heading-backend {
+  font-size: 13px;
+}
+
+.settings-heading .btn-circle {
+  width: 36px;
+  height: 36px;
+}
+
+.settings-search-row {
+  padding-inline: 12px;
+}
+
+.settings-search-row .input-sm {
+  height: 36px;
+}
+
+@media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+  .settings-heading {
+    min-height: 56px;
+  }
+}
+
 @keyframes highlightFlash {
   0% {
     box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 100%, transparent);

@@ -181,7 +181,8 @@ try {
       'Confirmation must be above the picker',
     )
   }
-  const parentFocused = `${stable}?.closest('.modal-box') === document.activeElement`
+  // Cancellation returns focus to the exact channel button that opened the confirmation.
+  const parentFocused = `${stable} === document.activeElement`
   const closed = "!document.querySelector('.modal-open')"
   await run(upgrade + ".scrollIntoView({block:'center'})")
   await clickCenter(upgrade)

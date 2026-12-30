@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.0-r9 (unreleased)
+
+### Features
+
+- Refine desktop headers, controls, navigation and dialogs to match the mobile design.
+- Simplify the mobile settings page and unify its search layout.
+
+### Bug Fixes
+
+- Fix mobile proxy group overlays appearing behind toolbars and the Dock.
+- Fix settings search results being hidden by the header.
+- Keep keyboard focus inside dialogs and restore it when closing.
+
 ## 3.31.0-r8
 
 ### Features

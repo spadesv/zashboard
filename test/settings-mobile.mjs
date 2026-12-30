@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict'
+import { sleep, waitFor } from './lib/cdp.mjs'
+import { startHarness } from './lib/harness.mjs'
+const h = await startHarness({ groups: 4, nodes: 5, connections: 4 })
+const out = process.env.SETTINGS_SCREEN_DIR
+const wait = async (p, expr) =>
+  assert.notEqual(await waitFor(() => p.evaluate(expr), { timeout: 12000 }), null, expr)
+const search = async (p, selector, needle) => {
+  await p.evaluate(
+    `(()=>{const e=document.querySelector(${JSON.stringify(selector)});e.focus();e.value=${JSON.stringify(needle)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`,
+  )
+  await wait(p, "!!document.querySelector('[role=option]')")
+  await p.evaluate("document.querySelector('[role=option]').click()")
+}
+const visibleTarget = `(()=>{const params=new URLSearchParams(location.hash.split('?')[1]);const e=document.getElementById('setting-'+params.get('setting'));if(!e)return false;const r=e.getBoundingClientRect(),bar=document.querySelector('.mobile-topbar:has(.settings-heading)');const hit=document.elementFromPoint(r.x+8,r.y+8);return r.top>=(bar?.getBoundingClientRect().bottom??0)+8 && r.bottom<innerHeight-60 && !!hit && e.contains(hit)})()`
+const targetPosition = `(()=>{const params=new URLSearchParams(location.hash.split('?')[1]);const e=document.getElementById('setting-'+params.get('setting'));const r=e?.getBoundingClientRect();return {target:r?[r.top,r.bottom]:null,bar:document.querySelector('.mobile-topbar:has(.settings-heading)')?.getBoundingClientRect().bottom}})()`
+try {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [430, 932],
+  ]) {
+    const p = await h.openProxiesPage({
+      viewport: { width, height, mobile: true },
+      settings: {
+        'config/language': 'zh-CN',
+        'config/auto-connection-check': 'false',
+        'config/split-overview-page': 'true',
+        'config/auto-theme': 'false',
+        'config/default-theme': width === 390 ? 'dark' : 'light',
+      },
+    })
+    await p.call('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await p.evaluate("location.hash='#/settings'")
+    await wait(
+      p,
+      "!!document.querySelector('.settings-heading-name') && !!document.querySelector('.settings-search-row input')",
+    )
+    await sleep(600)
+    const index = await p.evaluate(
+      `(()=>{const row=document.querySelector('.settings-heading'),search=document.querySelector('.settings-search-row label'),bar=document.querySelector('.mobile-topbar:has(.settings-heading)'),card=document.querySelector('main .settings-grid');return {row:row.getBoundingClientRect().height,padding:getComputedStyle(row).paddingLeft,search:search.getBoundingClientRect().height,gap:card.getBoundingClientRect().top-bar.getBoundingClientRect().bottom,scrollPad:getComputedStyle(document.querySelector("main").parentElement).paddingTop,main:document.querySelector("main").getBoundingClientRect().top,barBottom:bar.getBoundingClientRect().bottom,duplicate:document.querySelector('main h1')!==null}})()`,
+    )
+    console.log(width, index)
+    assert.equal(index.row, 56)
+    assert.equal(index.padding, '12px')
+    assert.equal(index.search, 36)
+    assert.equal(index.duplicate, false)
+    assert.equal(await p.evaluate("document.querySelectorAll('.tab-bar-item').length"), 6)
+    assert.equal(index.gap, 16)
+    if (out) await p.screenshot(`${out}/${width}-settings-index.png`)
+    await search(p, '.settings-search-row input', '字体')
+    await wait(p, visibleTarget)
+    await sleep(500)
+    assert.equal(await p.evaluate(visibleTarget), true)
+    console.log(width, 'index search', await p.evaluate(targetPosition))
+    if (out) await p.screenshot(`${out}/${width}-settings-jump.png`)
+    // Repeat the same search after scrolling away, then visit a different setting.
+    await p.evaluate("document.querySelector('.overflow-y-scroll').scrollTop=0")
+    await p.evaluate("document.querySelector('.mobile-topbar button[aria-label=搜索设置]').click()")
+    await wait(p, "!!document.querySelector('.settings-search-row input')")
+    await sleep(600)
+    const secondary = await p.evaluate(
+      `(()=>{const bar=document.querySelector('.mobile-topbar:has(.settings-heading)'),header=document.querySelector('main header'),search=document.querySelector('.settings-search-row label');return {bar:bar.getBoundingClientRect().bottom,header:header.getBoundingClientRect().top,search:search.getBoundingClientRect().bottom}})()`,
+    )
+    assert(secondary.header >= secondary.bar)
+    assert(secondary.search <= secondary.bar)
+    if (out) await p.screenshot(`${out}/${width}-settings-secondary.png`)
+    await search(p, '.settings-search-row input', '字体')
+    await wait(p, visibleTarget)
+    await sleep(1300)
+    console.log(width, 'repeat search', await p.evaluate(targetPosition), secondary)
+    assert.equal(await p.evaluate(visibleTarget), true)
+    // Deep-link reload must also place the item below the fixed header.
+    await p.reload()
+    await wait(p, visibleTarget)
+    await sleep(500)
+    assert.equal(await p.evaluate(visibleTarget), true)
+    console.log(width, 'reload', await p.evaluate(targetPosition))
+    await p.evaluate("document.querySelector('.settings-heading button').click()")
+    await wait(
+      p,
+      "!!document.querySelector('.settings-heading-name') && !!document.querySelector('main .settings-grid')",
+    )
+    await p.close()
+  }
+  const p = await h.openProxiesPage({
+    viewport: { width: 1440, height: 900, mobile: false },
+    settings: { 'config/language': 'zh-CN', 'config/auto-connection-check': 'false' },
+  })
+  await p.evaluate("location.hash='#/settings'")
+  await wait(p, "!!document.querySelector('aside input[role=combobox]')")
+  await search(p, 'aside input[role=combobox]', '字体')
+  await wait(p, visibleTarget)
+  await sleep(400)
+  assert.equal(await p.evaluate(visibleTarget), true)
+  assert.equal(
+    await p.evaluate(
+      "!!document.querySelector('aside h1') && !document.querySelector('.settings-heading')",
+    ),
+    true,
+  )
+  console.log('desktop search', await p.evaluate(targetPosition))
+  await p.close()
+} finally {
+  await h.close()
+}

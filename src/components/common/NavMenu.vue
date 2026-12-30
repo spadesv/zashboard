@@ -178,6 +178,7 @@ defineExpose({ syncIndicator })
 
 .nav-item {
   min-height: 2.25rem;
+  border-radius: 12px;
   flex-shrink: 0;
   gap: 0.625rem;
   padding: 0.375rem 0.625rem;
@@ -188,6 +189,7 @@ defineExpose({ syncIndicator })
 .nav-menu-collapsed .nav-item {
   width: 2.5rem;
   height: 2.5rem;
+  border-radius: 14px;
   justify-content: center;
   padding: 0;
 }
@@ -200,8 +202,13 @@ defineExpose({ syncIndicator })
 }
 
 .nav-indicator {
+  border-radius: 12px;
   background-color: color-mix(in srgb, var(--color-base-content) 9%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-base-content) 3%, transparent);
+}
+
+nav:has(.nav-menu-collapsed) .nav-indicator {
+  border-radius: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {

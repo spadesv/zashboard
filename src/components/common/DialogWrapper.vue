@@ -72,7 +72,7 @@
 import { isDrawer, useDialogOpenState, useDrawerLayer } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useMediaQuery } from '@vueuse/core'
-import { computed, ref, watch, useId, onBeforeUnmount, type CSSProperties } from 'vue'
+import { computed, ref, watch, useId, onBeforeUnmount, nextTick, type CSSProperties } from 'vue'
 
 const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
 const titleId = useId()
@@ -177,8 +177,8 @@ const backdropSwipeStyle = computed<CSSProperties>(() => {
 useDialogOpenState(isOpen)
 
 let leaving: Element | undefined
+let returnFocus: HTMLElement | undefined
 const onBeforeLeave = (element: Element) => {
-  if (!isDrawer.value) return
   leaving = element
   element.querySelector('.modal-box')?.setAttribute('inert', '')
 }
@@ -191,17 +191,46 @@ const onAfterLeave = () => {
   if (isOpen.value) return
   isPresenting.value = false
   resetSwipe()
+  const previous = returnFocus
+  returnFocus = undefined
+  if (previous && !isDrawer.value) {
+    void nextTick(() => {
+      if (
+        isOpen.value ||
+        !previous.isConnected ||
+        previous.closest('[inert]') ||
+        previous.matches(':disabled') ||
+        !previous.getClientRects().length
+      )
+        return
+      const activeDialog = document.querySelector('.modal.modal-open[role="dialog"]:not([inert])')
+      if (!activeDialog || activeDialog.contains(previous)) previous.focus({ preventScroll: true })
+    })
+  }
   emits('after-leave')
 }
 
-watch(isOpen, (value) => {
-  if (value) {
-    isPresenting.value = true
-    resetSwipe()
-  } else if (swipeState.value !== 'dismissing') {
-    resetSwipe()
-  }
-})
+watch(
+  isOpen,
+  (value) => {
+    if (value) {
+      const focused = document.activeElement
+      if (
+        !isDrawer.value &&
+        focused instanceof HTMLElement &&
+        focused !== document.body &&
+        !modalBoxRef.value?.contains(focused)
+      ) {
+        returnFocus = focused
+      }
+      isPresenting.value = true
+      resetSwipe()
+    } else if (swipeState.value !== 'dismissing') {
+      resetSwipe()
+    }
+  },
+  { immediate: true },
+)
 
 watch(
   () => isOpen.value && top.value,
@@ -219,14 +248,24 @@ onBeforeUnmount(() => clearTimeout(settleTimer))
 
 function trapTab(event: KeyboardEvent) {
   const box = modalBoxRef.value
-  if ((!isDrawer.value && layer.value === 0) || !top.value || !box) return
+  if (!top.value || !box) return
   const controls = Array.from(
     box.querySelectorAll<HTMLElement>('a[href],button,input,select,textarea,[tabindex]'),
-  ).filter((el) => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+  ).filter(
+    (el) =>
+      el.tabIndex >= 0 &&
+      !el.matches(':disabled') &&
+      !el.closest('[inert]') &&
+      el.getClientRects().length &&
+      getComputedStyle(el).visibility === 'visible',
+  )
   const first = controls[0]
   const last = controls.at(-1)
-  if (!first || !last) return
-  if (event.shiftKey ? event.target === first || event.target === box : event.target === last) {
+  if (!first || !last) {
+    event.preventDefault()
+    return
+  }
+  if (event.target === box || (event.shiftKey ? event.target === first : event.target === last)) {
     event.preventDefault()
     ;(event.shiftKey ? last : first).focus()
   }
@@ -420,6 +459,55 @@ function enter() {
 .modal-leave-to .modal-box {
   opacity: 0;
   transform: scale(0.95);
+}
+
+/* Keep the centered desktop dialog and use a single, lighter backdrop. */
+.modal:not(.mobile-sheet)[inert] {
+  background-color: transparent;
+}
+.modal:not(.mobile-sheet) .modal-box {
+  border-radius: 16px;
+}
+.modal:not(.mobile-sheet) .dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 12px 7px 16px;
+  font-weight: 600;
+}
+.modal:not(.mobile-sheet) .dialog-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modal:not(.mobile-sheet) .dialog-heading :deep(.btn) {
+  position: static;
+  flex: none;
+  min-height: 32px;
+}
+.modal:not(.mobile-sheet) .dialog-heading .btn-circle {
+  width: 32px;
+  height: 32px;
+}
+@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+  .modal:not(.mobile-sheet) {
+    background-color: transparent;
+  }
+  .modal:not(.mobile-sheet):not([inert]) .modal-backdrop {
+    background: rgb(0 0 0 / 30%);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: opacity 0.25s ease-out;
+  }
+  .modal:not(.mobile-sheet):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
+    opacity: 0;
+  }
+  /* Custom backgrounds retain their chosen surface opacity, without a second blur. */
+  #app-content .modal:not(.mobile-sheet) .modal-box {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .mobile-sheet.modal {

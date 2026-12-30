@@ -25,6 +25,45 @@ try {
     null,
   )
   assert.notEqual(await page.waitForCards(1), null)
+
+  const cache = async () => {
+    const p = await import('/src/assembly/proxies/index.ts')
+    const s = await import('/src/store/settings.ts')
+    const group = 'Group-000'
+    const oldUrl = s.speedtestUrl.value
+    const shared = p.latencyMapOf()
+    const original = shared.value
+    const separate = p.latencyMapOf(group)
+    s.independentLatencyTest.value = true
+    s.groupTestUrls.value = [{ name: group, url: 'https://group.invalid' }]
+    const independent = separate.value
+    for (let i = 0; i < 24; i++) {
+      s.speedtestUrl.value = 'https://test.invalid/' + i
+      await Promise.resolve()
+      if (shared.value.size !== original.size || separate.value !== independent) return false
+    }
+    s.speedtestUrl.value = oldUrl
+    const evicted = shared.value !== original
+    s.groupTestUrls.value = []
+    s.independentLatencyTest.value = false
+    const providers = p.proxyProviederList.value
+    const provider = providers[0]
+    const bySource = p.latencyMapOf(undefined, provider.name)
+    const size = bySource.value.size
+    p.proxyProviederList.value = providers.slice(1)
+    await Promise.resolve()
+    const removed = !bySource.value.size
+    p.proxyProviederList.value = providers
+    return (
+      evicted &&
+      separate.value === shared.value &&
+      removed &&
+      size > 0 &&
+      bySource.value.size === size
+    )
+  }
+  assert.ok(await page.evaluate(`(${cache.toString()})()`), 'Release old maps and keep active ones')
+
   const checkPermission = async () => {
     const { activeBackend } = await import('/src/store/setup.ts')
     const { upgradeCore } = await import('/src/assembly/version.ts')
@@ -189,6 +228,124 @@ try {
       [true, 2, 6, 10],
       [false, 2, 6, 10],
     ],
+  })
+
+  const imports = async () => {
+    const s = await import('/src/helper/auto-import-settings.ts')
+    const d = await import('/src/helper/confirm-dialog.ts')
+    const waitForConfirmation = async () => {
+      for (let i = 0; i < 100; i++) {
+        if (d.confirmDialogState.value) return
+        await new Promise((resolve) => setTimeout(resolve, 10))
+      }
+      throw new Error('Missing import confirmation')
+    }
+    const original = window.fetch
+    const backup = () => Response.json({ 'config/font': 'stale' })
+    const before = localStorage.getItem('config/font')
+    const hash = () => localStorage.getItem('cache/auto-import-settings-hash')
+    const previous = hash()
+    try {
+      s.autoImportSettings.value = true
+      let release
+      window.fetch = () => new Promise((resolve) => (release = () => resolve(backup())))
+      const old = s.importSettingsFromUrl({ confirm: false })
+      s.autoImportSettings.value = false
+      release()
+      await old
+      s.autoImportSettings.value = true
+      window.fetch = async () => backup()
+      const pending = s.importSettingsFromUrl()
+      await waitForConfirmation()
+      s.importSettingsUrl.value = '/new'
+      d.resolveConfirmDialog('confirm', true)
+      await pending
+      if (d.confirmDialogState.value || s.skipImportSettingsConfirm.value)
+        throw new Error('Stale confirmation')
+      const delayed = s.importSettingsFromUrl()
+      await waitForConfirmation()
+      window.fetch = async () => Response.json({})
+      await s.importSettingsFromUrl({ force: true })
+      if (d.confirmDialogState.value) throw new Error('Previous prompt still active')
+      await delayed
+      if (hash() !== previous || before !== localStorage.getItem('config/font'))
+        throw new Error('Stale write')
+
+      s.autoImportSettings.value = false
+      window.fetch = async () => backup()
+      const manual = s.importSettingsFromUrl({ force: true })
+      await waitForConfirmation()
+      d.resolveConfirmDialog('cancel')
+      await manual
+      return true
+    } finally {
+      window.fetch = original
+    }
+  }
+  assert.ok(await page.evaluate(`(${imports.toString()})()`), 'Cancel stale URL imports')
+
+  await page.evaluate("location.hash='#/settings?section=backendSettings'")
+  assert.notEqual(
+    await waitFor(() =>
+      page.evaluate(`!!document.querySelector('[data-setting-key$=".allowLan"] input')`),
+    ),
+    null,
+  )
+  const writes = async () => {
+    const { driver } = await import('/src/assembly/driver/index.ts')
+    const { configs, updateConfigs, fetchConfigs } = await import('/src/assembly/config.ts')
+    const { beginBackendSession } = await import('/src/store/setup.ts')
+    const api = driver().config
+    const actual = { ...configs.value, 'allow-lan': true, tun: { enable: false, stack: 'gVisor' } }
+    const patches = []
+    api.fetch = async () => JSON.parse(JSON.stringify(actual))
+    await fetchConfigs()
+    api.patch = async (patch) => {
+      patches.push(patch)
+      if (patch.tun?.stack) Object.assign(actual.tun, patch.tun)
+      else throw new Error('rejected')
+    }
+    const rejected = updateConfigs({ tun: { enable: true } })
+    const stack = updateConfigs({ tun: { stack: 'System' } })
+    const status = (await Promise.allSettled([rejected, stack])).map((r) => r.status)
+    const read = api.fetch
+    api.fetch = async () => {
+      throw new Error('offline')
+    }
+    const toggle = document.querySelector('[data-setting-key$=".allowLan"] input')
+    toggle.click()
+    const [blocked] = await Promise.allSettled([updateConfigs({ tun: { stack: 'Mixed' } })])
+    status.push(blocked.status)
+    const retained = configs.value['allow-lan'] && toggle.checked
+    api.fetch = read
+    api.patch = async () => {
+      actual['allow-lan'] = false
+      throw new Error('timeout after apply')
+    }
+    await updateConfigs({ 'allow-lan': false }).catch(() => {})
+    const recovered = configs.value['allow-lan']
+    let finish
+    api.patch = () => new Promise((resolve) => (finish = resolve))
+    const first = updateConfigs({ port: 8001 })
+    const queued = updateConfigs({ port: 8002 })
+    await Promise.resolve()
+    beginBackendSession()
+    api.patch = async (patch) => patches.push(patch)
+    await updateConfigs({ port: 8003 })
+    finish()
+    await Promise.all([first, queued])
+    return { patches, status, retained, recovered }
+  }
+  assert.deepEqual(await page.evaluate(`(${writes.toString()})()`), {
+    patches: [
+      { tun: { enable: true } },
+      { tun: { enable: false, stack: 'System' } },
+      { 'allow-lan': false },
+      { port: 8003 },
+    ],
+    status: ['rejected', 'fulfilled', 'rejected'],
+    retained: true,
+    recovered: false,
   })
 } finally {
   await h.close()

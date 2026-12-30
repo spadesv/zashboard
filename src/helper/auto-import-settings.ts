@@ -5,6 +5,7 @@ import { showNotification } from '@/helper/notification'
 import { i18n } from '@/i18n'
 import { backendSignal } from '@/store/setup'
 import { isPlainObject } from 'lodash'
+import { watch } from 'vue'
 import { applyDashboardSettingsToStorage, isDashboardSettings } from './dashboard-settings'
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
@@ -34,6 +35,7 @@ const calculateSettingsHash = async (settings: Record<string, unknown>) => {
 const confirmSettingsOverride = async (
   overriddenKeys: string[],
   messageKey: 'importSettingsConfirm' | 'syncSettingsConfirm',
+  signal: AbortSignal,
 ) => {
   if (overriddenKeys.length === 0) {
     return false
@@ -47,7 +49,7 @@ const confirmSettingsOverride = async (
   }
 
   const { confirmed, checked } = await showConfirmDialog({
-    signal: isSync ? backendSignal.value : undefined,
+    signal,
     title: i18n.global.t(isSync ? 'syncSettings' : 'importSettings'),
     message: i18n.global.t(messageKey, {
       keys: overriddenKeys.join('\n'),
@@ -55,7 +57,7 @@ const confirmSettingsOverride = async (
     checkboxText: i18n.global.t('dontAskAgainAlwaysApply'),
   })
 
-  if (confirmed && checked) {
+  if (!signal.aborted && confirmed && checked) {
     skipConfirm.value = true
   }
 
@@ -99,7 +101,7 @@ export const syncSettingsFromCore = async ({
 
   if (
     confirm &&
-    !(await confirmSettingsOverride(getOverriddenSettingKeys(data), 'syncSettingsConfirm'))
+    !(await confirmSettingsOverride(getOverriddenSettingKeys(data), 'syncSettingsConfirm', signal))
   ) {
     if (!signal.aborted) autoSyncSettingsHash.value = newHash
     return false
@@ -128,6 +130,8 @@ const getImportOverriddenKeys = (settings: Record<string, unknown>) => {
   })
 }
 
+let currentImport: AbortController | undefined
+
 export const importSettingsFromUrl = async ({
   force = false,
   confirm = true,
@@ -135,7 +139,24 @@ export const importSettingsFromUrl = async ({
   force?: boolean
   confirm?: boolean
 } = {}) => {
-  const url = importSettingsUrl.value
+  if (!force && !autoImportSettings.value) return false
+  currentImport?.abort()
+  const task = new AbortController()
+  currentImport = task
+  const stop = watch(
+    force ? [importSettingsUrl] : [importSettingsUrl, autoImportSettings],
+    () => task.abort(),
+    { flush: 'sync' },
+  )
+  try {
+    return await runImport(importSettingsUrl.value, task.signal, force, confirm)
+  } finally {
+    stop()
+    if (currentImport === task) currentImport = undefined
+  }
+}
+
+const runImport = async (url: string, signal: AbortSignal, force: boolean, confirm: boolean) => {
   const errorHandler = () => {
     showNotification({
       content: 'importFailed',
@@ -145,26 +166,30 @@ export const importSettingsFromUrl = async ({
   }
   let settings: Record<string, string>
   try {
-    const res = await fetch(url)
+    const res = await fetch(url, { signal })
     if (!res.ok) throw new Error(res.statusText)
     const data: unknown = await res.json()
     if (!isDashboardSettings(data)) throw new Error('Invalid dashboard settings')
     settings = data
   } catch {
-    errorHandler()
+    if (!signal.aborted) errorHandler()
     return false
   }
 
   const newHash = await calculateSettingsHash(settings)
-
-  if (newHash === autoImportSettingsHash.value && !force) {
+  if (signal.aborted || (newHash === autoImportSettingsHash.value && !force)) {
     return false
   }
 
-  if (
-    confirm &&
-    !(await confirmSettingsOverride(getImportOverriddenKeys(settings), 'importSettingsConfirm'))
-  ) {
+  const accepted =
+    !confirm ||
+    (await confirmSettingsOverride(
+      getImportOverriddenKeys(settings),
+      'importSettingsConfirm',
+      signal,
+    ))
+  if (signal.aborted) return false
+  if (!accepted) {
     autoImportSettingsHash.value = newHash
     return false
   }
@@ -173,7 +198,7 @@ export const importSettingsFromUrl = async ({
   try {
     applyDashboardSettingsToStorage(settings)
   } catch {
-    errorHandler()
+    if (!signal.aborted) errorHandler()
     return false
   }
   showNotification({ content: 'importing' })

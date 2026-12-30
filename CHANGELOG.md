@@ -14,6 +14,9 @@
 - Keep keyboard focus inside dialogs and restore it when closing.
 - Prevent backdrop flicker in nested desktop dialogs.
 - Fix 3D globe cleanup when graphics acceleration is unavailable.
+- Keep backend settings in sync after failed changes.
+- Cancel outdated settings imports.
+- Release unused latency caches when test URLs or providers change.
 
 ## 3.31.0-r8
 

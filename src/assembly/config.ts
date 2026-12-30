@@ -1,7 +1,7 @@
 import { backendSession } from '@/store/setup'
 import type { Config, DNSQuery } from '@/types'
 import { ref } from 'vue'
-import { driver } from './driver'
+import { driver, type ConfigDriver } from './driver'
 
 export const defaultConfig: Config = {
   port: 0,
@@ -53,10 +53,35 @@ export const waitForConfigs = async () => {
   return false
 }
 
-export const updateConfigs = async (cfg: Record<string, string | boolean | object | number>) => {
+type ConfigPatch = Parameters<ConfigDriver['patch']>[0]
+let pendingWrite: { session: number; done: Promise<void> } | undefined
+
+// Serialize writes and readbacks within a session, without blocking a new backend.
+export const updateConfigs = (patch: ConfigPatch) => {
   const session = backendSession
-  await driver().config.patch(cfg)
-  if (session === backendSession) await fetchConfigs()
+  const write = async () => {
+    if (session !== backendSession) return
+    const tun = patch.tun
+    if (typeof tun === 'object' && 'stack' in tun) {
+      // Mihomo treats a missing tun.enable as false.
+      const { tun: current } = await driver().config.fetch()
+      if (session !== backendSession) return
+      if (typeof current?.enable !== 'boolean') throw new Error('Missing tun.enable')
+      patch = { ...patch, tun: { ...tun, enable: current.enable } }
+    }
+    try {
+      await driver().config.patch(patch)
+    } finally {
+      // A timed-out write may have reached the core.
+      if (session === backendSession) await fetchConfigs()
+    }
+  }
+  const previous = pendingWrite?.session === session ? pendingWrite.done : Promise.resolve()
+  const done = previous.then(write).catch((error) => {
+    if (session === backendSession) throw error
+  })
+  pendingWrite = { session, done: done.catch(() => {}) }
+  return done
 }
 
 export const reloadConfigs = () => driver().config.reload()

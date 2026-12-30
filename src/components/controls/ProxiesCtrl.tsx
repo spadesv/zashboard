@@ -156,8 +156,7 @@ export default defineComponent({
         <SelectInput
           class={['select select-sm', isLargeCtrlsBar.value ? 'min-w-40' : 'min-w-24']}
           modelValue={configs.value.mode}
-          onUpdate:modelValue={(value) => (configs.value!.mode = value as string)}
-          onChange={(value) => handlerModeChange(value as string)}
+          onUpdate:modelValue={(value) => handlerModeChange(value as string)}
           options={modeList.value.map((value) => ({
             value,
             label: needTranslateModes.value ? t(value.toLowerCase()) : value,

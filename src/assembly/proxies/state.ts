@@ -9,6 +9,7 @@ import {
   ref,
   shallowReactive,
   toValue,
+  watchPostEffect,
   type ComputedRef,
   type MaybeRefOrGetter,
 } from 'vue'
@@ -46,10 +47,28 @@ export const getLatencyFromHistory = (history?: Proxy['history']) => {
 }
 
 type Result = { delay?: number; failure?: 'timeout' | 'failed'; at: number }
-const results = shallowReactive(new Map<string, Result>())
+// Track each node once, even when looking up URLs that have never been tested.
+const results = shallowReactive(new Map<string, Map<string, Result>>())
 const latest = new Map<string, symbol>()
 const latencyMapCache = new Map<string, ComputedRef<LatencyMap>>()
 const latencyScope = effectScope(true)
+
+const latencyMapKey = (url: string, provider?: string) => JSON.stringify([url, provider])
+
+// Drop only the lookup tables. Measurements keep their own lifetime and identity.
+watchPostEffect(() => {
+  const url = speedtestUrlWithDefault.value
+  const active = new Set([latencyMapKey(url)])
+  for (const { name } of proxyProviederList.value) {
+    active.add(latencyMapKey(url, name))
+  }
+  if (independentLatencyTest.value) {
+    for (const name of proxyGroupList.value) active.add(latencyMapKey(getTestUrl(name)))
+  }
+  for (const key of latencyMapCache.keys()) {
+    if (!active.has(key)) latencyMapCache.delete(key)
+  }
+})
 
 export const providerNodes = computed(
   () =>
@@ -64,8 +83,8 @@ export const nodeFor = (name: string, provider?: string) =>
   provider ? providerNodes.value.get(provider)?.get(name) : proxyMap.value[name]
 export const identity = (name: string, provider?: string) =>
   JSON.stringify([provider ?? getProviderNameByProxy(name), name])
-const keyOf = (name: string, url: string, provider?: string) =>
-  JSON.stringify([identity(name, provider), url])
+const measurementFor = (name: string, url: string, provider?: string) =>
+  results.get(identity(name, provider))?.get(url)
 export const resetLatency = () => {
   results.clear()
   latest.clear()
@@ -74,17 +93,24 @@ export const resetLatency = () => {
 }
 export const pruneLatency = () => {
   // Allow subsequent automatic health checks to take over on later snapshots.
-  for (const [key, result] of results) if (Date.now() - result.at > 60000) results.delete(key)
+  const cutoff = Date.now() - 60000
+  for (const [id, entries] of results) {
+    const current = [...entries].filter(([, result]) => result.at >= cutoff)
+    if (!current.length) results.delete(id)
+    else if (current.length !== entries.size) results.set(id, new Map(current))
+  }
 }
 export const beginTest = (name: string, url: string, provider?: string) => {
-  const key = keyOf(name, url, provider)
+  const id = identity(name, provider)
+  const key = JSON.stringify([id, url])
   const token = Symbol()
   latest.set(key, token)
   const current = () => latest.get(key) === token
   const finish = (result: Omit<Result, 'at'>) => {
     if (!current()) return
     latest.delete(key)
-    results.set(key, { ...result, at: Date.now() })
+    const entries = new Map(results.get(id))
+    results.set(id, entries.set(url, { ...result, at: Date.now() }))
   }
   return { current, finish }
 }
@@ -92,20 +118,22 @@ const target = (name: string, provider?: string) =>
   provider || independentLatencyTest.value ? name : getNowProxyNodeName(name)
 const readHistory = (name: string, url: string, provider?: string) => {
   const node = nodeFor(name, provider)
-  if (node?.extra?.[url]?.history?.length) return node.extra[url].history
-  if (node?.extra && independentLatencyTest.value && can('independentLatency'))
-    return node.extra[url]?.history ?? []
+  const extra = node?.extra
+  // Avoid tracking a missing property for every node and URL.
+  const history = extra && Object.hasOwn(extra, url) ? extra[url]?.history : undefined
+  if (history?.length) return history
+  if (extra && independentLatencyTest.value && can('independentLatency')) return history ?? []
   return node?.history ?? []
 }
 export const getHistoryByName = (name: string, group?: string, provider?: string) =>
   readHistory(target(name, provider), getTestUrl(group), provider)
 export const getFailure = (name: string, group?: string, provider?: string) => {
-  const measurement = results.get(keyOf(target(name, provider), getTestUrl(group), provider))
+  const measurement = measurementFor(target(name, provider), getTestUrl(group), provider)
   if (measurement) return measurement.failure
   return last(getHistoryByName(name, group, provider))?.delay === 0 ? 'failed' : undefined
 }
 const getLatencyMap = (url: string, provider?: string) => {
-  const key = JSON.stringify([url, provider])
+  const key = latencyMapKey(url, provider)
   let map = latencyMapCache.get(key)
   if (!map) {
     map = latencyScope.run(() =>
@@ -116,7 +144,7 @@ const getLatencyMap = (url: string, provider?: string) => {
           : Object.keys(proxyMap.value)
         for (const name of names) {
           const node = target(name, provider)
-          const measured = results.get(keyOf(node, url, provider))
+          const measured = measurementFor(node, url, provider)
           result.set(
             name,
             measured

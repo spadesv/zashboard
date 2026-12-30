@@ -109,12 +109,14 @@ const getPortTileLayoutClass = (index: number) => {
 }
 
 const handleChange = async (key: PortKey, event: Event) => {
-  const value = Number((event.target as HTMLInputElement).value)
+  const input = event.target as HTMLInputElement
+  const value = Number(input.value)
 
   try {
     await updateConfigs({ [key]: Number.isNaN(value) ? 0 : value })
   } catch (e) {
     notifyRequestError(e)
+    input.value = String(configs.value[key] ?? '')
   }
 }
 </script>

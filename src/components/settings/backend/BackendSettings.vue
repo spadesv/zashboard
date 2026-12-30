@@ -87,10 +87,10 @@
         >
           <div class="setting-item-label">{{ $t('tunMode') }}</div>
           <input
-            v-model="configs!.tun.enable"
+            :checked="configs!.tun.enable"
             class="toggle"
             type="checkbox"
-            @change="hanlderTunModeChange"
+            @change="changeToggle('tun', $event)"
           />
         </SettingItem>
         <SettingItem
@@ -100,7 +100,8 @@
         >
           <div class="setting-item-label">{{ $t('tunStack') }}</div>
           <SelectInput
-            v-model="tunStack"
+            :model-value="configs.tun?.stack ?? ''"
+            @update:model-value="changeStack"
             class="select select-sm min-w-24"
             :options="tunStackOptions"
           />
@@ -111,10 +112,10 @@
         >
           <div class="setting-item-label">{{ $t('allowLan') }}</div>
           <input
-            v-model="configs!['allow-lan']"
+            :checked="configs!['allow-lan']"
             class="toggle"
             type="checkbox"
-            @change="handlerAllowLanChange"
+            @change="changeToggle('allow-lan', $event)"
           />
         </SettingItem>
       </div>
@@ -236,12 +237,11 @@ const handlerCheckUpgradeCoreChange = () => {
     isCoreUpdateAvailable.value = false
   }
 }
-const hanlderTunModeChange = async () => {
-  try {
-    await updateConfigs({ tun: { enable: configs.value?.tun.enable } })
-  } catch (error) {
-    notifyRequestError(error)
-  }
+const changeToggle = async (key: 'tun' | 'allow-lan', event: Event) => {
+  const input = event.target as HTMLInputElement
+  const value = key === 'tun' ? { enable: input.checked } : input.checked
+  await updateConfigs({ [key]: value }).catch(notifyRequestError)
+  input.checked = key === 'tun' ? !!configs.value.tun?.enable : configs.value['allow-lan']
 }
 const tunStackOptions = computed<SelectOption<string>[]>(() => {
   const options: SelectOption<string>[] = Object.values(TUN_STACK).map((value) => ({
@@ -256,26 +256,7 @@ const tunStackOptions = computed<SelectOption<string>[]>(() => {
 
   return options
 })
-const tunStack = computed<string>({
-  get: () => configs.value?.tun?.stack ?? '',
-  set: (stack) => {
-    if (!configs.value?.tun) return
-    configs.value.tun.stack = stack
-    handlerTunStackChange(stack)
-  },
-})
-const handlerTunStackChange = async (stack: string) => {
-  try {
-    await updateConfigs({ tun: { enable: configs.value?.tun.enable, stack } })
-  } catch (error) {
-    notifyRequestError(error)
-  }
-}
-const handlerAllowLanChange = async () => {
-  try {
-    await updateConfigs({ ['allow-lan']: configs.value?.['allow-lan'] })
-  } catch (error) {
-    notifyRequestError(error)
-  }
+const changeStack = (stack: string) => {
+  updateConfigs({ tun: { stack } }).catch(notifyRequestError)
 }
 </script>

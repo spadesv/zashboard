@@ -7,6 +7,8 @@
   </p>
   <br>
   <a href="./readme/desktop.png"><img src="./readme/desktop.png" width="78.2%" alt="Zashboard 桌面端界面"></a>&nbsp;<a href="./readme/phone.png"><img src="./readme/phone.png" width="18.3%" alt="Zashboard 手机端界面"></a>
+  <br><br>
+  <a href="./readme/desktop-proxies.png"><img src="./readme/desktop-proxies.png" width="78.2%" alt="Zashboard 桌面端代理界面"></a>&nbsp;<a href="./readme/phone-proxies.png"><img src="./readme/phone-proxies.png" width="18.3%" alt="Zashboard 手机端代理界面"></a>
 </div>
 
 <br>

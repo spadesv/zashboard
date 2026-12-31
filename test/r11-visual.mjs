@@ -246,8 +246,118 @@ try {
         }
       }
     }
+    // Check the remaining special controls, not just the common toolbar.
+    for (const theme of ['glacier-light', 'carbon-light']) {
+      await run(
+        `themeStorage.setItem('config/default-theme', ${JSON.stringify(theme)});themeStorage.setItem('config/dark-theme', ${JSON.stringify(theme)})`,
+      )
+      await until(`document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
+      await run("location.hash='#/settings?section=backendSettings'")
+      await until("!!document.querySelector('main .toggle:not(:checked):not(:disabled)')")
+      const contrast = () => {
+        const toggle = document.querySelector('main .toggle:not(:checked):not(:disabled)')
+        const sample = document.createElement('span')
+        sample.style.backgroundColor =
+          'color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content))'
+        document.body.append(sample)
+        const expected = getComputedStyle(sample).backgroundColor
+        sample.remove()
+        if (getComputedStyle(toggle).backgroundColor !== expected) return 0
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 1
+        const ctx = canvas.getContext('2d')
+        const luminance = (color) => {
+          ctx.clearRect(0, 0, 1, 1)
+          ctx.fillStyle = color
+          ctx.fillRect(0, 0, 1, 1)
+          const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => {
+            const v = x / 255
+            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+          })
+          return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
+        }
+        const a = luminance(getComputedStyle(toggle).backgroundColor)
+        const b = luminance(getComputedStyle(toggle, '::before').backgroundColor)
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+      }
+      await until(`(${contrast})() >= 3`)
+      // The disabled switch must retain the theme shape without enabling it.
+      await run("themeStorage.setItem('config/check-upgrade-core', 'true')")
+      await until("!!document.querySelector('main .toggle:disabled')")
+      assert.equal(
+        await run("getComputedStyle(document.querySelector('main .toggle:disabled')).borderRadius"),
+        theme.startsWith('glacier') ? '999px' : '8px',
+      )
+      await run(
+        "themeStorage.setItem('config/check-upgrade-core', 'false');themeStorage.setItem('config/proxy-folder-mode-setting', 'on');themeStorage.setItem('config/proxy-card-size', 'small');location.hash='#/proxies'",
+      )
+      await until(
+        "!!document.querySelector('.mobile-folder-topbar button.group') && !!document.querySelector('[data-group-name] .collapse-motion-header')",
+      )
+      assert.equal(
+        await run(
+          "getComputedStyle(document.querySelector('.mobile-folder-topbar button.group')).borderRadius",
+        ),
+        theme.startsWith('glacier') ? '999px' : '8px',
+      )
+      await run(
+        "(()=>{const card=document.querySelector('[data-group-name]');if(!card.querySelector('.collapse-motion-open'))card.querySelector('.collapse-motion-header').click()})()",
+      )
+      await until("!!document.querySelector('.collapse-motion-content .latency-tag')")
+      assert.equal(
+        await run(
+          "getComputedStyle(document.querySelector('.collapse-motion-content .latency-tag')).borderRadius",
+        ),
+        theme.startsWith('glacier') ? '999px' : '6px',
+      )
+      await run("location.hash='#/connections'")
+      await until("!!document.querySelector('[data-value=allConnections]')")
+      await run("document.querySelector('[data-value=activeConnections]').click()")
+      await until(
+        "document.querySelector('[data-value=activeConnections]').getAttribute('aria-selected')==='true'",
+      )
+      await run("document.querySelector('[data-value=allConnections]').click()")
+      await until(
+        "document.querySelector('[data-value=allConnections]').getAttribute('aria-selected')==='true'",
+      )
+      await run("document.querySelector('[data-value=allConnections]').click()")
+      await until("!!document.querySelector('[role=menuitemradio]')")
+      assert.equal(
+        await run("getComputedStyle(document.querySelector('[role=menuitemradio]')).borderRadius"),
+        theme.startsWith('glacier') ? '999px' : '6px',
+      )
+      await run("document.querySelector('[role=menuitemradio]').click()")
+      await run("location.hash='#/settings?section=backendSettings'")
+      await until(
+        "!![...document.querySelectorAll('.sidebar button')].find(e=>e.innerText.trim()==='perf')",
+      )
+      await run(
+        "[...document.querySelectorAll('.sidebar button')].find(e=>e.innerText.trim()==='perf').click()",
+      )
+      await until(
+        "!!document.querySelector('#app-content > .overlay-glass button[aria-expanded=false]')",
+      )
+      await run(
+        "document.querySelector('#app-content > .overlay-glass button[aria-expanded=false]').click()",
+      )
+      await until(
+        "!![...document.querySelectorAll('#app-content > .overlay-glass button')].find(e=>e.innerText.trim()==='升级内核')",
+      )
+      const locked = await run(`(()=> {
+        const e = [...document.querySelectorAll('#app-content > .overlay-glass button')].find(e=>e.innerText.trim()==='升级内核')
+        const sample = document.createElement('span')
+        sample.style.color = 'var(--color-error)'
+        document.body.append(sample)
+        const color = getComputedStyle(sample).color
+        sample.remove()
+        return [e.disabled, getComputedStyle(e.querySelector('svg')).color === color, !!e.querySelector('.upgrade-available-indicator')]
+      })()`)
+      assert.deepEqual(locked, [true, true, false])
+      await run("document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))")
+      await until("!document.querySelector('#app-content > .overlay-glass')")
+    }
     console.log(
-      'Six themes: joined-control radii, alignment, toggle semantics, tablet toolbar, and footer passed.',
+      'Six themes: mobile and desktop navigation, controls, contrast, quick actions and footer passed.',
     )
   } finally {
     await p.close()

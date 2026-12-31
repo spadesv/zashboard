@@ -58,7 +58,7 @@
               class="h-4 w-4"
             />
             <span
-              v-if="action.key === k.upgradeCore && !action.locked && isCoreUpdateAvailable"
+              v-if="action.updateAvailable"
               class="upgrade-available-indicator pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current"
             ></span>
           </button>

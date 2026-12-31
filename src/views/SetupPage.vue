@@ -101,7 +101,7 @@ const login = async (backend: SetupForm) => {
   await router.push({ name: ROUTE_NAME.proxies })
 
   try {
-    await syncSettingsFromCore()
+    await syncSettingsFromCore({ automatic: true })
   } catch (error) {
     console.error('Failed to sync settings after login:', error)
   }

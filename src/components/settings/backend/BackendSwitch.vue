@@ -57,7 +57,7 @@
             <button
               v-for="backend in backendList"
               :key="backend.uuid"
-              class="flex items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+              class="flex items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left transition-colors"
               :class="backend.uuid === activeUuid ? 'bg-primary/10' : 'hover:bg-base-200'"
               @click="switchTo(backend.uuid)"
             >
@@ -88,7 +88,7 @@
           <button
             v-if="menuActions.length"
             ref="actionsTriggerRef"
-            class="flex flex-none items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+            class="flex flex-none items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
             :class="isActionsOpen ? 'bg-base-200' : 'hover:bg-base-200'"
             :aria-expanded="isActionsOpen"
             @click="toggleActions"
@@ -100,7 +100,7 @@
           </button>
 
           <button
-            class="hover:bg-base-200 flex flex-none items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+            class="hover:bg-base-200 flex flex-none items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
             @click="manage"
             @mouseenter="closeActions"
           >
@@ -120,8 +120,11 @@
           <button
             v-for="action in menuActions"
             :key="action.key"
-            class="hover:bg-base-200 flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
-            :class="{ 'disabled:opacity-50': action.running }"
+            class="hover:bg-base-200 relative flex items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
+            :class="{
+              'disabled:opacity-50': action.running,
+              'pr-5': action.key === BACKEND_ITEM_KEYS.upgradeCore,
+            }"
             :disabled="action.running || action.locked"
             @click="runAction(action)"
           >
@@ -132,9 +135,14 @@
             <component
               v-else
               :is="action.icon"
-              class="h-4 w-4 flex-none opacity-60"
+              class="h-4 w-4 flex-none"
+              :class="action.locked ? 'text-error' : 'opacity-60'"
             />
             <span class="whitespace-nowrap">{{ $t(action.label) }}</span>
+            <span
+              v-if="action.updateAvailable"
+              class="upgrade-available-indicator pointer-events-none absolute top-1/2 right-2 size-1.5 -translate-y-1/2 rounded-full bg-current"
+            ></span>
           </button>
         </div>
       </Transition>
@@ -146,6 +154,7 @@
 import BackendStatusDot from '@/components/common/BackendStatusDot.vue'
 import { menuBackendActions, type BackendAction } from '@/helper/backend-actions'
 import { useBackendListProbe } from '@/composables/use-backend-list-probe'
+import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { useTooltip } from '@/composables/use-tooltip'
 import { checkTruncation } from '@/helper/tooltip'
 import { getLabelFromBackend } from '@/helper/utils'

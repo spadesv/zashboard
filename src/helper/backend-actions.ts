@@ -8,7 +8,7 @@ import {
 } from '@/assembly/config'
 import { fetchProxies, flushSmartGroupWeights, hasSmartGroup } from '@/assembly/proxies'
 import { fetchRules } from '@/assembly/rules'
-import { restartCore } from '@/assembly/version'
+import { isCoreUpdateAvailable, restartCore } from '@/assembly/version'
 import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { notifyActionPending, showNotification } from '@/helper/notification'
@@ -34,6 +34,7 @@ export type BackendAction = {
   label: string
   icon: Component
   locked?: boolean
+  updateAvailable?: boolean
   running: boolean
   opensModal: boolean
   run: () => void
@@ -124,6 +125,7 @@ export const backendActions = computed<BackendAction[]>(() => {
       label: 'upgradeCore',
       icon: coreUpgradeAllowed.value ? ArrowUpCircleIcon : LockClosedIcon,
       locked: !coreUpgradeAllowed.value,
+      updateAvailable: coreUpgradeAllowed.value && isCoreUpdateAvailable.value,
       running: false,
       opensModal: true,
       run: () => {

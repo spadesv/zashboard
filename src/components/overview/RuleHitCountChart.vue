@@ -31,9 +31,9 @@ import { useChartTheme, useEChart, echarts, type EChartOption } from '@/composab
 import { isMiddleScreen } from '@/helper/utils'
 import { rules } from '@/assembly/rules'
 import { PauseCircleIcon, PlayCircleIcon } from '@heroicons/vue/24/outline'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { buildRuleCountData, type RuleCountType } from './rule-hit-count'
+import { buildRuleCountData, type RuleCountItem, type RuleCountType } from './rule-hit-count'
 
 const props = defineProps<{
   type: RuleCountType
@@ -44,9 +44,19 @@ const chartRef = ref<HTMLElement>()
 const isPaused = ref(false)
 const { colors, fontFamily } = useChartTheme(chartRef)
 
-const barData = computed(() =>
+const liveBarData = computed(() =>
   buildRuleCountData(rules.value, props.type, isMiddleScreen.value ? 16 : 40),
 )
+const pausedData = shallowRef<RuleCountItem[]>()
+watch(
+  isPaused,
+  (paused) => {
+    pausedData.value = paused ? liveBarData.value : undefined
+  },
+  { flush: 'sync' },
+)
+// Pause data, not the renderer: theme, font and viewport changes stay live.
+const barData = computed(() => pausedData.value ?? liveBarData.value)
 const isEmpty = computed(() => barData.value.length === 0)
 
 const options = computed<EChartOption>(() => {
@@ -146,5 +156,5 @@ const options = computed<EChartOption>(() => {
   }
 })
 
-useEChart(chartRef, options, { paused: isPaused, isEmpty })
+useEChart(chartRef, options, { isEmpty })
 </script>

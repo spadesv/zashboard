@@ -33,7 +33,7 @@
         {{ typeDescription }}
       </span>
       <LatencyTag
-        :class="[isSmallCard && 'h-4! w-8! rounded-md!', 'shrink-0']"
+        :class="[isSmallCard && 'h-4! w-8! rounded-[var(--control-radius,0.375rem)]!', 'shrink-0']"
         :name="node.name"
         :loading="isLatencyTesting"
         :group-name="groupName"

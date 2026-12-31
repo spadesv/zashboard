@@ -1,6 +1,6 @@
 <template>
   <button
-    class="group flex items-center gap-2 rounded-lg p-2 py-1 text-sm transition-colors"
+    class="group flex items-center gap-2 rounded-[var(--control-radius,0.5rem)] p-2 py-1 text-sm transition-colors"
     :class="[
       orientation === 'horizontal' ? 'shrink-0' : 'w-full text-left',
       isActive ? 'bg-primary/15 text-primary' : 'hover:bg-base-200',

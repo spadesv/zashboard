@@ -80,7 +80,7 @@ export async function checkThemeSettings(harness) {
       const results = []
       const response = { 'config/default-theme': 'light', 'config/dark-theme': 'dark' }
       try {
-        for (const scenario of ['disabled', 'newer-selection']) {
+        for (const scenario of ['disabled', 'newer-selection', 'partial-definition']) {
           autoSyncSettings.value = true
           defaultTheme.value = 'glacier-light'
           darkTheme.value = 'glacier-dark'
@@ -95,9 +95,11 @@ export async function checkThemeSettings(harness) {
             await new Promise((resolve) => setTimeout(resolve, 10))
           if (!resolveRead) throw new Error('Sync read did not start')
           if (scenario === 'disabled') autoSyncSettings.value = false
-          else defaultTheme.value = 'glacier-dark'
+          else defaultTheme.value = scenario === 'partial-definition' ? 'other' : 'glacier-dark'
           await nextTick()
-          resolveRead({ ...response })
+          resolveRead(
+            scenario === 'partial-definition' ? { 'config/custom-themes': '[]' } : { ...response },
+          )
           results.push([await pending, defaultTheme.value, darkTheme.value])
         }
         return results
@@ -113,7 +115,139 @@ export async function checkThemeSettings(harness) {
     assert.deepEqual(await run(`(${lateSync})()`), [
       [false, 'glacier-light', 'glacier-dark'],
       [false, 'glacier-dark', 'glacier-dark'],
+      [false, 'other', 'glacier-dark'],
     ])
+    assert.ok(
+      await run("JSON.parse(localStorage['config/custom-themes']).some(t => t.name === 'other')"),
+    )
+    const lateImport = async () => {
+      const { autoImportSettings, importSettingsFromUrl } =
+        await import('/src/helper/auto-import-settings.ts')
+      const { defaultTheme } = await import('/src/store/settings.ts')
+      const { nextTick } = await import(
+        performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name
+      )
+      const originalFetch = window.fetch
+      const originalAuto = autoImportSettings.value
+      const originalDefault = defaultTheme.value
+      const originalHash = localStorage.getItem('cache/auto-import-settings-hash')
+      const result = []
+      try {
+        autoImportSettings.value = true
+        defaultTheme.value = 'glacier-light'
+        await nextTick()
+        let release
+        window.fetch = () =>
+          new Promise((resolve) => {
+            release = resolve
+          })
+        const pending = importSettingsFromUrl({ confirm: false })
+        defaultTheme.value = 'other'
+        await nextTick()
+        release(Response.json({ 'config/custom-themes': '[]' }))
+        result.push(
+          await pending,
+          defaultTheme.value,
+          JSON.parse(localStorage['config/custom-themes']).some((t) => t.name === 'other'),
+        )
+        let requestSignal
+        window.fetch = (_url, { signal }) =>
+          new Promise((_, reject) => {
+            requestSignal = signal
+            signal.addEventListener(
+              'abort',
+              () => reject(new DOMException('Aborted', 'AbortError')),
+              { once: true },
+            )
+          })
+        const start = performance.now()
+        result.push(
+          await importSettingsFromUrl({ confirm: false }),
+          requestSignal.aborted,
+          performance.now() - start >= 9900,
+        )
+        return result
+      } finally {
+        window.fetch = originalFetch
+        autoImportSettings.value = originalAuto
+        defaultTheme.value = originalDefault
+        if (originalHash === null) localStorage.removeItem('cache/auto-import-settings-hash')
+        else localStorage.setItem('cache/auto-import-settings-hash', originalHash)
+      }
+    }
+    assert.deepEqual(await run(`(${lateImport})()`), [false, 'other', true, false, true, true])
+    const actionStates = async () => {
+      const { activeBackend } = await import('/src/store/setup.ts')
+      const { isCoreUpdateAvailable } = await import('/src/assembly/version.ts')
+      const { backendActions, menuBackendActions } = await import('/src/helper/backend-actions.ts')
+      const oldPermission = activeBackend.value.allowCoreUpgrade
+      const oldAvailable = isCoreUpdateAvailable.value
+      try {
+        isCoreUpdateAvailable.value = true
+        return [false, true].map((allowed) => {
+          activeBackend.value.allowCoreUpgrade = allowed
+          const core = backendActions.value.find((a) => a.label === 'upgradeCore')
+          const menu = menuBackendActions.value.find((a) => a.label === 'upgradeCore')
+          return [core.locked, core.updateAvailable, menu.locked, menu.updateAvailable]
+        })
+      } finally {
+        activeBackend.value.allowCoreUpgrade = oldPermission
+        isCoreUpdateAvailable.value = oldAvailable
+      }
+    }
+    assert.deepEqual(await run(`(${actionStates})()`), [
+      [true, false, true, false],
+      [false, true, false, true],
+    ])
+    const pausedChart = async () => {
+      const vue = await import(
+        performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name
+      )
+      const { default: RuleChart } = await import('/src/components/overview/RuleHitCountChart.vue')
+      const { rules } = await import('/src/assembly/rules.ts')
+      const { defaultTheme } = await import('/src/store/settings.ts')
+      const { echarts } = await import('/src/composables/use-echart.ts')
+      const oldRules = rules.value
+      const oldTheme = defaultTheme.value
+      const host = document.createElement('div')
+      host.style.width = '280px'
+      document.body.append(host)
+      const vnode = vue.h(RuleChart, { type: 'hit' })
+      vnode.appContext = document.querySelector('#app').__vue_app__._context
+      const rule = (hitCount) => [{ type: 'Domain', payload: 'example.test', extra: { hitCount } }]
+      const chart = () => echarts.getInstanceByDom(host.querySelector('[_echarts_instance_]'))
+      const option = () => chart()?.getOption()
+      const wait = async (predicate) => {
+        const start = performance.now()
+        while (!predicate()) {
+          if (performance.now() - start > 5000) throw new Error('Rule chart did not render')
+          await new Promise((r) => setTimeout(r, 20))
+        }
+      }
+      try {
+        defaultTheme.value = 'light'
+        rules.value = rule(42)
+        vue.render(vnode, host)
+        await wait(
+          () =>
+            option()?.series[0].data[0] === 42 && option().xAxis[0].axisLabel.color === '#1d1d1f',
+        )
+        host.querySelector('button').click()
+        rules.value = rule(99)
+        defaultTheme.value = 'dark'
+        await wait(() => option()?.xAxis[0].axisLabel.color === '#f5f5f7')
+        const frozen = option().series[0].data[0]
+        host.querySelector('button').click()
+        await wait(() => option()?.series[0].data[0] === 99)
+        return [frozen, option().series[0].data[0]]
+      } finally {
+        vue.render(null, host)
+        host.remove()
+        rules.value = oldRules
+        defaultTheme.value = oldTheme
+      }
+    }
+    assert.deepEqual(await run(`(${pausedChart})()`), [42, 99])
     await run(`(${prepare})()`)
     await until(
       "document.documentElement.dataset.theme==='carbon-dark' && getComputedStyle(document.querySelector('#app-content')).backgroundColor==='rgb(24, 26, 34)'",

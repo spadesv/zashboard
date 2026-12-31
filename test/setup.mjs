@@ -49,13 +49,32 @@ const answerVersion = async (mode, req, res, headers = {}) => {
   return forward(res, mock.url, req.url, headers)
 }
 
-const state = { origin: 'offline', local: 'offline', originProbes: 0, localProbes: 0 }
+const state = {
+  origin: 'offline',
+  local: 'offline',
+  originProbes: 0,
+  localProbes: 0,
+  storageReads: 0,
+  storageResponses: [],
+  holdStorage: false,
+}
 
 const originServer = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname
   if (path === '/version') {
     state.originProbes++
     return answerVersion(state.origin, req, res)
+  }
+  if (path === '/storage/zashboard') {
+    if (!state.holdStorage) return forward(res, mock.url, req.url)
+    state.storageReads++
+    const respond = () => {
+      if (res.destroyed || res.writableEnded) return
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ 'config/default-theme': 'dark' }))
+    }
+    state.storageResponses.push(respond)
+    return
   }
   if (path.startsWith('/ui/')) return forward(res, assets.url, req.url.slice(3))
   return forward(res, mock.url, req.url)
@@ -192,6 +211,80 @@ const run = async (
 const explicit = (port, extra = '') => `hostname=127.0.0.1&port=${port}${extra}`
 
 try {
+  // Login is an automatic download, not a manual restore. Exercise the
+  // actual production entry point with an isolated delayed backup.
+  for (const enabled of [false, true]) {
+    Object.assign(state, {
+      origin: 'online',
+      local: 'offline',
+      storageReads: 0,
+      storageResponses: [],
+      holdStorage: true,
+    })
+    const page = await browser.newPage()
+    try {
+      const { identifier } = await page.call('Page.addScriptToEvaluateOnNewDocument', {
+        source: `localStorage.clear();
+          localStorage.setItem('config/auto-sync-settings', '${enabled}');
+          localStorage.setItem('cache/skip-sync-settings-confirm', 'true');
+          localStorage.setItem('config/auto-theme', 'false');
+          localStorage.setItem('config/default-theme', 'light');`,
+      })
+      await page.goto(`${origin}/ui/?${explicit(originPort)}`)
+      assert.notEqual(
+        await waitFor(() =>
+          page.evaluate(
+            "location.hash.includes('proxies') && !!document.querySelector('[data-group-name]')",
+          ),
+        ),
+        null,
+      )
+      await page.call('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      if (enabled) {
+        assert.notEqual(
+          await waitFor(() => state.storageReads > 0),
+          null,
+          'Automatic backup read did not start',
+        )
+        await page.evaluate(
+          "(()=>{const f=document.createElement('iframe');f.hidden=true;document.body.append(f);f.contentWindow.localStorage.setItem('config/default-theme','carbon-dark')})()",
+        )
+        assert.notEqual(
+          await waitFor(() =>
+            page.evaluate("document.documentElement.dataset.theme==='carbon-dark'"),
+          ),
+          null,
+        )
+      }
+      for (const respond of state.storageResponses.splice(0)) respond()
+      if (enabled) {
+        assert.notEqual(
+          await waitFor(() =>
+            page.evaluate("!!localStorage.getItem('cache/auto-sync-settings-hash')"),
+          ),
+          null,
+          'The delayed backup was not handled',
+        )
+        assert.equal(
+          await page.evaluate("localStorage.getItem('config/default-theme')"),
+          'carbon-dark',
+        )
+      } else {
+        await sleep(500)
+        assert.equal(
+          state.storageReads,
+          0,
+          'Disabled automatic sync must not request a backup at login',
+        )
+        assert.equal(await page.evaluate("localStorage.getItem('config/default-theme')"), 'light')
+      }
+      console.log(`✓ login honors automatic sync and current theme (enabled=${enabled})`)
+    } finally {
+      for (const respond of state.storageResponses.splice(0)) respond()
+      await page.close()
+    }
+  }
+  state.holdStorage = false
   console.log('URL parameters')
   await run('search backend logs in before origin and 127.0.0.1', {
     origin: 'online',

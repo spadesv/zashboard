@@ -31,7 +31,7 @@
     border-radius: 1.25rem;
   }
 
-  :is(.btn:not(.btn-square, .btn-circle), .input, .select):not(.join-item),
+  :is(.btn:not(.btn-circle), .input, .select):not(.join-item),
   .nav-menu-horizontal,
   .nav-menu-horizontal :is(.nav-item, .nav-indicator) {
     border-radius: var(--control-radius);
@@ -51,13 +51,17 @@
   [data-theme='carbon-dark']
 ) {
   /* State controls follow the theme, while ordinary action buttons remain neutral. */
-  .toggle:not(:disabled) {
+  .toggle {
     border-radius: var(--switch-radius);
+  }
+  .toggle::before {
+    border-radius: var(--switch-thumb-radius);
+  }
+  .toggle:not(:disabled) {
     background-color: var(--color-base-300);
     border-color: transparent;
   }
   .toggle:not(:disabled)::before {
-    border-radius: var(--switch-thumb-radius);
     background-color: #fff;
   }
   .toggle:not(:disabled):checked {
@@ -92,6 +96,10 @@
 }
 
 :root:is([data-theme='glacier-light'], [data-theme='carbon-light']) {
+  .toggle:not(:disabled, :checked) {
+    background-color: color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content));
+  }
+
   :is(.text-success, .text-low-latency):not(.btn, svg, .tippy-box *) {
     color: color-mix(in srgb, var(--color-success) 57%, black);
   }

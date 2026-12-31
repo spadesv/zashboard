@@ -77,6 +77,18 @@ const themeSyncKeys = [
   'config/custom-themes',
 ] as const
 
+const captureThemeSettings = () =>
+  new Map(themeSyncKeys.map((key) => [key, localStorage.getItem(key)]))
+
+type ThemeSnapshot = ReadonlyMap<string, string | null>
+
+// A partial backup may affect a different theme key than the one the user
+// changed (for example, deleting the definition of a newly selected theme).
+const hasStaleThemeOverride = (data: Record<string, string>, initial?: ThemeSnapshot) =>
+  !!initial &&
+  themeSyncKeys.some((key) => localStorage.getItem(key) !== initial.get(key)) &&
+  themeSyncKeys.some((key) => Object.hasOwn(data, key) && localStorage.getItem(key) !== data[key])
+
 let currentSync: AbortController | undefined
 
 export const syncSettingsFromCore = async ({
@@ -88,7 +100,6 @@ export const syncSettingsFromCore = async ({
   force?: boolean
   notify?: boolean
   confirm?: boolean
-  preserveAutoSyncSetting?: boolean
   automatic?: boolean
 } = {}) => {
   if (automatic && !autoSyncSettings.value) return false
@@ -109,9 +120,7 @@ export const syncSettingsFromCore = async ({
       )
     : undefined
   try {
-    const initialThemes = automatic
-      ? new Map(themeSyncKeys.map((key) => [key, localStorage.getItem(key)]))
-      : undefined
+    const initialThemes = automatic ? captureThemeSettings() : undefined
     return await runSync(task.signal, { force, notify, confirm }, initialThemes)
   } finally {
     stop?.()
@@ -122,7 +131,7 @@ export const syncSettingsFromCore = async ({
 const runSync = async (
   signal: AbortSignal,
   { force, notify, confirm }: { force: boolean; notify: boolean; confirm: boolean },
-  initialThemes?: ReadonlyMap<string, string | null>,
+  initialThemes?: ThemeSnapshot,
 ) => {
   if (signal.aborted) return false
   const data = await getSyncedSettings().catch((error) => {
@@ -148,14 +157,8 @@ const runSync = async (
 
   // Treat a newer local theme choice during an automatic download as a
   // declined override, just as with the existing confirmation dialog.
-  const localThemeChanged = () =>
-    initialThemes &&
-    [...initialThemes].some(([key, initial]) => {
-      const current = localStorage.getItem(key)
-      return Object.hasOwn(data, key) && current !== initial && current !== data[key]
-    })
   const declineStaleTheme = () => {
-    if (!localThemeChanged()) return false
+    if (!hasStaleThemeOverride(data, initialThemes)) return false
     autoSyncSettingsHash.value = newHash
     return true
   }
@@ -211,14 +214,26 @@ export const importSettingsFromUrl = async ({
     { flush: 'sync' },
   )
   try {
-    return await runImport(importSettingsUrl.value, task.signal, force, confirm)
+    return await runImport(
+      importSettingsUrl.value,
+      task.signal,
+      force,
+      confirm,
+      force ? undefined : captureThemeSettings(),
+    )
   } finally {
     stop()
     if (currentImport === task) currentImport = undefined
   }
 }
 
-const runImport = async (url: string, signal: AbortSignal, force: boolean, confirm: boolean) => {
+const runImport = async (
+  url: string,
+  signal: AbortSignal,
+  force: boolean,
+  confirm: boolean,
+  initialThemes?: ThemeSnapshot,
+) => {
   const errorHandler = () => {
     showNotification({
       content: 'importFailed',
@@ -227,21 +242,39 @@ const runImport = async (url: string, signal: AbortSignal, force: boolean, confi
     })
   }
   let settings: Record<string, string>
+  // Limit only the network phase of automatic imports, not the time the
+  // user has to review a confirmation or explicitly download a backup.
+  const request = new AbortController()
+  const abortRequest = () => request.abort()
+  signal.addEventListener('abort', abortRequest, { once: true })
+  if (signal.aborted) abortRequest()
+  const timeout = force ? undefined : setTimeout(abortRequest, 10_000)
   try {
-    const res = await fetch(url, { signal })
+    const res = await fetch(url, { signal: request.signal })
     if (!res.ok) throw new Error(res.statusText)
     const data: unknown = await res.json()
     if (!isDashboardSettings(data)) throw new Error('Invalid dashboard settings')
+    if (request.signal.aborted) return false
     settings = data
   } catch {
     if (!signal.aborted) errorHandler()
     return false
+  } finally {
+    clearTimeout(timeout)
+    signal.removeEventListener('abort', abortRequest)
   }
 
   const newHash = await calculateSettingsHash(settings)
   if (signal.aborted || (newHash === autoImportSettingsHash.value && !force)) {
     return false
   }
+
+  const declineStaleTheme = () => {
+    if (!hasStaleThemeOverride(settings, initialThemes)) return false
+    autoImportSettingsHash.value = newHash
+    return true
+  }
+  if (declineStaleTheme()) return false
 
   const accepted =
     !confirm ||
@@ -250,7 +283,7 @@ const runImport = async (url: string, signal: AbortSignal, force: boolean, confi
       'importSettingsConfirm',
       signal,
     ))
-  if (signal.aborted) return false
+  if (signal.aborted || declineStaleTheme()) return false
   if (!accepted) {
     autoImportSettingsHash.value = newHash
     return false

@@ -25,7 +25,7 @@ import {
 import { backgroundImage } from './helper/indexeddb'
 import { initNotification } from './helper/notification'
 import { getBackendFromUrl } from './helper/utils'
-import { emoji, font, theme } from './store/settings'
+import { activeCustomTheme, emoji, font, theme } from './store/settings'
 import { backendSignal, backendList, setActiveBackend } from './store/setup'
 import type { Backend } from './types'
 
@@ -66,12 +66,13 @@ const { setThemeColor } = useThemeColor(app)
 useOverscrollLock()
 
 watch(
-  theme,
+  [theme, activeCustomTheme],
   () => {
     document.documentElement.setAttribute('data-theme', theme.value)
     setThemeColor()
   },
   {
+    deep: true,
     immediate: true,
   },
 )

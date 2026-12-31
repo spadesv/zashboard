@@ -28,6 +28,10 @@ const theme = defineModel<string>('value', {
 
 const themes = computed(() => [
   ...themeOptions,
-  ...selectableThemes.value.map(({ name }) => ({ value: name, label: name, theme: name })),
+  ...selectableThemes.value.map(({ definition, value }) => ({
+    value,
+    label: definition.name,
+    theme: value,
+  })),
 ])
 </script>

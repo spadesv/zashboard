@@ -20,7 +20,7 @@ if (isEdge) {
   }
 }
 
-watch(selectableThemes, applyCustomThemes, { immediate: true, deep: true })
+watch(selectableThemes, applyCustomThemes, { immediate: true, deep: true, flush: 'sync' })
 applyCustomCSS()
 loadFonts()
 

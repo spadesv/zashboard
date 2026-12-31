@@ -242,7 +242,7 @@ export default defineComponent({
       const content = !isLargeCtrlsBar.value ? (
         <div class="filter-grid p-2">
           {levelSelect}
-          <div class="col-start-3 ml-2 justify-self-end">{buttons}</div>
+          <div class="filter-actions col-start-3 ml-2 justify-self-end">{buttons}</div>
           <div class="join filter-join filter-search">
             {logTypeSelect}
             {searchInput}

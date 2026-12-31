@@ -98,6 +98,22 @@ onUnmounted(() => {
   z-index: 1;
 }
 
+.page-tools:has(> .filter-grid) {
+  container-type: inline-size;
+}
+
+/* Keep the two selects on the same grid when enlarged text needs another row. */
+@container (width < 20rem) {
+  .filter-grid {
+    grid-template-columns: 38% var(--sort-width, 0px) minmax(0, 1fr);
+  }
+
+  .filter-grid > .filter-actions {
+    grid-column: 1 / -1;
+    margin-inline-start: 0;
+  }
+}
+
 @media (width < 360px) {
   .filter-grid .select {
     padding-inline: 8px 22px;

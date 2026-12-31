@@ -3,15 +3,15 @@
     v-model="model"
     :title="$t('customTheme')"
   >
-    <div class="divider">Color</div>
-    <div class="grid grid-cols-4 gap-2">
+    <div class="divider">{{ $t('themeEditor.color') }}</div>
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
       <div
         v-for="color in colors"
         :key="color"
       >
         <label class="flex cursor-pointer flex-col items-center gap-1">
-          <div class="flex h-6 items-center justify-center text-xs">
-            {{ color.replace('--color-', '') }}
+          <div class="flex min-h-8 items-center justify-center text-center text-xs wrap-anywhere">
+            {{ parameterLabel(color) }}
           </div>
           <div
             class="border-base-content h-6 w-6 rounded border-2"
@@ -26,45 +26,45 @@
         </label>
       </div>
     </div>
-    <div class="divider">Radius</div>
-    <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <div class="divider">{{ $t('themeEditor.radius') }}</div>
+    <div class="grid grid-cols-1 gap-2 lg:grid-cols-3">
       <div
         v-for="radius in radiusKey"
         :key="radius"
         class="flex items-center gap-2"
       >
-        {{ radius.replace('--radius-', '') }}
+        {{ parameterLabel(radius) }}
         <TextInput
           class="w-20"
           v-model="customTheme[radius as keyof typeof customTheme] as string"
         />
       </div>
     </div>
-    <div class="divider">Size</div>
-    <div class="grid grid-cols-1 gap-2 md:grid-cols-3">
+    <div class="divider">{{ $t('themeEditor.size') }}</div>
+    <div class="grid grid-cols-1 gap-2 lg:grid-cols-3">
       <div
         v-for="size in sizeKey"
         :key="size"
         class="flex items-center gap-2"
       >
-        {{ size.replace('--size-', '') }}
+        {{ parameterLabel(size) }}
         <TextInput
           class="w-20"
           v-model="customTheme[size as keyof typeof customTheme] as string"
         />
       </div>
       <div class="flex items-center gap-2">
-        border
+        {{ $t('themeEditor.border') }}
         <TextInput
           class="w-20"
           v-model="customTheme['--border']"
         />
       </div>
     </div>
-    <div class="divider">Effect</div>
-    <div class="grid grid-cols-1 gap-2 md:grid-cols-3 md:pb-12">
+    <div class="divider">{{ $t('themeEditor.effect') }}</div>
+    <div class="grid grid-cols-1 gap-2 lg:grid-cols-3">
       <div>
-        depth
+        {{ $t('themeEditor.depth') }}
         <input
           class="toggle"
           v-model="depth"
@@ -72,7 +72,7 @@
         />
       </div>
       <div>
-        noise
+        {{ $t('themeEditor.noise') }}
         <input
           class="toggle"
           v-model="noise"
@@ -80,7 +80,7 @@
         />
       </div>
       <div>
-        dark
+        {{ $t('themeEditor.dark') }}
         <input
           class="toggle"
           v-model="dark"
@@ -90,10 +90,10 @@
     </div>
     <template #footer>
       <div
-        class="dialog-footer bg-base-100 border-base-200 overlay-glass absolute right-0 bottom-0 left-0 flex gap-2 border-t p-2 pt-2"
+        class="dialog-footer bg-base-100 border-base-200 overlay-glass grid shrink-0 grid-cols-2 gap-2 border-t p-2 pt-2 sm:flex sm:flex-wrap"
       >
         <SelectInput
-          class="select select-sm w-26"
+          class="select select-sm w-full! min-w-0 sm:w-38!"
           v-model="applyFrom"
           :options="themeOptions"
         />
@@ -103,7 +103,7 @@
         >
           {{ $t('reset') }}
         </button>
-        <div class="flex-1"></div>
+        <div class="hidden flex-1 sm:block"></div>
         <a
           class="btn btn-sm"
           href="https://daisyui.com/theme-generator/"
@@ -124,9 +124,16 @@
 
 <script setup lang="ts">
 import { themeOptions, DEFAULT_THEME, type THEME } from '@/constant'
-import { customThemes, selectableThemes, darkTheme, defaultTheme } from '@/store/settings'
+import {
+  customThemes,
+  selectableThemes,
+  activeCustomTheme,
+  darkTheme,
+  defaultTheme,
+} from '@/store/settings'
+import { useI18n } from 'vue-i18n'
 import { v4 as uuid } from 'uuid'
-import { computed, reactive, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import DialogWrapper from '../../common/DialogWrapper.vue'
 import SelectInput from '../../common/SelectInput.vue'
 import TextInput from '../../common/TextInput.vue'
@@ -135,50 +142,65 @@ const model = defineModel<boolean>('value', {
   default: false,
 })
 
+const { t, te } = useI18n()
+const parameterLabel = (key: string) => {
+  const label = 'themeEditor.' + key.slice(2)
+  return te(label) ? t(label) : key
+}
 const applyFrom = ref('light')
-const customTheme = reactive<THEME>({ ...(selectableThemes.value[0] || DEFAULT_THEME) })
+const customTheme = ref<THEME>({})
+watch(
+  model,
+  (open) => {
+    if (open)
+      customTheme.value = {
+        ...(activeCustomTheme.value ?? selectableThemes.value[0]?.definition ?? DEFAULT_THEME),
+      } as THEME
+  },
+  { immediate: true },
+)
 const colors = computed(() => {
-  return Object.keys(customTheme).filter((key) => key.startsWith('--color-'))
+  return Object.keys(customTheme.value).filter((key) => key.startsWith('--color-'))
 })
 const radiusKey = computed(() => {
-  return Object.keys(customTheme).filter((key) => key.startsWith('--radius-'))
+  return Object.keys(customTheme.value).filter((key) => key.startsWith('--radius-'))
 })
 const sizeKey = computed(() => {
-  return Object.keys(customTheme).filter((key) => key.startsWith('--size-'))
+  return Object.keys(customTheme.value).filter((key) => key.startsWith('--size-'))
 })
 
 const depth = computed({
-  get: () => customTheme['--depth'] === '1',
+  get: () => customTheme.value['--depth'] === '1',
   set: (value) => {
-    customTheme['--depth'] = value ? '1' : '0'
+    customTheme.value['--depth'] = value ? '1' : '0'
   },
 })
 
 const noise = computed({
-  get: () => customTheme['--noise'] === '1',
+  get: () => customTheme.value['--noise'] === '1',
   set: (value) => {
-    customTheme['--noise'] = value ? '1' : '0'
+    customTheme.value['--noise'] = value ? '1' : '0'
   },
 })
 
 const dark = computed({
-  get: () => customTheme['color-scheme'] === 'dark',
+  get: () => customTheme.value['color-scheme'] === 'dark',
   set: (value) => {
-    customTheme['color-scheme'] = value ? 'dark' : 'light'
+    customTheme.value['color-scheme'] = value ? 'dark' : 'light'
   },
 })
 
 const handlerCustomThemeSave = () => {
-  customThemes.value = [
-    {
-      ...customTheme,
-      id: uuid(),
-    } as THEME,
-    ...selectableThemes.value.slice(1),
-  ]
-
-  defaultTheme.value = customTheme.name
-  darkTheme.value = customTheme.name
+  const updated: THEME = { ...customTheme.value, id: uuid() }
+  const themes = [...customThemes.value]
+  const index = themes.findIndex((t) => t?.name === updated.name)
+  if (index < 0) themes.push(updated)
+  else themes[index] = updated
+  customThemes.value = themes
+  const saved = selectableThemes.value.find((t) => t.definition.name === updated.name)
+  if (!saved) return
+  defaultTheme.value = saved.value
+  darkTheme.value = saved.value
 }
 
 const resetCustomTheme = () => {
@@ -193,7 +215,7 @@ const resetCustomTheme = () => {
     const value = styles.getPropertyValue(key).trim()
 
     if (value) {
-      customTheme[key] = value
+      customTheme.value[key] = value
     }
   })
   themeElement.remove()

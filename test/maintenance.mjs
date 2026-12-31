@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'vite'
 import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
+import { checkThemeSettings } from './theme-settings.mjs'
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
 await server.listen()
 const harness = await startHarness({
@@ -776,7 +777,9 @@ try {
       'config/custom-themes': JSON.stringify([theme]),
       'config/dark-theme': 'missing',
     })
-    const rule = document.head.querySelector('style.custom-theme').sheet.cssRules[0]
+    const rule = [...document.head.querySelectorAll('style.custom-theme')]
+      .map((style) => style.sheet.cssRules[0])
+      .find((rule) => el.matches(rule.selectorText))
     const css = getComputedStyle(el)
     return [
       migrated,
@@ -1564,6 +1567,7 @@ try {
     select: true,
   })
   await controlPage.close()
+  await checkThemeSettings(harness)
   console.log('Floating controls passed Escape, shortcut, IME and visual viewport checks.')
 } finally {
   await harness.close()

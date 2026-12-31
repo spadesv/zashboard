@@ -102,10 +102,10 @@ export const renderRoutes = computed(() =>
 
 export const applyCustomThemes = () => {
   document.head.querySelectorAll('style.custom-theme').forEach((style) => style.remove())
-  for (const theme of selectableThemes.value) {
+  for (const { definition: theme, value: selector } of selectableThemes.value) {
     const style = document.createElement('style')
     style.className = `custom-theme ${theme.name}`
-    style.textContent = `[data-theme="${CSS.escape(theme.name)}"] {}`
+    style.textContent = `[data-theme="${CSS.escape(selector)}"] {}`
     document.head.appendChild(style)
     const rule = style.sheet?.cssRules[0]
     if (!(rule instanceof CSSStyleRule)) continue

@@ -30,8 +30,10 @@ import {
 import {
   availableCustomThemes,
   ipSourceDefaults,
+  isLegacyTheme,
   normalizeIPSource,
   normalizeTheme,
+  themeStorageValue,
   type IPSourceKey,
 } from '@/helper/dashboard-settings'
 import { DEFAULT_SPEEDTEST_TIMEOUT, normalizeSpeedtestTimeout } from '@/helper/speedtest-timeout'
@@ -111,23 +113,17 @@ export const customThemes = useStorage<THEME[]>('config/custom-themes', [])
 export const selectableThemes = computed(() => availableCustomThemes(customThemes.value))
 
 const useThemeSetting = (key: string, fallback: 'light' | 'dark') => {
-  const resolve = (value: string) => normalizeTheme(value, fallback, selectableThemes.value)
-  const stored = useStorage<string>(key, fallback, undefined, {
-    serializer: {
-      read(value) {
-        const valid = resolve(value)
-        if (valid !== value && localStorage.getItem(key) === value) localStorage.setItem(key, valid)
-        return valid
-      },
-      write: resolve,
-    },
-  })
-  return computed({
-    get: () => resolve(stored.value),
+  // Storage events can deliver the name before its definition. Keep the raw value reactive.
+  const stored = useStorage<string>(key, fallback)
+  const selection = computed({
+    get: () => normalizeTheme(stored.value, fallback, selectableThemes.value),
     set: (value: string) => {
-      stored.value = resolve(value)
+      stored.value = themeStorageValue(value, selectableThemes.value)
     },
   })
+  if (isLegacyTheme(stored.value) && localStorage.getItem(key) === stored.value)
+    stored.value = themeStorageValue(selection.value, selectableThemes.value)
+  return selection
 }
 
 export const defaultTheme = useThemeSetting('config/default-theme', 'light')
@@ -139,6 +135,10 @@ export const theme = computed(() => {
   }
   return defaultTheme.value
 })
+
+export const activeCustomTheme = computed(
+  () => selectableThemes.value.find((t) => t.value === theme.value)?.definition,
+)
 
 export const language = useStorage<LANG>(
   'config/language',

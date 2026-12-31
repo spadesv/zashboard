@@ -340,7 +340,7 @@ export default defineComponent({
           {isConnectionCard.value && (
             <>
               {sortForCards}
-              <div class="ml-2 flex items-center gap-2 justify-self-end">
+              <div class="filter-actions ml-2 flex items-center gap-2 justify-self-end">
                 {toggleGroupsButton}
                 {settingsModal}
                 {buttons}

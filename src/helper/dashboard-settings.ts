@@ -121,19 +121,50 @@ const legacyLight = new Set([
   'cupcake',
 ])
 
-export const availableCustomThemes = (themes: THEME[]) =>
-  Array.isArray(themes)
-    ? themes.filter(
-        (t) => typeof t?.name === 'string' && t.name.trim() && !Object.hasOwn(themeLabels, t.name),
-      )
-    : []
+// Keep existing names in backups. Only a conflicting built-in needs an explicit choice.
+export const availableCustomThemes = (themes: THEME[]) => {
+  if (!Array.isArray(themes)) return []
+  const valid = themes.filter((t) => typeof t?.name === 'string' && t.name.trim())
+  const names = new Set(valid.map((t) => t.name))
+  const unique = (key: string) => {
+    while (names.has(key)) key = '_' + key
+    names.add(key)
+    return key
+  }
+  return valid.map((definition) => {
+    const { name } = definition
+    const conflict = Object.hasOwn(themeLabels, name)
+    return {
+      definition,
+      value: conflict ? unique('custom:' + name) : name,
+      builtin: conflict ? unique('builtin:' + name) : undefined,
+    }
+  })
+}
 
-export const normalizeTheme = (value: string, fallback: 'light' | 'dark', themes: THEME[]) => {
-  if (Object.hasOwn(themeLabels, value) || themes.some((t) => t.name === value)) return value
+type CustomOptions = ReturnType<typeof availableCustomThemes>
+
+export const isLegacyTheme = (value: string) => legacyDark.has(value) || legacyLight.has(value)
+
+export const normalizeTheme = (
+  value: string,
+  fallback: 'light' | 'dark',
+  themes: CustomOptions,
+) => {
+  const custom = themes.find((t) => t.definition.name === value)
+  if (custom) return custom.value
+  const explicit = themes.find((t) => t.builtin === value)
+  if (explicit) return explicit.definition.name
+  if (Object.hasOwn(themeLabels, value)) return value
   if (legacyDark.has(value)) return 'dark'
   if (legacyLight.has(value)) return 'light'
   return fallback
 }
+
+export const themeStorageValue = (value: string, themes: CustomOptions) =>
+  themes.find((t) => t.value === value)?.definition.name ??
+  themes.find((t) => t.definition.name === value)?.builtin ??
+  value
 
 const normalizeSetting = (key: string, value: string) => {
   if (key === 'config/speedtest-timeout') return String(normalizeSpeedtestTimeout(value))
@@ -154,7 +185,10 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
       let value = normalizeSetting(key, raw)
       if (key === 'config/default-theme' || key === 'config/dark-theme') {
         const themes = availableCustomThemes(JSON.parse(localStorage.getItem(custom) || '[]'))
-        value = normalizeTheme(raw, key === 'config/default-theme' ? 'light' : 'dark', themes)
+        value = themeStorageValue(
+          normalizeTheme(raw, key === 'config/default-theme' ? 'light' : 'dark', themes),
+          themes,
+        )
       }
       const old = localStorage.getItem(key)
       if (old === value) continue

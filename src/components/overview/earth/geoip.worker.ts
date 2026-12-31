@@ -5,6 +5,7 @@ import {
   geoIPChunkStore,
   type GeoIPFileManifest,
 } from '@/helper/geoip-chunk-store'
+import { geoIPName } from '@/helper/geoip-name'
 import { AsyncMMDBReader } from '@/helper/mmdb'
 import type { CityResponse } from 'mmdb-lib'
 import {
@@ -311,17 +312,6 @@ const download = async (background = false) => {
   }
 }
 
-const localizedName = (names: unknown, locale: string) => {
-  if (!names || typeof names !== 'object') return ''
-
-  const values = names as Record<string, string | undefined>
-  const language = locale.toLowerCase()
-
-  if (language.startsWith('zh')) return values['zh-CN'] ?? values.zh ?? values.en ?? ''
-  if (language.startsWith('ru')) return values.ru ?? values.en ?? ''
-  return values[locale] ?? values[language.split('-')[0]] ?? values.en ?? ''
-}
-
 const cityDisplayName = (name: string) =>
   name.replace(/\s*(?:(?:\([^()]*\)|（[^（）]*）)\s*)+$/u, '').trim()
 
@@ -377,8 +367,8 @@ const locate = async (ip: string, locale: string): Promise<EarthLocation | null>
         ip,
         latitude,
         longitude,
-        city: cityDisplayName(localizedName(match?.city?.names, locale)),
-        country: localizedName(match?.country?.names, locale),
+        city: cityDisplayName(geoIPName(match?.city?.names, locale)),
+        country: geoIPName(match?.country?.names, locale, match?.country?.iso_code),
       }
 }
 

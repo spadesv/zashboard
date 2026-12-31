@@ -36,7 +36,7 @@ const checkDialog = async (p, width, route) => {
     `(()=>{const m=${dialog},box=m?.querySelector('.modal-box');return !!box && !m.classList.contains('modal-enter-active') && ['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(box).transform)})()`,
   )
   const visual = await p.evaluate(
-    `(()=>{const m=${dialog},box=m.querySelector('.modal-box'),head=m.querySelector('.dialog-heading'),close=head.querySelector('button[aria-label=close]'),bg=m.querySelector('.modal-backdrop'),r=box.getBoundingClientRect();return {radius:getComputedStyle(box).borderRadius,blur:getComputedStyle(bg).backdropFilter,shade:getComputedStyle(bg).backgroundColor,heading:Math.round(head.getBoundingClientRect().height),close:Math.round(close.getBoundingClientRect().width),contained:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,covered:bg===document.elementFromPoint(5,5)}})()`,
+    `(()=>{const m=${dialog},box=m.querySelector('.modal-box'),head=m.querySelector('.dialog-heading'),close=head.querySelector('button[aria-label=关闭]'),bg=m.querySelector('.modal-backdrop'),r=box.getBoundingClientRect();return {radius:getComputedStyle(box).borderRadius,blur:getComputedStyle(bg).backdropFilter,shade:getComputedStyle(bg).backgroundColor,heading:Math.round(head.getBoundingClientRect().height),close:Math.round(close.getBoundingClientRect().width),contained:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,covered:bg===document.elementFromPoint(5,5)}})()`,
   )
   assert.equal(visual.radius, '16px')
   assert.equal(visual.blur, 'blur(8px)')
@@ -135,7 +135,7 @@ try {
       await wait(p, `!!${dialog}?.querySelector('button[title=源IP标签]')`)
       await sleep(400)
       const headingLayout = await p.evaluate(
-        `(()=>{const head=${dialog}.querySelector('.dialog-heading'),title=head.querySelector('.dialog-title').getBoundingClientRect(),labels=head.querySelector('button[title=源IP标签]').getBoundingClientRect(),close=head.querySelector('button[aria-label=close]').getBoundingClientRect();return labels.left>=title.right && close.left>=labels.right})()`,
+        `(()=>{const head=${dialog}.querySelector('.dialog-heading'),title=head.querySelector('.dialog-title').getBoundingClientRect(),labels=head.querySelector('button[title=源IP标签]').getBoundingClientRect(),close=head.querySelector('button[aria-label=关闭]').getBoundingClientRect();return labels.left>=title.right && close.left>=labels.right})()`,
       )
       assert.equal(headingLayout, true)
       await p.evaluate(

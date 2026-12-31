@@ -88,7 +88,7 @@
               <TextInput
                 v-model="iconReflect.icon"
                 class="w-full"
-                placeholder="Icon URL"
+                :placeholder="$t('iconURL')"
                 :clearable="true"
               />
             </div>

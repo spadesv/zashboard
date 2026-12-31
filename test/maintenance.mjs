@@ -16,6 +16,18 @@ try {
     viewport: { width: 390, height: 844, mobile: true },
   })
   assert.notEqual(await page.waitForCards(1), null)
+  const places = await page.evaluate(`(async () => {
+    const { geoIPName } = await import('/src/helper/geoip-name.ts')
+    const names = { en: 'Germany', 'zh-CN': '德国', ru: 'Германия' }
+    return [
+      geoIPName(names, 'zh-TW', 'DE'),
+      geoIPName(names, 'zh-CN', 'DE'),
+      geoIPName(names, 'ru-RU', 'DE'),
+      geoIPName({ 'zh-Hant': '倫敦', 'zh-CN': '伦敦' }, 'zh-TW'),
+      geoIPName({ en: 'London', 'zh-CN': '伦敦' }, 'zh-TW'),
+    ]
+  })()`)
+  assert.deepEqual(places, ['德國', '德国', 'Германия', '倫敦', 'London'])
   const probe = async () => {
     const { activeBackend, beginBackendSession } = await import('/src/store/setup.ts')
     const { isDashboardSettings } = await import('/src/helper/dashboard-settings.ts')

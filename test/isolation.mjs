@@ -153,7 +153,10 @@ try {
   assert.notEqual(await waitFor(() => h.mock.counters.upgrades === 1, { timeout: 5000 }), null)
   assert.notEqual(await run(upgrade + ".querySelector('path').getAttribute('d')"), lock)
   await checkAppearance(false)
-  await run(button('close') + '.click()')
+  await run(
+    `document.querySelector('.modal-open:not([inert]) .dialog-heading button[aria-label="Close"]').click()`,
+  )
+  await until("!document.querySelector('.modal-open')")
   const automatic = `document.querySelector('[data-setting-key$=".autoUpgradeCore"] input')`
   await until(automatic + '?.checked')
   await run(automatic + '.click()')

@@ -81,7 +81,7 @@
           type="number"
           class="input input-sm w-20"
         />
-        mins
+        {{ $t('minutesShort') }}
       </SettingItem>
       <SettingItem :setting-key="k.IPInfoAPI">
         <div class="setting-item-label">

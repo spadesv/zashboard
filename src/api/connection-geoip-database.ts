@@ -1,6 +1,6 @@
 import type { IPInfo } from '@/api/geoip'
-import { LANG } from '@/constant'
 import { geoIPChunkStore, type GeoIPFileManifest } from '@/helper/geoip-chunk-store'
+import { geoIPName } from '@/helper/geoip-name'
 import { AsyncMMDBReader } from '@/helper/mmdb'
 import { geoipASNDatabaseURL, geoipCountryDatabaseURL, language } from '@/store/settings'
 import { backendSignal } from '@/store/setup'
@@ -93,16 +93,6 @@ const getReader = (url: string) => {
   return reader
 }
 
-const localizedName = (names?: { en: string; 'zh-CN'?: string }): string => {
-  if (!names) {
-    return ''
-  }
-
-  const preferChinese = language.value === LANG.ZH_CN || language.value === LANG.ZH_TW
-
-  return preferChinese ? (names['zh-CN'] ?? names.en) : names.en
-}
-
 const lookup = async <T extends GeoIPResponse>(url: string, ip: string): Promise<T | null> => {
   const pending = getReader(url)
   const current = await pending
@@ -138,7 +128,9 @@ const getGeoIPInfo = async (ip: string): Promise<IPInfo> => {
 
   return {
     ip,
-    country: localizedName(country?.country?.names) || (country?.country?.iso_code ?? ''),
+    country:
+      geoIPName(country?.country?.names, language.value, country?.country?.iso_code) ||
+      (country?.country?.iso_code ?? ''),
     region: '',
     city: '',
     asn: asn?.autonomous_system_number?.toString() ?? '',

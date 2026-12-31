@@ -50,7 +50,7 @@
             <button
               type="button"
               class="btn btn-circle btn-ghost btn-xs absolute top-2 right-2"
-              aria-label="close"
+              :aria-label="$t('close')"
               @click="close"
             >
               <XMarkIcon class="h-4 w-4" />

@@ -167,6 +167,35 @@ try {
     true,
   )
   console.log('desktop search', await p.evaluate(targetPosition))
+
+  // Change the language from another tab without reloading the settings page.
+  const mobile = await h.openProxiesPage({
+    viewport: { width: 390, height: 844, mobile: true },
+    settings: { 'config/language': 'zh-CN' },
+  })
+  await mobile.evaluate("location.hash='#/settings?section=generalSettings'")
+  const select = `document.querySelector('[id$=".language"] [role=combobox]')`
+  await wait(mobile, '!!' + select)
+  const origin = await p.evaluate('performance.timeOrigin')
+  for (const [locale, option, label] of [
+    ['zh-TW', '繁體中文', '面板語言'],
+    ['ru-RU', 'Русский', 'Язык'],
+    ['en-US', 'English', 'Language'],
+    ['zh-CN', '简体中文', '面板语言'],
+  ]) {
+    await mobile.evaluate(select + '.click()')
+    const choice = `[...document.querySelectorAll('[role=option]')].find(el => el.innerText.trim() === '${option}')`
+    await wait(mobile, '!!' + choice)
+    await mobile.evaluate(choice + '.click()')
+    for (const tab of [mobile, p]) {
+      await wait(
+        tab,
+        `document.documentElement.lang === '${locale}' && ${select}?.parentElement.innerText.includes('${label}')`,
+      )
+    }
+  }
+  assert.equal(await p.evaluate('performance.timeOrigin'), origin)
+  await mobile.close()
   await p.close()
 } finally {
   await h.close()

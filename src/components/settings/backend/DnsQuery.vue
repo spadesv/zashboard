@@ -11,7 +11,7 @@
         <TextInput
           v-model="form.name"
           class="join-item min-w-0 flex-1"
-          placeholder="Domain Name"
+          :placeholder="$t('domainName')"
           :clearable="true"
           :menus="dnsQueryNameHistory"
           :menus-deleteable="true"
@@ -20,7 +20,7 @@
         <TextInput
           v-model="form.type"
           class="join-item w-20"
-          placeholder="Type"
+          :placeholder="$t('type')"
           :menus="['A', 'AAAA', 'HTTPS']"
         />
         <button

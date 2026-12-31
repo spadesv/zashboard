@@ -245,6 +245,25 @@ try {
   await press('Escape')
   await until(closed + ' && document.activeElement === ' + config)
 
+  // Reopen in the same microtask as the leave hook, before the browser
+  // necessarily blurs the departing inert box. The original opener must survive.
+  await clickCenter(config)
+  await until(configFocused)
+  await run(`(async () => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Escape', code: 'Escape', bubbles: true, cancelable: true
+    }))
+    for (let i = 0; i < 50 && !document.querySelector('.modal-leave-active'); i++)
+      await Promise.resolve()
+    if (!document.querySelector('.modal-leave-active')) throw new Error('Expected active leave')
+    ${config}.click()
+  })()`)
+  await until(configFocused)
+  await sleep(400)
+  assert.ok(await run(configFocused))
+  await press('Escape')
+  await until(closed + ' && document.activeElement === ' + config)
+
   for (const method of ['mouse', 'keyboard']) {
     await clickCenter(upgrade)
     await openConfirmation()

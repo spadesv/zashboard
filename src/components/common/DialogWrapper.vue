@@ -238,7 +238,10 @@ watch(
         !isDrawer.value &&
         focused instanceof HTMLElement &&
         focused !== document.body &&
-        !modalBoxRef.value?.contains(focused)
+        !modalBoxRef.value?.contains(focused) &&
+        // During leave Vue has cleared the template ref, but the browser may
+        // still focus the departing box until its inert state takes effect.
+        !leaving?.contains(focused)
       ) {
         returnFocus = focused
       }

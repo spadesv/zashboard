@@ -11,7 +11,7 @@
           href="https://github.com/spadesv/zashboard"
           target="_blank"
           rel="noopener noreferrer"
-          class="hover:text-primary py-1 whitespace-nowrap"
+          class="border-base-content/10 bg-base-content/5 text-base-content/80 hover:text-primary rounded-[var(--control-radius,var(--radius-field))] border px-2 py-0.5 whitespace-nowrap"
           >{{ zashboardVersion }}</a
         >
       </SettingItem>

@@ -10,7 +10,7 @@
     >
       <svg
         viewBox="105 131 302 250"
-        class="size-3.5"
+        class="fill-base-content size-3.5"
         aria-hidden="true"
       >
         <rect
@@ -19,7 +19,7 @@
           width="123"
           height="250"
           rx="38"
-          fill="#7E92AB"
+          fill-opacity="0.65"
         />
         <rect
           x="251"
@@ -27,7 +27,7 @@
           width="156"
           height="109"
           rx="38"
-          fill="#A8B8CC"
+          fill-opacity="0.45"
         />
         <rect
           x="251"
@@ -35,7 +35,7 @@
           width="156"
           height="109"
           rx="38"
-          fill="#5C6E86"
+          fill-opacity="0.85"
         />
       </svg>
       zashboard

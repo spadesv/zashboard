@@ -6,6 +6,7 @@ import { i18n } from '@/i18n'
 import { activeBackend, backendSignal } from '@/store/setup'
 import type {
   Backend,
+  BackendVersionInfo,
   Config,
   DNSQuery,
   NodeRank,
@@ -20,7 +21,7 @@ import ReconnectingWebSocket from 'reconnectingwebsocket'
 import { shallowRef } from 'vue'
 import './http'
 
-export const fetchClashVersion = () => axios.get<{ version: string }>('/version')
+export const fetchClashVersion = () => axios.get<BackendVersionInfo>('/version')
 
 export const fetchProxiesAPI = () => {
   return axios.get<{ proxies: Record<string, Proxy> }>('/proxies')

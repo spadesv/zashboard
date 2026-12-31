@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.0-r12 (unreleased)
+
+### Improvements
+
+- Refresh Carbon and Glacier colors, controls, and chart labels.
+- Unify translucent headers and proxy group bars across devices.
+- Show the core name when available and link supported cores to their releases in Settings.
+- Link the dashboard revision badge to the changelog.
+
+### Bug Fixes
+
+- Restore desktop background blur and keep it steady when switching between dialogs.
+
 ## 3.31.0-r11
 
 ### Improvements

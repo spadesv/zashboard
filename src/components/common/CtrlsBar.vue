@@ -1,10 +1,7 @@
 <template>
   <div
-    class="mobile-topbar bg-base-100 overlay-glass fixed top-0 right-0 left-0 z-30 pt-[env(safe-area-inset-top,0px)] shadow-xs backdrop-blur-xl"
-    :class="[
-      isMiddleScreen ? 'fixed' : 'sticky',
-      { 'md:bg-base-100/50': !solid, 'mobile-topbar-joined': solid },
-    ]"
+    class="mobile-topbar top-0 right-0 left-0 z-30 pt-[env(safe-area-inset-top,0px)] shadow-xs"
+    :class="[isMiddleScreen ? 'fixed' : 'sticky', { 'mobile-topbar-joined': solid }]"
     ref="ctrlsBarRef"
   >
     <slot></slot>

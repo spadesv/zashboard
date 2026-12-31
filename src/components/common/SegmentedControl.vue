@@ -127,7 +127,10 @@ watch(() => [props.modelValue, props.options, width.value], updateIndicator, {
   gap: 2px;
   border-radius: 0.625rem;
   padding: 3px;
-  background-color: color-mix(in srgb, var(--color-base-content) 6%, transparent);
+  background-color: var(
+    --segment-track,
+    color-mix(in srgb, var(--color-base-content) 6%, transparent)
+  );
 }
 
 .nav-menu-block {
@@ -135,7 +138,7 @@ watch(() => [props.modelValue, props.options, width.value], updateIndicator, {
 }
 
 .nav-indicator {
-  background-color: var(--color-primary);
+  background-color: var(--segment-thumb, var(--color-primary));
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--color-base-content) 5%, transparent),
     0 1px 2px color-mix(in srgb, var(--color-base-content) 10%, transparent);
@@ -178,7 +181,7 @@ watch(() => [props.modelValue, props.options, width.value], updateIndicator, {
 }
 
 .nav-item[aria-selected='true'] {
-  color: var(--color-primary-content);
+  color: var(--segment-text, var(--color-primary-content));
 }
 
 .nav-item[aria-selected='true'] .nav-item-icon {

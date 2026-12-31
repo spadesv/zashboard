@@ -2,6 +2,7 @@ import type { ProbeResult } from '@/helper/connectivity'
 import type {
   Backend,
   BackendType,
+  BackendVersionInfo,
   Config,
   Connection,
   ConnectionRawMessage,
@@ -81,7 +82,7 @@ export interface SystemDriver {
     signal?: AbortSignal,
     authenticate?: boolean,
   ): Promise<ProbeResult>
-  fetchVersion(): Promise<string>
+  fetchVersion(): Promise<BackendVersionInfo>
   upgradeCore(channel: 'release' | 'alpha' | 'auto'): Promise<void>
   restartCore(): Promise<void>
   upgradeUI(): Promise<void>

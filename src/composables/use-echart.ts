@@ -66,31 +66,29 @@ const CHART_COLOR_SCHEMES: Record<ThemeColorScheme, ChartTheme> = {
   },
 }
 
-const seriesColors: Record<string, [string, string, string]> = {
-  'glacier-light': ['#006ac6', '#198040', '#646469'],
-  'glacier-dark': ['#0091ff', '#30d158', '#aeaeb2'],
-  'carbon-light': ['#2563eb', '#7c3aed', '#047857'],
-  'carbon-dark': ['#60a5fa', '#a78bfa', '#34d399'],
-}
-
-const chartPalette = () => {
+const chartPalette = (): ChartTheme => {
   const base = CHART_COLOR_SCHEMES[themeColorScheme.value]
-  const series = Object.hasOwn(seriesColors, theme.value) ? seriesColors[theme.value] : undefined
-  if (!series)
+  const style = getComputedStyle(document.documentElement)
+  const token = (key: string) => style.getPropertyValue('--' + key).trim()
+  const seriesPrimary = token('chart-download')
+  if (!seriesPrimary)
     return { ...base, connections: undefined, ruleHitPrimary: undefined, ruleHitMuted: undefined }
-  const [seriesPrimary, seriesSecondary, connections] = series
-  const ruleHitPrimary = getComputedStyle(document.documentElement)
-    .getPropertyValue('--color-primary')
-    .trim()
+
+  const seriesSecondary = token('chart-upload')
+  const ruleHitPrimary = token('color-primary')
   return {
-    ...base,
     seriesPrimary,
-    seriesPrimaryMuted: seriesPrimary + '40',
+    seriesPrimaryMuted: echarts.color.modifyAlpha(seriesPrimary, 0.25),
     seriesSecondary,
-    seriesSecondaryMuted: seriesSecondary + '40',
-    connections,
-    ruleHitPrimary: ruleHitPrimary || undefined,
-    ruleHitMuted: ruleHitPrimary ? echarts.color.modifyAlpha(ruleHitPrimary, 0.25) : undefined,
+    seriesSecondaryMuted: echarts.color.modifyAlpha(seriesSecondary, 0.25),
+    connections: token('chart-connections'),
+    grid: token('chart-grid') || base.grid,
+    border: token('strong-border') || base.border,
+    textMuted: token('chart-muted') || base.textMuted,
+    text: token('color-base-content'),
+    surface: token('panel-surface'),
+    ruleHitPrimary,
+    ruleHitMuted: echarts.color.modifyAlpha(ruleHitPrimary, 0.25),
   }
 }
 
@@ -100,12 +98,20 @@ export const chartArea = (
   colors: ChartTheme,
 ): InstanceType<typeof echarts.graphic.LinearGradient> =>
   new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-    { offset: 0, color: colors.connections ? line + '50' : line },
-    { offset: 1, color: colors.connections ? line + '00' : muted },
+    { offset: 0, color: colors.connections ? echarts.color.modifyAlpha(line, 0.31) : line },
+    { offset: 1, color: colors.connections ? echarts.color.modifyAlpha(line, 0) : muted },
   ])
 
-export const useChartTheme = (chartRef: ChartElementRef) => {
+export const useChartColors = () => {
   const colors = reactive<ChartTheme>(chartPalette())
+  watch([theme, themeColorScheme], () => Object.assign(colors, chartPalette()), {
+    flush: 'post',
+  })
+  return colors
+}
+
+export const useChartTheme = (chartRef: ChartElementRef) => {
+  const colors = useChartColors()
   const fontFamily = ref('')
 
   const updateFont = () => {
@@ -114,9 +120,6 @@ export const useChartTheme = (chartRef: ChartElementRef) => {
   }
 
   onMounted(updateFont)
-  watch([theme, themeColorScheme], () => Object.assign(colors, chartPalette()), {
-    flush: 'post',
-  })
   watch([font, emoji], () => nextTick(updateFont))
 
   return { colors, fontFamily }

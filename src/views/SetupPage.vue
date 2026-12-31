@@ -1,6 +1,6 @@
 <template>
   <div
-    class="bg-base-200/50 h-full w-full items-center justify-center overflow-auto sm:flex"
+    class="setup-page bg-base-200/50 h-full w-full items-center justify-center overflow-auto sm:flex"
     @keydown.enter="handleSubmit(form)"
   >
     <div class="absolute top-4 right-4 max-sm:hidden">
@@ -10,7 +10,7 @@
       <LanguageSelect />
     </div>
     <div
-      class="border-base-border bg-base-100 mx-auto flex w-96 max-w-[90%] flex-col gap-3 rounded-xl border px-6 py-5 shadow-none max-sm:my-4"
+      class="setup-card border-base-border bg-base-100 mx-auto flex w-96 max-w-[90%] flex-col gap-3 rounded-xl border px-6 py-5 shadow-none max-sm:my-4"
     >
       <h1 class="mb-1 text-lg">{{ $t('setup') }}</h1>
 

@@ -36,10 +36,11 @@ const checkDialog = async (p, width, route) => {
     `(()=>{const m=${dialog},box=m?.querySelector('.modal-box');return !!box && !m.classList.contains('modal-enter-active') && ['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(box).transform)})()`,
   )
   const visual = await p.evaluate(
-    `(()=>{const m=${dialog},box=m.querySelector('.modal-box'),head=m.querySelector('.dialog-heading'),close=head.querySelector('button[aria-label=关闭]'),bg=m.querySelector('.modal-backdrop'),r=box.getBoundingClientRect();return {radius:getComputedStyle(box).borderRadius,blur:getComputedStyle(bg).backdropFilter,shade:getComputedStyle(bg).backgroundColor,heading:Math.round(head.getBoundingClientRect().height),close:Math.round(close.getBoundingClientRect().width),contained:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,covered:bg===document.elementFromPoint(5,5)}})()`,
+    `(()=>{const m=${dialog},box=m.querySelector('.modal-box'),head=m.querySelector('.dialog-heading'),close=head.querySelector('button[aria-label=关闭]'),bg=m.querySelector('.modal-backdrop'),r=box.getBoundingClientRect();return {radius:getComputedStyle(box).borderRadius,pageBlur:getComputedStyle(document.querySelector('.home-page')).filter,blur:getComputedStyle(bg).backdropFilter,shade:getComputedStyle(bg).backgroundColor,heading:Math.round(head.getBoundingClientRect().height),close:Math.round(close.getBoundingClientRect().width),contained:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,covered:bg===document.elementFromPoint(5,5)}})()`,
   )
   assert.equal(visual.radius, '16px')
-  assert.equal(visual.blur, 'blur(8px)')
+  assert.equal(visual.blur, 'none')
+  assert.equal(visual.pageBlur, 'blur(8px)')
   assert.equal(visual.shade, 'rgba(0, 0, 0, 0.3)')
   assert(visual.heading >= 48)
   assert.equal(visual.close, 32)
@@ -147,7 +148,11 @@ try {
         `[...document.querySelectorAll('.modal.modal-open[role=dialog]')].map(e=>({inert:e.inert,blur:getComputedStyle(e.querySelector('.modal-backdrop')).backdropFilter,alpha:getComputedStyle(e).backgroundColor}))`,
       )
       assert.equal(layers.filter((e) => e.inert).length, 1)
-      assert.equal(layers.filter((e) => e.blur === 'blur(8px)').length, 1)
+      assert(layers.every((e) => e.blur === 'none'))
+      assert.equal(
+        await p.evaluate("getComputedStyle(document.querySelector('.home-page')).filter"),
+        'blur(8px)',
+      )
       await key(p, 'Escape')
       await wait(p, "document.querySelectorAll('.modal.modal-open[role=dialog]').length===1")
       await wait(p, "document.activeElement?.title==='源IP标签'")

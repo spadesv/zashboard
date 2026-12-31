@@ -60,7 +60,7 @@ export async function checkThemeSettings(harness) {
       const { echarts } = await import('/src/composables/use-echart.ts')
       const chart = () =>
         echarts.getInstanceByDom(document.querySelectorAll('.charts-card [_echarts_instance_]')[1])
-      window.themeTest = { themeColorScheme, set, send, i18n, chart }
+      window.themeTest = { themeColorScheme, set, send, i18n, chart, defaultTheme: s.defaultTheme }
       s.defaultTheme.value = 'carbon-dark'
     }
     const lateSync = async () => {
@@ -345,6 +345,27 @@ export async function checkThemeSettings(harness) {
       `themeTest.themeColorScheme.value==='light' && document.querySelector('meta[name=theme-color]').content==='rgb(171, 205, 239)' && document.documentElement.style.getPropertyValue('--status-bar-tint')==='rgb(171, 205, 239)'`,
     )
     assert.equal(await run("localStorage['config/default-theme']"), 'Later')
+    for (const [theme, colors] of [
+      ['carbon-light', ['#8b5cf6', '#3b82f6', '#16a34a']],
+      ['carbon-dark', ['#a78bfa', '#60a5fa', '#34d399']],
+      ['glacier-dark', ['#30d158', '#0091ff', '#aeaeb2']],
+      ['glacier-light', ['#34c759', '#0088ff', '#646469']],
+    ]) {
+      await run(`themeTest.defaultTheme.value='${theme}'`)
+      await until(
+        `document.documentElement.dataset.theme==='${theme}' && themeTest.previous===themeTest.chart() && themeTest.chart().getOption().series[0].color.toLowerCase()==='${colors[1]}'`,
+      )
+      assert.deepEqual(
+        await run(`[...document.querySelectorAll('.charts-card-grid > div > div:first-child')].map(e=>{
+        const ctx=document.createElement('canvas').getContext('2d')
+        ctx.fillStyle=getComputedStyle(e).color
+        return ctx.fillStyle
+      })`),
+        colors,
+      )
+    }
+    await run("themeTest.set('default-theme','Later')")
+    await until("document.documentElement.dataset.theme==='Later'")
     await run("document.documentElement.style.fontSize='125%'")
     for (const route of ['connections', 'logs']) {
       await run(`location.hash='#/${route}'`)

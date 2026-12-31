@@ -12,15 +12,11 @@
         >
           <div class="flex w-full flex-col gap-3">
             <div class="flex items-center gap-2 px-1">
-              <a
-                class="flex min-w-0 cursor-pointer items-center gap-2 font-semibold"
-                :href="coreUrl"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span class="shrink-0">{{ $t('backend') }}</span>
-                <BackendVersion class="text-sm font-normal" />
-              </a>
+              <span class="shrink-0 font-semibold">{{ $t('backend') }}</span>
+              <BackendVersion
+                link
+                class="text-sm font-normal"
+              />
             </div>
             <BackendSwitch :show-actions="false" />
           </div>
@@ -164,7 +160,7 @@
 <script setup lang="ts">
 import { can, coreUpgradeAllowed } from '@/assembly/backend'
 import { configs, updateConfigs } from '@/assembly/config'
-import { coreUrl, isCoreUpdateAvailable } from '@/assembly/version'
+import { isCoreUpdateAvailable } from '@/assembly/version'
 import BackendVersion from '@/components/common/BackendVersion.vue'
 import SelectInput, { type SelectOption } from '@/components/common/SelectInput.vue'
 import BackendPortsGrid from '@/components/settings/backend/BackendPortsGrid.vue'

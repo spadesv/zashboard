@@ -7,13 +7,17 @@ import { isNewerRevision, isNewerStableCore } from '@/helper/revision'
 import { i18n } from '@/i18n'
 import { autoUpgradeCore, autoUpgradeDashboard, checkUpgradeCore } from '@/store/settings'
 import { activeBackend, backendSession, backendSignal } from '@/store/setup'
-import type { Backend } from '@/types'
+import type { Backend, BackendVersionInfo } from '@/types'
 import { computed, nextTick, ref } from 'vue'
 import { can, core, Core, coreUpgradeAllowed, resetCore } from './backend'
 import { configs, waitForConfigs } from './config'
 import { driver } from './driver'
 
-export const version = ref()
+const versionInfo = ref<BackendVersionInfo>()
+export const version = computed(() => {
+  const raw = versionInfo.value?.version
+  return typeof raw === 'string' ? raw : ''
+})
 export const isCoreUpdateAvailable = ref(false)
 export const isUIUpdateAvailable = ref(false)
 export const zashboardVersion = ref('v' + __APP_VERSION__)
@@ -48,7 +52,28 @@ export const mihomo = computed<[MIHOMO, string] | undefined>(() => {
   }
 })
 
-export const coreUrl = computed(() => MIHOMO_CHANNEL[mihomo.value?.[0] ?? MIHOMO.Meta].url)
+// API compatibility alone does not identify the running core.
+export const versionBadge = computed(() => {
+  const info = versionInfo.value
+  const raw = version.value
+  if (!info || !raw) return { label: raw }
+
+  const prefix = /^(mihomo|clash[ .-]meta|clash)\b[ :/-]*/i.exec(raw)
+  const identity = info.core || info.name || info.implementation || prefix?.[1]
+  const number = raw.slice(prefix?.[0].length ?? 0)
+  const clash = identity
+    ? /^clash$/i.test(identity)
+    : !info.meta && typeof info.premium === 'boolean'
+  if (clash) return { label: `Clash ${number}` }
+
+  const isMihomo = identity
+    ? /^(mihomo|clash[ .-]meta)$/i.test(identity)
+    : info.meta === true && /^(?:v?\d|alpha\b|beta\b|meta\b|smart\b)/i.test(raw)
+  if (!isMihomo) return { label: raw }
+
+  const channel = /^(?:alpha-)?smart\b/i.test(number) ? MIHOMO.Smart : MIHOMO.Meta
+  return { label: `Mihomo ${number}`, url: MIHOMO_CHANNEL[channel].url }
+})
 
 export const restartCore = () => driver().system.restartCore()
 
@@ -116,10 +141,10 @@ export const upgradeUI = async (automatic = false, onStart?: () => void) => {
 const probeBackendVersion = async (backend: Backend, allowUpgrade: boolean) => {
   const session = backendSession
   const startAt = Date.now()
-  let versionString: string
+  let info: BackendVersionInfo
 
   try {
-    versionString = await driver().system.fetchVersion()
+    info = await driver().system.fetchVersion()
   } catch (e) {
     if (session === backendSession && activeBackend.value === backend) {
       backendProbe.value = {
@@ -134,7 +159,7 @@ const probeBackendVersion = async (backend: Backend, allowUpgrade: boolean) => {
 
   if (session !== backendSession || activeBackend.value !== backend) return
 
-  version.value = versionString
+  versionInfo.value = info
   core.value = detectCore(version.value)
 
   backendProbe.value = {
@@ -182,7 +207,7 @@ export const probeActiveBackend = (allowUpgrade = true) => {
   const backend = activeBackend.value
 
   resetCore()
-  version.value = ''
+  versionInfo.value = undefined
   isCoreUpdateAvailable.value = false
   backendProbe.value = backend
     ? { uuid: backend.uuid, status: 'probing', latency: 0, message: '' }

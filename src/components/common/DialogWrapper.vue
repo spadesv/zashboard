@@ -462,15 +462,6 @@ function enter() {
   opacity: 1;
 }
 
-.modal-enter-active,
-.modal-leave-active {
-  transition: background-color 0.25s ease-out;
-}
-.modal-enter-from,
-.modal-leave-to {
-  background-color: transparent;
-}
-
 .modal-enter-active .modal-box,
 .modal-leave-active .modal-box {
   transition:
@@ -483,8 +474,7 @@ function enter() {
   transform: scale(0.95);
 }
 
-/* Keep the centered desktop dialog and use a single, lighter backdrop. */
-.modal:not(.mobile-sheet)[inert] {
+.modal:not(.mobile-sheet) {
   background-color: transparent;
 }
 .modal:not(.mobile-sheet) .modal-box {
@@ -512,25 +502,12 @@ function enter() {
   width: 32px;
   height: 32px;
 }
-@supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
-  .modal:not(.mobile-sheet) {
-    background-color: transparent;
-  }
-  .modal:not(.mobile-sheet):not([inert]) .modal-backdrop {
-    background: rgb(0 0 0 / 30%);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    transition: opacity 0.25s ease-out;
-  }
-  /* Only fade the backdrop when entering or leaving the dialog stack. */
-  .modal:not(.mobile-sheet, .nested-dialog):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
-    opacity: 0;
-  }
-  /* Custom backgrounds retain their chosen surface opacity, without a second blur. */
-  #app-content .modal:not(.mobile-sheet) .modal-box {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+.modal:not(.mobile-sheet):not([inert]) .modal-backdrop {
+  background: rgb(0 0 0 / 30%);
+  transition: opacity 0.25s ease-out;
+}
+.modal:not(.mobile-sheet, .nested-dialog):is(.modal-enter-from, .modal-leave-to) .modal-backdrop {
+  opacity: 0;
 }
 
 .mobile-sheet.modal {

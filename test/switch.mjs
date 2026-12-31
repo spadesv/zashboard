@@ -30,7 +30,10 @@ try {
   await harness.setMockControl({ rules: [rule('old.example')], ruleDelayMs: 1200 })
   await fetch(second.url + '/__mock/control', {
     method: 'POST',
-    body: JSON.stringify({ rules: [rule('current.example')] }),
+    body: JSON.stringify({
+      rules: [rule('current.example')],
+      versionInfo: { version: 'v2.0', core: 'Other', meta: true },
+    }),
   })
   await page.reload()
   const verify = async (id, count) => {
@@ -84,6 +87,52 @@ try {
     }
   }
   assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('setup/api-list')).length"), 3)
+  // The compatibility driver also accepts unbranded version responses.
+  await page.evaluate("location.hash='#/settings?section=backendSettings'")
+  const checkBadge = async (label, url = null) => {
+    const selector = "document.querySelector('.settings-grid .backend-version')"
+    assert.notEqual(
+      await waitFor(
+        () => page.evaluate(`${selector}?.textContent.trim() === ${JSON.stringify(label)}`),
+        { timeout: 6000 },
+      ),
+      null,
+      label,
+    )
+    assert.equal(await page.evaluate(`${selector}.closest('a')?.href ?? null`), url)
+    assert.equal(
+      await page.evaluate(`${selector}.parentElement.firstElementChild.closest('a')`),
+      null,
+    )
+  }
+  const releases = 'https://github.com/MetaCubeX/mihomo/releases'
+  await checkBadge('Mihomo v1.19.0', releases)
+  const switchTo = async (id) => {
+    await page.evaluate(`(() => {
+      const frame = document.createElement('iframe')
+      document.body.append(frame)
+      frame.contentWindow.localStorage.setItem('setup/active-uuid', '${id}')
+      frame.remove()
+    })()`)
+  }
+  for (const [versionInfo, label, url] of [
+    [{ version: 'v1.19.36', meta: true }, 'Mihomo v1.19.36', releases],
+    [{ version: 'alpha-abc', meta: true }, 'Mihomo alpha-abc', releases],
+    [
+      { version: 'alpha-smart-abc', meta: true },
+      'Mihomo alpha-smart-abc',
+      'https://github.com/vernesong/mihomo/releases',
+    ],
+    [{ version: 'v1.18', premium: false }, 'Clash v1.18'],
+    [{ version: 'v1.19.36' }, 'v1.19.36'],
+  ]) {
+    await switchTo('second')
+    await checkBadge('v2.0')
+    await harness.setMockControl({ versionInfo })
+    await switchTo('perf')
+    await checkBadge(label, url)
+  }
+  console.log('Backend labels and release links follow version metadata across sessions.')
 } finally {
   await second.close()
   await harness.close()

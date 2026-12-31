@@ -98,7 +98,7 @@ const latencyTipAnimationClass = computed(() =>
 )
 
 const cardClass = computed(() => [
-  'relative flex cursor-pointer flex-col items-start rounded-md hover:shadow-sm',
+  'proxy-node relative flex cursor-pointer flex-col items-start rounded-md hover:shadow-sm',
   props.active
     ? 'proxy-active-card bg-primary/95 sm:hover:bg-primary'
     : 'bg-base-200 sm:hover:bg-base-300/50',

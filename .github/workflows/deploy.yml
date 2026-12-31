@@ -56,17 +56,14 @@ jobs:
           body: |
             ### Improvements
 
-            - Refine Glacier and Carbon theme colors, control shapes, switch contrast, and visual consistency.
-            - Polish mobile, tablet, and desktop layouts, navigation, settings controls, and footer alignment.
-            - Improve rule hit chart readability and label positioning on narrow screens.
-            - Refine core and dashboard update indicators and locked states.
-            - Add confirmation before reloading backend configuration.
-            - Refine translations across all four supported languages and synchronize language changes across browser tabs.
+            - Refresh Carbon and Glacier colors, controls, and chart labels.
+            - Unify translucent headers and proxy group bars across devices.
+            - Show the core name when available and link supported cores to their releases in Settings.
+            - Link the dashboard revision badge to the changelog.
 
             ### Bug Fixes
 
-            - Prevent delayed automatic settings imports and synchronization from overwriting newer local settings, including custom themes.
-            - Keep rule hit charts responsive to theme changes while paused.
+            - Restore desktop background blur and keep it steady when switching between dialogs.
 
             Commit `${{ github.sha }}`
 

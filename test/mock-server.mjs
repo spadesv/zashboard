@@ -217,7 +217,8 @@ export const createMockServer = async ({
       return json(res, control)
     }
 
-    if (pathname === '/version') return json(res, { version: 'v1.19.0', meta: true })
+    if (pathname === '/version')
+      return json(res, control.versionInfo ?? { version: 'v1.19.0', meta: true })
     if (pathname === '/configs') {
       // 跟 mihomo 的 PATCH 一样:没送到的字段保持原样,tun 里的子字段也是
       if (req.method === 'PATCH') {

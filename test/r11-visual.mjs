@@ -106,6 +106,13 @@ try {
     }
     await run("location.hash='#/settings'")
     await until("!!document.querySelector('main footer .footer-wordmark')")
+    assert.deepEqual(
+      await run(`(() => {
+      const link=document.querySelector('footer .footer-revision')
+      return [link.href,link.title.endsWith('-'+link.innerText),!!document.querySelector('footer .footer-wordmark').closest('a')]
+    })()`),
+      ['https://github.com/spadesv/zashboard/blob/main/CHANGELOG.md', true, false],
+    )
     const footer = () => {
       const el = document.querySelector('main footer'),
         div = el.querySelector('.footer-divider'),
@@ -212,6 +219,36 @@ try {
         await until(
           `!!document.querySelector('.sidebar .nav-item.router-link-active[data-nav-key="${route}"]') && ${route === 'settings' ? "!!document.querySelector('aside h1')" : "!!document.querySelector('.mobile-topbar')"}`,
         )
+        if (route === 'overview') {
+          await until(
+            "!!document.querySelector('.overview-heading-version')?.textContent.includes('Mihomo')",
+          )
+          assert.equal(
+            await run(
+              "!!document.querySelector('.overview-heading-version').closest('a') || !!document.querySelector('.sidebar a.backend-version')",
+            ),
+            false,
+          )
+          assert.equal(
+            await run("getComputedStyle(document.querySelector('.mobile-topbar')).backdropFilter"),
+            'blur(20px) saturate(1.8)',
+          )
+          if (theme.startsWith('carbon')) {
+            await until(
+              "document.querySelector('.sidebar [aria-current=page]').getAnimations().every(a=>a.transitionProperty!=='color')",
+            )
+            const nav = await run(`(()=>{
+              const style=selector=>getComputedStyle(document.querySelector('.sidebar '+selector))
+              return [style('.nav-indicator').backgroundColor,style('[aria-current=page]').color,style('[aria-current=page] .nav-item-icon').color]
+            })()`)
+            assert.deepEqual(
+              nav,
+              theme === 'carbon-dark'
+                ? ['rgba(0, 0, 0, 0)', 'rgb(170, 179, 255)', 'rgb(139, 149, 255)']
+                : ['rgba(0, 0, 0, 0)', 'rgb(61, 73, 214)', 'rgb(79, 91, 234)'],
+            )
+          }
+        }
         const actual = await run(`(()=> {
           const sidebar = document.querySelector('.sidebar')
           const nav = sidebar.querySelector('.nav-item')

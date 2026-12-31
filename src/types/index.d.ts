@@ -1,3 +1,12 @@
+export type BackendVersionInfo = {
+  version: string
+  meta?: boolean
+  premium?: boolean
+  name?: string
+  core?: string
+  implementation?: string
+}
+
 export type BackendType = 'clash'
 
 export type Backend = {

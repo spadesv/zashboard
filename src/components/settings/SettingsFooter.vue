@@ -3,13 +3,7 @@
     <div
       class="footer-divider via-primary/25 mb-2 h-px bg-linear-to-r from-transparent to-transparent"
     ></div>
-    <a
-      href="https://github.com/spadesv/zashboard/releases/latest"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="zashboardVersion"
-      class="footer-brand min-h-6 text-sm font-medium"
-    >
+    <div class="footer-brand min-h-6 text-sm font-medium">
       <span class="footer-wordmark">
         <svg
           viewBox="105 131 302 250"
@@ -43,11 +37,15 @@
         </svg>
         zashboard
       </span>
-      <span
-        class="footer-revision bg-primary/10 text-primary rounded-full px-2 text-xs leading-5"
-        >{{ revision }}</span
+      <a
+        href="https://github.com/spadesv/zashboard/blob/main/CHANGELOG.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="zashboardVersion"
+        class="footer-revision rounded-full px-2 text-xs leading-5"
+        >{{ revision }}</a
       >
-    </a>
+    </div>
     <div class="credits text-base-content/65 leading-6 text-balance">
       <a
         href="https://github.com/Zephyruso/zashboard"
@@ -112,6 +110,9 @@ const revision = computed(
   flex: none;
 }
 .footer-revision {
+  background-color: light-dark(#e5e5ea, #3a3a3c);
+  color: light-dark(#48484a, #e5e5ea);
+  text-decoration: none;
   grid-column: 3;
   justify-self: start;
   max-width: 100%;
@@ -130,6 +131,7 @@ const revision = computed(
   text-decoration: none;
 }
 
+.footer-revision:hover,
 .credits a:hover {
   color: var(--color-primary);
 }

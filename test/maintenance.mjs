@@ -1346,7 +1346,7 @@ try {
     const app = document.querySelector('#app-content')
     const bar = document.querySelector('.page-tools')
     const grid = document.querySelector('.proxy-page-columns')
-    const read = () => [getComputedStyle(bar).backdropFilter, getComputedStyle(bar).backgroundColor.includes('/ 0.76')]
+    const read = () => [getComputedStyle(bar).backdropFilter, getComputedStyle(bar).backgroundColor.includes('/ 0.4)')]
     const ordinary = read()
     const wasCustom = app.classList.contains('custom-background')
     app.classList.add('custom-background')
@@ -1355,8 +1355,8 @@ try {
     return [ordinary, custom, getComputedStyle(grid).isolation]
   })()`)
   assert.deepEqual(toolbar, [
-    ['blur(16px) saturate(1.25)', true],
-    ['blur(16px) saturate(1.25)', true],
+    ['blur(20px) saturate(1.8)', true],
+    ['blur(20px) saturate(1.8)', true],
     'isolate',
   ])
   await page.evaluate(`${search}.focus()`)

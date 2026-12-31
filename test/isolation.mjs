@@ -230,8 +230,9 @@ try {
   await run(`window.backdropFrames = []
     requestAnimationFrame(function sample() {
       const shades = [...document.querySelectorAll('.modal-open .modal-backdrop')]
-        .map(el => getComputedStyle(el)).filter(style => style.backdropFilter !== 'none')
-      backdropFrames.push(shades.length === 1 && shades[0].opacity === '1')
+        .map(el => getComputedStyle(el)).filter(style => style.backgroundColor === 'rgba(0, 0, 0, 0.3)')
+      backdropFrames.push(shades.length === 1 && shades[0].opacity === '1' &&
+        shades[0].backdropFilter === 'none' && getComputedStyle(document.querySelector('.home-page')).filter === 'blur(8px)')
       window.backdropFrame = requestAnimationFrame(sample)
     })`)
   await openConfirmation()

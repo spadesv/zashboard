@@ -2,7 +2,10 @@
   <div class="charts-card base-container w-full p-4">
     <div class="charts-card-grid grid grid-cols-2 gap-3">
       <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
-        <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
+        <div
+          class="text-xs font-semibold tracking-wider uppercase"
+          :style="{ color: colors.seriesSecondary }"
+        >
           {{ $t('upload') }}
         </div>
         <div class="flex items-baseline gap-1.5">
@@ -24,7 +27,10 @@
       </div>
 
       <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
-        <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
+        <div
+          class="text-xs font-semibold tracking-wider uppercase"
+          :style="{ color: colors.seriesPrimary }"
+        >
           {{ $t('download') }}
         </div>
         <div class="flex items-baseline gap-1.5">
@@ -47,7 +53,10 @@
       <div
         class="charts-card-connections bg-base-200/30 col-span-2 flex flex-col gap-1.5 rounded-xl p-4"
       >
-        <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
+        <div
+          class="text-xs font-semibold tracking-wider uppercase"
+          :style="{ color: colors.connections || colors.seriesPrimary }"
+        >
           {{ $t('connections') }}
         </div>
         <div class="text-3xl font-extralight tabular-nums">
@@ -89,11 +98,13 @@ import {
   formatTimeSeriesTooltipParam,
 } from '@/components/charts/chart-tooltip'
 import type { ChartTooltipParam } from '@/components/charts/chart-types'
+import { useChartColors } from '@/composables/use-echart'
 import { prettyBytesHelper } from '@/helper/utils'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
+const colors = useChartColors()
 
 const splitBytes = (bytes: number) => {
   const str = prettyBytesHelper(bytes, { binary: false })

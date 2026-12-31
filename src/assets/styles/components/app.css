@@ -56,9 +56,12 @@
   border-radius: 0.5rem;
 }
 
+.nav-item[aria-current='page'] .nav-item-icon {
+  color: var(--nav-icon, var(--color-base-content));
+}
 .nav-item[aria-current='page'],
 .nav-item[aria-selected='true'] {
-  color: var(--color-base-content);
+  color: var(--nav-text, var(--color-base-content));
   font-weight: var(--font-weight-medium, 500);
 }
 

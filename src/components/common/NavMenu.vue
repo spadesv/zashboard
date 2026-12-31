@@ -203,8 +203,14 @@ defineExpose({ syncIndicator })
 
 .nav-indicator {
   border-radius: var(--control-radius, 12px);
-  background-color: color-mix(in srgb, var(--color-base-content) 9%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-base-content) 3%, transparent);
+  background-color: var(
+    --nav-selection,
+    color-mix(in srgb, var(--color-base-content) 9%, transparent)
+  );
+  box-shadow: var(
+    --nav-shadow,
+    inset 0 0 0 1px color-mix(in srgb, var(--color-base-content) 3%, transparent)
+  );
 }
 
 nav:has(.nav-menu-collapsed) .nav-indicator {

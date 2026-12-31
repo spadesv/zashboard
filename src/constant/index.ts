@@ -416,16 +416,16 @@ export enum MIHOMO {
 
 export const MIHOMO_CHANNEL: Record<MIHOMO, { url: string; check_update_url: string }> = {
   [MIHOMO.Meta]: {
-    url: 'https://github.com/metacubex/mihomo',
+    url: 'https://github.com/MetaCubeX/mihomo/releases',
     check_update_url: 'https://api.github.com/repos/MetaCubeX/mihomo/releases/latest',
   },
   [MIHOMO.Alpha]: {
-    url: 'https://github.com/metacubex/mihomo',
+    url: 'https://github.com/MetaCubeX/mihomo/releases',
     check_update_url:
       'https://api.github.com/repos/MetaCubeX/mihomo/releases/tags/Prerelease-Alpha',
   },
   [MIHOMO.Smart]: {
-    url: 'https://github.com/vernesong/mihomo',
+    url: 'https://github.com/vernesong/mihomo/releases',
     check_update_url:
       'https://api.github.com/repos/vernesong/mihomo/releases/tags/Prerelease-Alpha',
   },

@@ -14,17 +14,21 @@
           class="toggle"
         />
       </SettingItem>
-      <SettingItem :setting-key="k.defaultTheme">
-        <div class="setting-item-label">
+      <SettingItem
+        :setting-key="k.defaultTheme"
+        class="flex-wrap"
+      >
+        <div class="setting-item-label basis-12">
           {{ $t('defaultTheme') }}
         </div>
-        <div class="join">
+        <div class="join flex max-w-full min-w-0">
           <ThemeSelector
-            class="join-item w-38!"
+            class="join-item w-38! min-w-0"
             v-model:value="defaultTheme"
           />
           <button
-            class="btn btn-sm join-item"
+            class="btn btn-sm join-item shrink-0"
+            :aria-label="$t('customTheme')"
             @click="customThemeModal = !customThemeModal"
           >
             <PlusIcon class="h-4 w-4" />

@@ -24,14 +24,14 @@
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <h1
               v-if="showMobileIndex || !activeCategory"
-              class="settings-heading-name min-w-0 shrink truncate text-base font-semibold"
+              class="settings-heading-name max-w-[65%] min-w-0 shrink-0 truncate text-base font-semibold"
             >
               {{ $t('settings') }}
             </h1>
             <SelectInput
               v-else
               v-model="mobileCategoryKey"
-              class="select-sm max-w-48 min-w-0 shrink font-semibold"
+              class="select-sm w-auto max-w-[65%] min-w-0 shrink-0 font-semibold"
               :aria-label="$t('settingsCategory')"
               :options="categorySelectOptions"
             />
@@ -42,7 +42,7 @@
                 >|</span
               >
               <span
-                class="settings-heading-backend text-base-content/55 flex max-w-[45%] min-w-0 shrink items-center gap-1.5 text-xs"
+                class="settings-heading-backend text-base-content/55 flex max-w-[45%] min-w-0 shrink items-center gap-1.5 overflow-hidden text-xs"
               >
                 <BackendStatusDot
                   :status="connectionStatus"

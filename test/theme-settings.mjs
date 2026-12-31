@@ -125,6 +125,30 @@ export async function checkThemeSettings(harness) {
     }
     await run("location.hash='#/settings?section=generalSettings'")
     await until("!!document.querySelector('[id$=defaultTheme] .join .btn')")
+    await run(
+      `(async()=>{const { activeBackend } = await import('/src/store/setup.ts'); activeBackend.value.label='NanoPi M5 · Home Gateway · Extremely long hostname.example.test';document.querySelector('[id$=defaultTheme]').scrollIntoView({block:'center'})})()`,
+    )
+    const settingsGeometry = () => {
+      const row = document.querySelector('[id$=defaultTheme]')
+      const title = document.querySelector('.settings-heading [role=combobox] span')
+      if (!row || !title) return false
+      const r = row.getBoundingClientRect()
+      const controls = [...row.querySelectorAll('.join button')]
+      return (
+        title.scrollWidth <= title.clientWidth + 1 &&
+        controls.length === 2 &&
+        controls.every((el) => {
+          const box = el.getBoundingClientRect()
+          return (
+            box.width > 0 &&
+            box.left >= r.left - 1 &&
+            box.right <= r.right + 1 &&
+            el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+          )
+        })
+      )
+    }
+    await until(`(${settingsGeometry})()`)
     await run("document.querySelector('[id$=defaultTheme] .join .btn').click()")
     await until("!!document.querySelector('.modal-open input[type=color]')")
     for (const locale of ['en-US', 'zh-CN', 'zh-TW', 'ru-RU']) {

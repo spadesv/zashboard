@@ -20,7 +20,7 @@
       >
         <div
           ref="pageRef"
-          class="absolute flex h-full w-full flex-col overflow-y-auto"
+          class="absolute flex h-full w-full flex-col overflow-x-hidden overflow-y-auto"
         >
           <Transition
             :name="pageTransitionName"

@@ -1,8 +1,7 @@
 <template>
   <div
     ref="scrollContainerRef"
-    class="relative h-full overflow-y-scroll"
-    :class="settingsPaneTransition && 'overflow-x-hidden'"
+    class="relative h-full overflow-x-hidden overflow-y-scroll"
     :style="[padding, showMobileIndex && { scrollPaddingBottom: padding.paddingBottom }]"
   >
     <CtrlsBar v-if="!showSideNavigation">

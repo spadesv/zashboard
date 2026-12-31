@@ -31,6 +31,7 @@ import { useChartTheme, useEChart, echarts, type EChartOption } from '@/composab
 import { isMiddleScreen } from '@/helper/utils'
 import { rules } from '@/assembly/rules'
 import { PauseCircleIcon, PlayCircleIcon } from '@heroicons/vue/24/outline'
+import type { BarSeriesOption } from 'echarts/charts'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { buildRuleCountData, type RuleCountItem, type RuleCountType } from './rule-hit-count'
@@ -58,6 +59,12 @@ watch(
 // Pause data, not the renderer: theme, font and viewport changes stay live.
 const barData = computed(() => pausedData.value ?? liveBarData.value)
 const isEmpty = computed(() => barData.value.length === 0)
+
+// Keep the first value inside the plot, clear of the y-axis ticks.
+const labelLayout: BarSeriesOption['labelLayout'] = ({ dataIndex, rect, labelRect }) => ({
+  hideOverlap: true,
+  dx: dataIndex === 0 ? Math.max(0, (labelRect.width - rect.width) / 2) : 0,
+})
 
 const options = computed<EChartOption>(() => {
   const barTopColor =
@@ -140,7 +147,7 @@ const options = computed<EChartOption>(() => {
           ]),
           borderRadius: [4, 4, 0, 0],
         },
-        labelLayout: { hideOverlap: true },
+        labelLayout,
         label: {
           show: true,
           position: 'top',

@@ -1568,9 +1568,15 @@ try {
       panel.scrollTop = panel.scrollHeight
       results.scrollable = panel.scrollHeight > panel.clientHeight && panel.scrollTop > 0
       key(input, 'Enter')
-      await delay(350)
-      results.select =
-        location.hash !== initialHash && !document.querySelector('.floating-menu-panel')
+      const deadline = performance.now() + 3000
+      do {
+        const target = new URLSearchParams(location.hash.split('?')[1]).get('setting')
+        results.route = location.hash !== initialHash && target === 'proxySettings.proxyFolderMode'
+        results.closed = !document.querySelector('.floating-menu-panel')
+        results.focused = document.activeElement?.id === 'setting-' + target
+        if (results.route && results.closed && results.focused) break
+        await delay(20)
+      } while (performance.now() < deadline)
       return results
     } finally {
       vue.render(null, host)
@@ -1592,7 +1598,9 @@ try {
     ime: [true, 'true'],
     visible: true,
     scrollable: true,
-    select: true,
+    route: true,
+    closed: true,
+    focused: true,
   })
   await controlPage.close()
   await checkThemeSettings(harness)

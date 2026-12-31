@@ -7,6 +7,8 @@ import { backendSignal } from '@/store/setup'
 import { isPlainObject } from 'lodash'
 import { watch } from 'vue'
 import { applyDashboardSettingsToStorage, isDashboardSettings } from './dashboard-settings'
+import { getDashboardSettingsFromStorage } from './utils'
+
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
 export const DEFAULT_SETTINGS_URL = './zashboard-settings.json'
@@ -75,19 +77,21 @@ const themeSyncKeys = [
   'config/dark-theme',
   'config/auto-theme',
   'config/custom-themes',
-] as const
+]
 
-const captureThemeSettings = () =>
-  new Map(themeSyncKeys.map((key) => [key, localStorage.getItem(key)]))
+type SettingsSnapshot = Readonly<Record<string, string>>
 
-type ThemeSnapshot = ReadonlyMap<string, string | null>
-
-// A partial backup may affect a different theme key than the one the user
-// changed (for example, deleting the definition of a newly selected theme).
-const hasStaleThemeOverride = (data: Record<string, string>, initial?: ThemeSnapshot) =>
-  !!initial &&
-  themeSyncKeys.some((key) => localStorage.getItem(key) !== initial.get(key)) &&
-  themeSyncKeys.some((key) => Object.hasOwn(data, key) && localStorage.getItem(key) !== data[key])
+const hasStaleOverride = (data: Record<string, string>, initial?: SettingsSnapshot) => {
+  if (!initial) return false
+  const changed = (key: string) => localStorage.getItem(key) !== (initial[key] ?? null)
+  // A partial backup can remove the definition of a newly selected theme.
+  const themeChanged = themeSyncKeys.some(changed)
+  return Object.keys(data).some(
+    (key) =>
+      localStorage.getItem(key) !== data[key] &&
+      (changed(key) || (themeChanged && themeSyncKeys.includes(key))),
+  )
+}
 
 let currentSync: AbortController | undefined
 
@@ -96,11 +100,13 @@ export const syncSettingsFromCore = async ({
   notify = false,
   confirm = true,
   automatic = false,
+  baseline,
 }: {
   force?: boolean
   notify?: boolean
   confirm?: boolean
   automatic?: boolean
+  baseline?: SettingsSnapshot
 } = {}) => {
   if (automatic && !autoSyncSettings.value) return false
   currentSync?.abort()
@@ -120,8 +126,8 @@ export const syncSettingsFromCore = async ({
       )
     : undefined
   try {
-    const initialThemes = automatic ? captureThemeSettings() : undefined
-    return await runSync(task.signal, { force, notify, confirm }, initialThemes)
+    const initial = automatic ? (baseline ?? getDashboardSettingsFromStorage()) : undefined
+    return await runSync(task.signal, { force, notify, confirm }, initial)
   } finally {
     stop?.()
     backend.removeEventListener('abort', abort)
@@ -131,7 +137,7 @@ export const syncSettingsFromCore = async ({
 const runSync = async (
   signal: AbortSignal,
   { force, notify, confirm }: { force: boolean; notify: boolean; confirm: boolean },
-  initialThemes?: ThemeSnapshot,
+  initial?: SettingsSnapshot,
 ) => {
   if (signal.aborted) return false
   const data = await getSyncedSettings().catch((error) => {
@@ -155,14 +161,13 @@ const runSync = async (
     return false
   }
 
-  // Treat a newer local theme choice during an automatic download as a
-  // declined override, just as with the existing confirmation dialog.
-  const declineStaleTheme = () => {
-    if (!hasStaleThemeOverride(data, initialThemes)) return false
+  // Remember declined backups so they do not prompt again on reload.
+  const declineStaleOverride = () => {
+    if (!hasStaleOverride(data, initial)) return false
     autoSyncSettingsHash.value = newHash
     return true
   }
-  if (declineStaleTheme()) return false
+  if (declineStaleOverride()) return false
 
   if (
     confirm &&
@@ -172,7 +177,7 @@ const runSync = async (
     return false
   }
 
-  if (signal.aborted || declineStaleTheme()) return false
+  if (signal.aborted || declineStaleOverride()) return false
   applyDashboardSettingsToStorage(data)
   autoSyncSettingsHash.value = newHash
 
@@ -198,9 +203,11 @@ const getImportOverriddenKeys = (settings: Record<string, unknown>) => {
 let currentImport: AbortController | undefined
 
 export const importSettingsFromUrl = async ({
+  baseline,
   force = false,
   confirm = true,
 }: {
+  baseline?: SettingsSnapshot
   force?: boolean
   confirm?: boolean
 } = {}) => {
@@ -219,7 +226,7 @@ export const importSettingsFromUrl = async ({
       task.signal,
       force,
       confirm,
-      force ? undefined : captureThemeSettings(),
+      force ? undefined : (baseline ?? getDashboardSettingsFromStorage()),
     )
   } finally {
     stop()
@@ -232,7 +239,7 @@ const runImport = async (
   signal: AbortSignal,
   force: boolean,
   confirm: boolean,
-  initialThemes?: ThemeSnapshot,
+  initial?: SettingsSnapshot,
 ) => {
   const errorHandler = () => {
     showNotification({
@@ -269,12 +276,12 @@ const runImport = async (
     return false
   }
 
-  const declineStaleTheme = () => {
-    if (!hasStaleThemeOverride(settings, initialThemes)) return false
+  const declineStaleOverride = () => {
+    if (!hasStaleOverride(settings, initial)) return false
     autoImportSettingsHash.value = newHash
     return true
   }
-  if (declineStaleTheme()) return false
+  if (declineStaleOverride()) return false
 
   const accepted =
     !confirm ||
@@ -283,7 +290,7 @@ const runImport = async (
       'importSettingsConfirm',
       signal,
     ))
-  if (signal.aborted || declineStaleTheme()) return false
+  if (signal.aborted || declineStaleOverride()) return false
   if (!accepted) {
     autoImportSettingsHash.value = newHash
     return false
@@ -300,4 +307,18 @@ const runImport = async (
   autoImportSettingsHash.value = newHash
   location.reload()
   return true
+}
+
+// Both sources belong to the same startup, even when the first download is slow.
+export const loadStartupSettings = async () => {
+  if (!autoImportSettings.value && !autoSyncSettings.value) return
+  const baseline = getDashboardSettingsFromStorage()
+  if (autoImportSettings.value && (await importSettingsFromUrl({ baseline }))) return
+  if (autoSyncSettings.value) {
+    try {
+      await syncSettingsFromCore({ automatic: true, baseline })
+    } catch (e) {
+      console.error('Failed to auto-sync settings on app load:', e)
+    }
+  }
 }

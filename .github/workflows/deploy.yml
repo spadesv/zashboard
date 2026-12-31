@@ -41,31 +41,31 @@ jobs:
           test ! -e dist.zip
           zip -qr dist.zip dist
           unzip -tq dist.zip
-          echo "SHA256=$(sha256sum dist.zip | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          sha256sum dist.zip > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          echo "SHA256=$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
         if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
-          files: dist.zip
+          name: ${{ github.ref_name }}
+          files: |
+            dist.zip
+            SHA256SUMS
           body: |
-            ### Features
+            ### Improvements
 
-            - Introduce Glacier and Carbon in light and dark modes, retain the original Light and Dark themes, and automatically migrate selections from retired presets.
-            - Refine theme-aware chart colors, controls, and status indicators.
-            - Improve search and filter layouts in Connections and Logs, especially on smaller screens.
-            - Refine dashboard and core version displays, update indicators, and the Settings footer.
-            - Localize the custom theme editor in all supported languages.
+            - Refine Glacier and Carbon theme colors, control shapes, switch contrast, and visual consistency.
+            - Polish mobile, tablet, and desktop layouts, navigation, settings controls, and footer alignment.
+            - Improve rule hit chart readability and label positioning on narrow screens.
+            - Refine core and dashboard update indicators and locked states.
+            - Add confirmation before reloading backend configuration.
 
             ### Bug Fixes
 
-            - Restore smooth desktop dialog transitions and reliable keyboard focus restoration.
-            - Fix clipped controls and titles on narrow screens with larger text.
-            - Preserve custom themes and recover gracefully from invalid or outdated theme settings when importing or syncing preferences.
-            - Match the status bar to the selected built-in theme at startup.
-            - Improve automatic recovery after extended connection interruptions.
-
-            Thanks to Zephyruso and all contributors. Carbon theme inspired by luci-theme-carbon (https://github.com/mrjoechen/luci-theme-carbon).
+            - Prevent delayed automatic settings imports and synchronization from overwriting newer local settings, including custom themes.
+            - Keep rule hit charts responsive to theme changes while paused.
 
             Commit `${{ github.sha }}`
 

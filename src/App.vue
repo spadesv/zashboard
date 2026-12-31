@@ -16,12 +16,7 @@ import { showUpdateConfigModal, showUpgradeCoreModal } from '@/helper/backend-ac
 import ConfirmDialogHost from './components/common/ConfirmDialogHost.vue'
 import { useKeyboard } from './composables/use-keyboard'
 import { EMOJIS, FONTS } from './constant'
-import {
-  autoImportSettings,
-  autoSyncSettings,
-  importSettingsFromUrl,
-  syncSettingsFromCore,
-} from './helper/auto-import-settings'
+import { loadStartupSettings } from './helper/auto-import-settings'
 import { backgroundImage } from './helper/indexeddb'
 import { initNotification } from './helper/notification'
 import { getBackendFromUrl } from './helper/utils'
@@ -112,19 +107,7 @@ watch(
 )
 autoSwitchToURLBackendIfExists()
 
-onMounted(async () => {
-  if (autoImportSettings.value) {
-    await importSettingsFromUrl()
-  }
-
-  if (autoSyncSettings.value) {
-    try {
-      await syncSettingsFromCore({ automatic: true })
-    } catch (e) {
-      console.error('Failed to auto-sync settings on app load:', e)
-    }
-  }
-})
+onMounted(loadStartupSettings)
 
 useAppearanceVars()
 useKeyboard()

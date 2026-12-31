@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.31.0-r11
+
+### Improvements
+
+- Refine Glacier and Carbon theme colors, control shapes, switch contrast, and visual consistency.
+- Polish mobile, tablet, and desktop layouts, navigation, settings controls, and footer alignment.
+- Improve rule hit chart readability and label positioning on narrow screens.
+- Refine core and dashboard update indicators and locked states.
+- Add confirmation before reloading backend configuration.
+
+### Bug Fixes
+
+- Prevent delayed automatic settings imports and synchronization from overwriting newer local settings, including custom themes.
+- Keep rule hit charts responsive to theme changes while paused.
+
 ## 3.31.0-r10
 
 ### Features

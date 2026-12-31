@@ -176,6 +176,54 @@ export async function checkThemeSettings(harness) {
       }
     }
     assert.deepEqual(await run(`(${lateImport})()`), [false, 'other', true, false, true, true])
+    const startupConflicts = async () => {
+      const sync = await import('/src/helper/auto-import-settings.ts')
+      const { driver } = await import('/src/assembly/driver/index.ts')
+      const system = driver().system
+      const getStorage = system.getStorage
+      const fetch = window.fetch
+      const flags = [sync.autoImportSettings, sync.autoSyncSettings, sync.skipSyncSettingsConfirm]
+      const previous = flags.map((flag) => flag.value)
+      const udp = 'config/auto-disconnect-idle-udp'
+      const theme = 'config/default-theme'
+      const saved = [
+        udp,
+        theme,
+        'cache/auto-sync-settings-hash',
+        'cache/auto-import-settings-hash',
+      ].map((key) => [key, localStorage.getItem(key)])
+      try {
+        for (const flag of flags) flag.value = true
+        let reads = 0
+        system.getStorage = async () => {
+          reads++
+          return { [theme]: 'glacier-dark' }
+        }
+        window.fetch = async () => {
+          localStorage.setItem(theme, 'carbon-light')
+          return Response.json({ [theme]: 'dark' })
+        }
+        await sync.loadStartupSettings()
+        const selected = localStorage.getItem(theme)
+
+        localStorage.setItem(udp, 'false')
+        system.getStorage = async () => {
+          localStorage.setItem(udp, 'true')
+          return { [udp]: 'false' }
+        }
+        const applied = await sync.syncSettingsFromCore({ automatic: true, confirm: false })
+        return [reads, selected, applied, localStorage.getItem(udp)]
+      } finally {
+        window.fetch = fetch
+        system.getStorage = getStorage
+        flags.forEach((flag, index) => (flag.value = previous[index]))
+        for (const [key, value] of saved) {
+          if (value === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, value)
+        }
+      }
+    }
+    assert.deepEqual(await run(`(${startupConflicts})()`), [1, 'carbon-light', false, 'true'])
     const actionStates = async () => {
       const { activeBackend } = await import('/src/store/setup.ts')
       const { isCoreUpdateAvailable } = await import('/src/assembly/version.ts')
@@ -239,7 +287,28 @@ export async function checkThemeSettings(harness) {
         const frozen = option().series[0].data[0]
         host.querySelector('button').click()
         await wait(() => option()?.series[0].data[0] === 99)
-        return [frozen, option().series[0].data[0]]
+        const resumed = option().series[0].data[0]
+        rules.value = Array.from({ length: 16 }, (_, i) => ({
+          ...rule(i ? 7000 - i : 1410000)[0],
+          payload: 'demo-' + i,
+        }))
+        await wait(() => option()?.series[0].data[0] === 1410000)
+        const gaps = []
+        for (const width of [220, 290, 330]) {
+          host.style.width = width + 'px'
+          chart().resize({ width })
+          const labels = chart().getZr().storage.getDisplayList(true)
+          const bounds = (text) => {
+            const label = labels.find((item) => item.style?.text === text)
+            if (!label) throw new Error('Missing rule chart label: ' + text)
+            const rect = label.getBoundingRect().clone()
+            rect.applyTransform(label.getComputedTransform())
+            return rect
+          }
+          const tick = bounds('1,500,000')
+          gaps.push(bounds('1410000').x - tick.x - tick.width)
+        }
+        return { frozen, resumed, gaps }
       } finally {
         vue.render(null, host)
         host.remove()
@@ -247,7 +316,12 @@ export async function checkThemeSettings(harness) {
         defaultTheme.value = oldTheme
       }
     }
-    assert.deepEqual(await run(`(${pausedChart})()`), [42, 99])
+    const { frozen, resumed, gaps } = await run(`(${pausedChart})()`)
+    assert.deepEqual([frozen, resumed], [42, 99])
+    assert.ok(
+      gaps.every((gap) => gap > 0),
+      'Rule values must clear the y-axis: ' + gaps,
+    )
     await run(`(${prepare})()`)
     await until(
       "document.documentElement.dataset.theme==='carbon-dark' && getComputedStyle(document.querySelector('#app-content')).backgroundColor==='rgb(24, 26, 34)'",

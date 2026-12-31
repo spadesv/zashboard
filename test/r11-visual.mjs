@@ -188,6 +188,64 @@ try {
         `Compact toolbar at ${width}×${height}, touch=${touch}`,
       )
     }
+    // Desktop navigation must use the same theme shape as segmented controls.
+    await p.call('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+    await p.call('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await run("themeStorage.setItem('config/is-sidebar-collapsed', 'false')")
+    await run("location.hash='#/settings?section=backendSettings'")
+    await until(
+      "!!document.querySelector('aside h1') && !!document.querySelector('aside .nav-item')",
+    )
+    for (const theme of themes) {
+      await run(
+        `themeStorage.setItem('config/default-theme', ${JSON.stringify(theme)});themeStorage.setItem('config/dark-theme', ${JSON.stringify(theme)})`,
+      )
+      await until(`document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
+      const radius = theme.startsWith('glacier') ? '999px' : '12px'
+      for (const route of ['overview', 'proxies', 'connections', 'logs', 'rules', 'settings']) {
+        await run(`location.hash='#/${route}'`)
+        await until(
+          `!!document.querySelector('.sidebar .nav-item.router-link-active[data-nav-key="${route}"]') && ${route === 'settings' ? "!!document.querySelector('aside h1')" : "!!document.querySelector('.mobile-topbar')"}`,
+        )
+        const actual = await run(`(()=> {
+          const sidebar = document.querySelector('.sidebar')
+          const nav = sidebar.querySelector('.nav-item')
+          const indicator = sidebar.querySelector('.nav-indicator')
+          const root = document.querySelector('${route === 'settings' ? 'aside' : '.mobile-topbar'}')
+          const radius = e => getComputedStyle(e).borderTopLeftRadius
+          const controls = [...root.querySelectorAll('.btn:not(.btn-circle,.btn-square,.join-item),.input:not(.join-item),.select:not(.join-item),.nav-menu-horizontal .nav-item,.nav-menu-horizontal .nav-indicator')]
+            .filter(e => e.getBoundingClientRect().width > 0)
+          const heading = root.querySelector('h1')
+          const search = root.querySelector('.input')
+          const menu = root.querySelector('nav')
+          return {
+            nav: radius(nav),
+            indicator: radius(indicator),
+            capsule: controls.every(e => Number.parseFloat(radius(e)) >= 999),
+            title: heading?.textContent.trim(),
+            headingAligned: heading && search ? Math.abs(heading.getBoundingClientRect().left - search.getBoundingClientRect().left) < 1 : undefined,
+            searchAdjacent: heading ? heading.nextElementSibling?.contains(search) : undefined,
+            menuRadius: menu ? radius(menu.querySelector('.nav-item')) : undefined,
+            menuIndicator: menu ? radius(menu.querySelector('.nav-indicator')) : undefined,
+          }
+        })()`)
+        assert.equal(actual.nav, radius, `${theme} ${route} sidebar`)
+        assert.equal(actual.indicator, radius, `${theme} ${route} sidebar indicator`)
+        if (theme.startsWith('glacier')) assert(actual.capsule, `${theme} ${route} controls`)
+        if (route === 'settings') {
+          assert.equal(actual.title, '设置')
+          assert.equal(actual.headingAligned, true)
+          assert.equal(actual.searchAdjacent, true)
+          assert.equal(actual.menuRadius, radius)
+          assert.equal(actual.menuIndicator, radius)
+        }
+      }
+    }
     console.log(
       'Six themes: joined-control radii, alignment, toggle semantics, tablet toolbar, and footer passed.',
     )

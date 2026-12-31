@@ -131,23 +131,7 @@
         v-if="showSideNavigation"
         class="bg-base-200 sticky top-6 flex h-[calc(100dvh-3rem)] min-h-0 flex-col overflow-y-auto rounded-xl p-2"
       >
-        <div class="mb-4 px-2">
-          <h1 class="text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
-          <div
-            v-if="activeBackend"
-            class="text-base-content/55 mt-1 flex min-w-0 items-center gap-1.5 text-sm"
-          >
-            <BackendStatusDot
-              :status="connectionStatus"
-              :show-latency="false"
-            />
-            <span
-              class="min-w-0 truncate"
-              @mouseenter="checkTruncation"
-              >{{ connectedBackendLabel }}</span
-            >
-          </div>
-        </div>
+        <h1 class="mb-3 text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
 
         <SettingsSearch
           class="mb-3"
@@ -233,8 +217,6 @@
 </template>
 
 <script setup lang="ts">
-import { backendProbe } from '@/assembly/version'
-import BackendStatusDot from '@/components/common/BackendStatusDot.vue'
 import CtrlsBar from '@/components/common/CtrlsBar.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
 import BackendSettings from '@/components/settings/backend/BackendSettings.vue'
@@ -245,17 +227,14 @@ import ProxiesSettings from '@/components/settings/proxies/ProxiesSettings.vue'
 import SettingsCustomizationDialog from '@/components/settings/SettingsCustomizationDialog.vue'
 import SettingsFooter from '@/components/settings/SettingsFooter.vue'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
-import type { ReachabilityStatus } from '@/composables/use-backend-reachability'
 import NavMenu, { type NavMenuItem } from '@/components/common/NavMenu.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
-import { checkTruncation } from '@/helper/tooltip'
 import { settingsPaneTransition } from '@/helper/page-transition'
 import { useSettingsSection } from '@/composables/use-settings-section'
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { SETTINGS_CATEGORIES, SETTINGS_MENU_LABELS } from '@/config/settings-items'
 import { SETTINGS_MENU_KEY } from '@/constant'
-import { getLabelFromBackend, isMiddleScreen, isPWA } from '@/helper/utils'
-import { activeBackend, activeUuid } from '@/store/setup'
+import { isMiddleScreen, isPWA } from '@/helper/utils'
 import {
   AdjustmentsHorizontalIcon,
   ArrowPathIcon,
@@ -285,17 +264,6 @@ const toolbarRef = ref<HTMLDivElement>()
 const sectionPaneRef = ref<HTMLDivElement>()
 const { width } = useElementSize(scrollContainerRef)
 const { padding } = usePaddingForViews({ offsetTop: 0, offsetBottom: 8 })
-
-const connectedBackendLabel = computed(() =>
-  activeBackend.value ? getLabelFromBackend(activeBackend.value) : '',
-)
-const connectionStatus = computed<ReachabilityStatus>(() => {
-  const probe = backendProbe.value
-  if (probe?.uuid !== activeUuid.value) return 'idle'
-  if (probe.status === 'connected') return 'online'
-  if (probe.status === 'failed') return 'offline'
-  return 'checking'
-})
 
 const customizationOpen = ref(false)
 const mobileSearchOpen = ref(false)

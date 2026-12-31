@@ -4,7 +4,7 @@
       <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
         <div
           class="text-xs font-semibold tracking-wider uppercase"
-          :style="{ color: colors.seriesSecondary }"
+          :style="{ color: `var(--chart-upload-label, ${colors.seriesSecondary})` }"
         >
           {{ $t('upload') }}
         </div>
@@ -29,7 +29,7 @@
       <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
         <div
           class="text-xs font-semibold tracking-wider uppercase"
-          :style="{ color: colors.seriesPrimary }"
+          :style="{ color: `var(--chart-download-label, ${colors.seriesPrimary})` }"
         >
           {{ $t('download') }}
         </div>
@@ -55,7 +55,9 @@
       >
         <div
           class="text-xs font-semibold tracking-wider uppercase"
-          :style="{ color: colors.connections || colors.seriesPrimary }"
+          :style="{
+            color: `var(--chart-connections-label, ${colors.connections || colors.seriesPrimary})`,
+          }"
         >
           {{ $t('connections') }}
         </div>

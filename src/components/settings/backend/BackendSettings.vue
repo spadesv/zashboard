@@ -14,7 +14,7 @@
             <div class="flex items-center gap-2 px-1">
               <span class="shrink-0 font-semibold">{{ $t('backend') }}</span>
               <BackendVersion
-                link
+                variant="settings"
                 class="text-sm font-normal"
               />
             </div>

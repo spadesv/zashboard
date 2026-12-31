@@ -33,8 +33,18 @@ const checkDialog = async (p, width, route) => {
   // Inspect only once the dialog has reached its final rendered state.
   await wait(
     p,
-    `(()=>{const m=${dialog},box=m?.querySelector('.modal-box');return !!box && !m.classList.contains('modal-enter-active') && ['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(box).transform)})()`,
+    `(()=>{const m=${dialog},box=m?.querySelector('.modal-box');return !!box && !m.classList.contains('modal-enter-active') && ['none','matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(box).transform) && getComputedStyle(document.querySelector('.home-page')).filter==='blur(8px)'})()`,
   )
+  if (width === 1920) {
+    assert.equal(
+      await p.evaluate("getComputedStyle(document.querySelector('#app-content')).backgroundImage"),
+      'none',
+    )
+    assert.match(
+      await p.evaluate("getComputedStyle(document.querySelector('.home-page')).backgroundImage"),
+      /favicon\.svg/,
+    )
+  }
   const visual = await p.evaluate(
     `(()=>{const m=${dialog},box=m.querySelector('.modal-box'),head=m.querySelector('.dialog-heading'),close=head.querySelector('button[aria-label=关闭]'),bg=m.querySelector('.modal-backdrop'),r=box.getBoundingClientRect();return {radius:getComputedStyle(box).borderRadius,pageBlur:getComputedStyle(document.querySelector('.home-page')).filter,blur:getComputedStyle(bg).backdropFilter,shade:getComputedStyle(bg).backgroundColor,heading:Math.round(head.getBoundingClientRect().height),close:Math.round(close.getBoundingClientRect().width),contained:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1,covered:bg===document.elementFromPoint(5,5)}})()`,
   )
@@ -78,6 +88,7 @@ try {
       viewport: { width, height, mobile: false },
       settings: {
         'config/language': 'zh-CN',
+        'config/custom-background-image': width === 1920 ? './favicon.svg' : '',
         'config/split-overview-page': 'true',
         'config/is-sidebar-collapsed': String(collapsed),
         'config/auto-theme': 'false',

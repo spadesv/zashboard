@@ -58,8 +58,10 @@ export async function checkThemeSettings(harness) {
         )
       const original = JSON.parse(storage['config/custom-themes'])
       const { echarts } = await import('/src/composables/use-echart.ts')
-      const chart = () =>
-        echarts.getInstanceByDom(document.querySelectorAll('.charts-card [_echarts_instance_]')[1])
+      const chart = (index = 1) =>
+        echarts.getInstanceByDom(
+          document.querySelectorAll('.charts-card [_echarts_instance_]')[index],
+        )
       window.themeTest = { themeColorScheme, set, send, i18n, chart, defaultTheme: s.defaultTheme }
       s.defaultTheme.value = 'carbon-dark'
     }
@@ -356,13 +358,44 @@ export async function checkThemeSettings(harness) {
         `document.documentElement.dataset.theme==='${theme}' && themeTest.previous===themeTest.chart() && themeTest.chart().getOption().series[0].color.toLowerCase()==='${colors[1]}'`,
       )
       assert.deepEqual(
-        await run(`[...document.querySelectorAll('.charts-card-grid > div > div:first-child')].map(e=>{
-        const ctx=document.createElement('canvas').getContext('2d')
-        ctx.fillStyle=getComputedStyle(e).color
-        return ctx.fillStyle
-      })`),
+        await run('[0,1,2].map(i=>themeTest.chart(i).getOption().series[0].color.toLowerCase())'),
         colors,
       )
+      const labels = () => {
+        const ctx = document.createElement('canvas').getContext('2d')
+        const luminance = () => {
+          const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (byte) => {
+            const c = byte / 255
+            return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b
+        }
+        return [...document.querySelectorAll('.charts-card-grid > div > div:first-child')].map(
+          (el) => {
+            // Composite translucent cards over black for the darkest possible light surface.
+            ctx.fillStyle = 'black'
+            ctx.fillRect(0, 0, 1, 1)
+            for (const surface of [el.closest('.charts-card'), el.parentElement]) {
+              ctx.fillStyle = getComputedStyle(surface).backgroundColor
+              ctx.fillRect(0, 0, 1, 1)
+            }
+            const bg = luminance()
+            ctx.fillStyle = getComputedStyle(el).color
+            ctx.fillRect(0, 0, 1, 1)
+            return { color: ctx.fillStyle, contrast: (bg + 0.05) / (luminance() + 0.05) }
+          },
+        )
+      }
+      const result = await run(`(${labels})()`)
+      assert.equal(result.length, 3)
+      if (theme.endsWith('-light')) {
+        console.log(theme, 'chart label contrast', result)
+        assert.ok(result.every((label) => label.contrast >= 4.5))
+      } else
+        assert.deepEqual(
+          result.map((label) => label.color),
+          colors,
+        )
     }
     await run("themeTest.set('default-theme','Later')")
     await until("document.documentElement.dataset.theme==='Later'")

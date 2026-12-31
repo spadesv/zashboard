@@ -233,6 +233,12 @@ try {
             await run("getComputedStyle(document.querySelector('.mobile-topbar')).backdropFilter"),
             'blur(20px) saturate(1.8)',
           )
+          assert.equal(
+            await run(
+              "!!document.querySelector('.sidebar .backend-version svg') && document.querySelector('.sidebar .backend-version').textContent.trim()==='v1.19.0'",
+            ),
+            true,
+          )
           if (theme.startsWith('carbon')) {
             await until(
               "document.querySelector('.sidebar [aria-current=page]').getAnimations().every(a=>a.transitionProperty!=='color')",

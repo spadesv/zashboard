@@ -120,15 +120,18 @@ useKeyboard()
     :class="[
       'bg-base-100 flex w-screen overflow-hidden',
       fontClassName,
-      backgroundImage && 'custom-background bg-cover bg-center',
+      backgroundImage && 'custom-background',
     ]"
-    :style="[backgroundImage, { height: 'var(--app-height, 100dvh)' }]"
+    style="height: var(--app-height, 100dvh)"
   >
     <div
       aria-hidden="true"
       class="status-bar-tint"
     />
-    <RouterView />
+    <RouterView
+      :class="backgroundImage && 'bg-cover bg-center'"
+      :style="backgroundImage"
+    />
     <BackendSwitchToast />
     <BackendConnectionError />
     <BackendManager />

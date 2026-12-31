@@ -96,6 +96,10 @@
 }
 
 :root:is([data-theme='glacier-light'], [data-theme='carbon-light']) {
+  --chart-upload-label: color-mix(in srgb, var(--chart-upload) 60%, black);
+  --chart-download-label: color-mix(in srgb, var(--chart-download) 66%, black);
+  --chart-connections-label: color-mix(in srgb, var(--chart-connections) 64%, black);
+
   .toggle:not(:disabled, :checked) {
     background-color: color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content));
   }

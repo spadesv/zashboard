@@ -4,7 +4,7 @@
     <BackendSwitch />
     <div class="flex items-center gap-2">
       <SidebarButtons />
-      <BackendVersion />
+      <BackendVersion variant="sidebar" />
     </div>
   </div>
 </template>

@@ -6,7 +6,7 @@ import { createMockServer } from './mock-server.mjs'
 const harness = await startHarness({ groups: 2, nodes: 3, connections: 2 })
 const second = await createMockServer({ groups: 5, nodes: 3, connections: 2 })
 try {
-  const page = await harness.openProxiesPage()
+  const page = await harness.openProxiesPage({ settings: { 'config/split-overview-page': 'true' } })
   await page.evaluate(`(() => {
     const [first] = JSON.parse(localStorage.getItem('setup/api-list'))
     localStorage.setItem('setup/api-list', JSON.stringify([
@@ -89,16 +89,17 @@ try {
   assert.equal(await page.evaluate("JSON.parse(localStorage.getItem('setup/api-list')).length"), 3)
   // The compatibility driver also accepts unbranded version responses.
   await page.evaluate("location.hash='#/settings?section=backendSettings'")
-  const checkBadge = async (label, url = null) => {
+  const checkBadge = async (raw, url = null) => {
     const selector = "document.querySelector('.settings-grid .backend-version')"
     assert.notEqual(
       await waitFor(
-        () => page.evaluate(`${selector}?.textContent.trim() === ${JSON.stringify(label)}`),
+        () => page.evaluate(`${selector}?.textContent.trim() === ${JSON.stringify(raw)}`),
         { timeout: 6000 },
       ),
       null,
-      label,
+      raw,
     )
+    assert.equal(await page.evaluate(`!!${selector}.querySelector('svg')`), true)
     assert.equal(await page.evaluate(`${selector}.closest('a')?.href ?? null`), url)
     assert.equal(
       await page.evaluate(`${selector}.parentElement.firstElementChild.closest('a')`),
@@ -106,7 +107,7 @@ try {
     )
   }
   const releases = 'https://github.com/MetaCubeX/mihomo/releases'
-  await checkBadge('Mihomo v1.19.0', releases)
+  await checkBadge('v1.19.0', releases)
   const switchTo = async (id) => {
     await page.evaluate(`(() => {
       const frame = document.createElement('iframe')
@@ -130,7 +131,26 @@ try {
     await checkBadge('v2.0')
     await harness.setMockControl({ versionInfo })
     await switchTo('perf')
-    await checkBadge(label, url)
+    await checkBadge(versionInfo.version, url)
+    await page.evaluate("location.hash='#/overview'")
+    assert.notEqual(
+      await waitFor(
+        () =>
+          page.evaluate(
+            `document.querySelector('.overview-heading-version')?.textContent.trim() === ${JSON.stringify(label)}`,
+          ),
+        { timeout: 6000 },
+      ),
+      null,
+      label,
+    )
+    assert.equal(
+      await page.evaluate(
+        "!!document.querySelector('.overview-heading-version svg, a.overview-heading-version')",
+      ),
+      false,
+    )
+    await page.evaluate("location.hash='#/settings?section=backendSettings'")
   }
   console.log('Backend labels and release links follow version metadata across sessions.')
 } finally {

@@ -61,6 +61,7 @@ jobs:
             - Improve rule hit chart readability and label positioning on narrow screens.
             - Refine core and dashboard update indicators and locked states.
             - Add confirmation before reloading backend configuration.
+            - Refine translations across all four supported languages and synchronize language changes across browser tabs.
 
             ### Bug Fixes
 

@@ -162,13 +162,16 @@
   box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 35%), rgb(255 255 255 / 3.5%));
 }
 
-/* The mobile chrome shares one glass material; desktop and mobile sheets keep their own. */
-@media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+/* Touch toolbars share icon sizing, independently of their glass material. */
+@media (width < 48rem), (pointer: coarse) {
   .mobile-topbar .btn-circle.btn-sm > svg {
     width: 20px;
     height: 20px;
   }
+}
 
+/* The mobile chrome shares one glass material; desktop and mobile sheets keep their own. */
+@media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
   .mobile-topbar,
   #app-content.custom-background .mobile-topbar {
     background-color: color-mix(in srgb, var(--color-base-100) 76%, transparent);

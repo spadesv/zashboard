@@ -83,7 +83,7 @@ try {
           aligned: Math.abs(a.x - b.x) < 1 && Math.abs(a.right - b.right) < 1,
           switched: style.backgroundColor === expected && toggle.checked,
           toolbar: [...document.querySelectorAll('.settings-heading .btn-circle svg')].every(
-            (e) => e.getBoundingClientRect().width === 20,
+            (e) => Number.parseFloat(getComputedStyle(e).width) === 20,
           ),
           statusRemoved: !document.querySelector(
             '.settings-heading-backend,.settings-heading-separator',
@@ -150,8 +150,46 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 1200))
     if (process.env.R11_SCREENSHOTS)
       await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-rule-count.png`)
+    // The compact toolbar is also used at tablet widths. Exercise real
+    // pointer media queries rather than assuming a mobile viewport is touch.
+    for (const [width, height, touch, expected] of [
+      [768, 1024, true, 20],
+      [834, 1194, true, 20],
+      [844, 390, true, 20],
+      [834, 1194, false, 16],
+    ]) {
+      await p.call('Emulation.setDeviceMetricsOverride', {
+        width,
+        height,
+        deviceScaleFactor: 1,
+        mobile: touch,
+      })
+      await p.call('Emulation.setTouchEmulationEnabled', {
+        enabled: touch,
+        ...(touch ? { maxTouchPoints: 5 } : {}),
+      })
+      await run("location.hash='#/settings?section=generalSettings'")
+      await until(
+        `innerWidth === ${width} && matchMedia('(pointer: coarse)').matches === ${touch} && !!document.querySelector('[id$=defaultTheme] .join button') && document.querySelectorAll('.settings-heading .btn-circle svg').length === 3`,
+      )
+      const controls =
+        await run(`[...document.querySelectorAll('.settings-heading .btn-circle')].map(button => ({
+        icon: Number.parseFloat(getComputedStyle(button.querySelector('svg')).width),
+        target: Number.parseFloat(getComputedStyle(button).width),
+      }))`)
+      assert.equal(controls.length, 3)
+      assert.deepEqual(
+        controls,
+        [
+          { icon: 20, target: 36 },
+          { icon: expected, target: 36 },
+          { icon: expected, target: 36 },
+        ],
+        `Compact toolbar at ${width}×${height}, touch=${touch}`,
+      )
+    }
     console.log(
-      'Six themes: joined-control radii, alignment, toggle semantics, toolbar, and footer passed.',
+      'Six themes: joined-control radii, alignment, toggle semantics, tablet toolbar, and footer passed.',
     )
   } finally {
     await p.close()

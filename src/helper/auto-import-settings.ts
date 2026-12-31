@@ -70,18 +70,65 @@ const getOverriddenSettingKeys = (settings: Record<string, unknown>) => {
   )
 }
 
+const themeSyncKeys = [
+  'config/default-theme',
+  'config/dark-theme',
+  'config/auto-theme',
+  'config/custom-themes',
+] as const
+
+let currentSync: AbortController | undefined
+
 export const syncSettingsFromCore = async ({
   force = false,
   notify = false,
   confirm = true,
+  automatic = false,
 }: {
   force?: boolean
   notify?: boolean
   confirm?: boolean
   preserveAutoSyncSetting?: boolean
+  automatic?: boolean
 } = {}) => {
-  const signal = backendSignal.value
-  const data = await getSyncedSettings()
+  if (automatic && !autoSyncSettings.value) return false
+  currentSync?.abort()
+  const task = new AbortController()
+  currentSync = task
+  const backend = backendSignal.value
+  const abort = () => task.abort()
+  if (backend.aborted) abort()
+  else backend.addEventListener('abort', abort, { once: true })
+  const stop = automatic
+    ? watch(
+        autoSyncSettings,
+        (enabled) => {
+          if (!enabled) abort()
+        },
+        { flush: 'sync' },
+      )
+    : undefined
+  try {
+    const initialThemes = automatic
+      ? new Map(themeSyncKeys.map((key) => [key, localStorage.getItem(key)]))
+      : undefined
+    return await runSync(task.signal, { force, notify, confirm }, initialThemes)
+  } finally {
+    stop?.()
+    backend.removeEventListener('abort', abort)
+    if (currentSync === task) currentSync = undefined
+  }
+}
+const runSync = async (
+  signal: AbortSignal,
+  { force, notify, confirm }: { force: boolean; notify: boolean; confirm: boolean },
+  initialThemes?: ReadonlyMap<string, string | null>,
+) => {
+  if (signal.aborted) return false
+  const data = await getSyncedSettings().catch((error) => {
+    if (signal.aborted) return null
+    throw error
+  })
 
   if (signal.aborted) return false
   if (data == null || (isPlainObject(data) && !Object.keys(data).length)) {
@@ -99,6 +146,21 @@ export const syncSettingsFromCore = async ({
     return false
   }
 
+  // Treat a newer local theme choice during an automatic download as a
+  // declined override, just as with the existing confirmation dialog.
+  const localThemeChanged = () =>
+    initialThemes &&
+    [...initialThemes].some(([key, initial]) => {
+      const current = localStorage.getItem(key)
+      return Object.hasOwn(data, key) && current !== initial && current !== data[key]
+    })
+  const declineStaleTheme = () => {
+    if (!localThemeChanged()) return false
+    autoSyncSettingsHash.value = newHash
+    return true
+  }
+  if (declineStaleTheme()) return false
+
   if (
     confirm &&
     !(await confirmSettingsOverride(getOverriddenSettingKeys(data), 'syncSettingsConfirm', signal))
@@ -107,7 +169,7 @@ export const syncSettingsFromCore = async ({
     return false
   }
 
-  if (signal.aborted) return false
+  if (signal.aborted || declineStaleTheme()) return false
   applyDashboardSettingsToStorage(data)
   autoSyncSettingsHash.value = newHash
 

@@ -69,23 +69,31 @@ const isDNSCacheFlushing = ref(false)
 const isFakeIPFlushing = ref(false)
 const isSmartWeightsFlushing = ref(false)
 
+const confirmingActions = new Set<Ref<boolean>>()
+
 const runOnce = async (
   label: string,
   running: Ref<boolean>,
   request: () => Promise<unknown>,
   successMessage: string,
   afterSuccess?: () => void,
-  confirm?: { title: string; message: string },
+  confirm?: { title: string; message: string; confirmText?: string },
 ) => {
   const signal = backendSignal.value
-  if (running.value) return
+  if (running.value || confirmingActions.has(running)) return
   if (confirm) {
-    const { confirmed } = await showConfirmDialog({
-      signal,
-      title: i18n.global.t(confirm.title),
-      message: i18n.global.t(confirm.message),
-    })
-    if (!confirmed || signal.aborted || running.value) return
+    confirmingActions.add(running)
+    try {
+      const { confirmed } = await showConfirmDialog({
+        signal,
+        title: i18n.global.t(confirm.title),
+        message: i18n.global.t(confirm.message),
+        confirmText: confirm.confirmText ? i18n.global.t(confirm.confirmText) : undefined,
+      })
+      if (!confirmed || signal.aborted || running.value) return
+    } finally {
+      confirmingActions.delete(running)
+    }
   }
   running.value = true
   const notifyKey = notifyActionPending(label)
@@ -162,6 +170,11 @@ export const backendActions = computed<BackendAction[]>(() => {
           reloadConfigs,
           'reloadConfigsSuccess',
           reloadAll,
+          {
+            title: 'reloadConfigs',
+            message: 'reloadConfigsConfirm',
+            confirmText: 'reloadConfigsAction',
+          },
         ),
     })
   }

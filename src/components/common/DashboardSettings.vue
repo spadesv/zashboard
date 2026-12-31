@@ -367,7 +367,7 @@ watch(autoSyncSettings, async (value, oldValue) => {
   isStorageSubmitting.value = true
   try {
     dashboardSettingsDialogShow.value = false
-    await syncSettingsFromCore()
+    await syncSettingsFromCore({ automatic: true })
   } catch (e) {
     notifyRequestError(e)
   } finally {

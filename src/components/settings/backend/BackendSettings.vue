@@ -12,23 +12,15 @@
         >
           <div class="flex w-full flex-col gap-3">
             <div class="flex items-center gap-2 px-1">
-              <div class="indicator max-w-full min-w-0">
-                <span
-                  v-if="isCoreUpdateAvailable"
-                  class="indicator-item top-1 -right-1 flex"
-                >
-                  <span class="bg-secondary absolute h-2 w-2 animate-ping rounded-full"></span>
-                  <span class="bg-secondary h-2 w-2 rounded-full"></span>
-                </span>
-                <a
-                  class="flex min-w-0 cursor-pointer items-center gap-2 font-semibold"
-                  :href="coreUrl"
-                  target="_blank"
-                >
-                  <span class="shrink-0">{{ $t('backend') }}</span>
-                  <BackendVersion class="text-sm font-normal" />
-                </a>
-              </div>
+              <a
+                class="flex min-w-0 cursor-pointer items-center gap-2 font-semibold"
+                :href="coreUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="shrink-0">{{ $t('backend') }}</span>
+                <BackendVersion class="text-sm font-normal" />
+              </a>
             </div>
             <BackendSwitch :show-actions="false" />
           </div>
@@ -47,9 +39,10 @@
           <div class="setting-item-label">{{ $t(action.label) }}</div>
           <button
             :class="[
-              'btn btn-sm min-w-11',
+              'btn btn-sm relative min-w-11',
               action.key === k.upgradeCore &&
-                (action.locked ? 'disabled:bg-error/10 disabled:text-error' : 'btn-primary'),
+                action.locked &&
+                'disabled:bg-error/10 disabled:text-error',
             ]"
             :disabled="action.running || action.locked"
             :aria-label="$t(action.label)"
@@ -64,6 +57,10 @@
               v-else
               class="h-4 w-4"
             />
+            <span
+              v-if="action.key === k.upgradeCore && !action.locked && isCoreUpdateAvailable"
+              class="upgrade-available-indicator pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current"
+            ></span>
           </button>
         </SettingItem>
       </div>

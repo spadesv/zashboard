@@ -35,32 +35,12 @@
               :aria-label="$t('settingsCategory')"
               :options="categorySelectOptions"
             />
-            <template v-if="activeBackend">
-              <span
-                class="settings-heading-separator text-base-content/30 shrink-0"
-                aria-hidden="true"
-                >|</span
-              >
-              <span
-                class="settings-heading-backend text-base-content/55 flex max-w-[45%] min-w-0 shrink items-center gap-1.5 overflow-hidden text-xs"
-              >
-                <BackendStatusDot
-                  :status="connectionStatus"
-                  :show-latency="false"
-                />
-                <span
-                  class="min-w-0 truncate"
-                  @mouseenter="checkTruncation"
-                  >{{ connectedBackendLabel }}</span
-                >
-              </span>
-            </template>
           </div>
 
           <button
             v-if="!showMobileIndex"
             type="button"
-            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            class="btn btn-circle btn-sm shrink-0"
             :class="mobileSearchOpen && 'btn-active'"
             :aria-label="$t('searchSettings')"
             @click="mobileSearchOpen = !mobileSearchOpen"
@@ -70,7 +50,7 @@
           <button
             v-if="isPWA"
             type="button"
-            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            class="btn btn-circle btn-sm shrink-0"
             :title="$t('refresh')"
             @click="refreshPages"
           >
@@ -78,7 +58,7 @@
           </button>
           <button
             type="button"
-            class="btn btn-circle btn-ghost btn-sm shrink-0"
+            class="btn btn-circle btn-sm shrink-0"
             :title="$t('customizeSettingsPage')"
             @click="customizationOpen = true"
           >
@@ -498,17 +478,6 @@ watch(
   font-weight: 600;
 }
 
-.settings-heading-separator {
-  width: 1px;
-  height: 15px;
-  font-size: 0;
-  background: color-mix(in srgb, var(--color-base-content) 22%, transparent);
-}
-
-.settings-heading-backend {
-  font-size: 13px;
-}
-
 .settings-heading .btn-circle {
   width: 36px;
   height: 36px;
@@ -525,6 +494,9 @@ watch(
 @media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
   .settings-heading {
     min-height: 56px;
+  }
+  .settings-heading-name {
+    font-size: 20px;
   }
 }
 

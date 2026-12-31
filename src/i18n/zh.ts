@@ -137,6 +137,8 @@ const zh: LANG_MESSAGE = {
   backgroundSaveFailed: '无法读取或保存背景图片，已保留原设置。',
   dashboardVersion: '面板版本',
   upgradeDashboard: '升级面板',
+  reloadConfigsConfirm: '将重新加载当前配置，网络连接可能短暂中断。',
+  reloadConfigsAction: '重载',
   reloadConfigs: '重载配置',
   updateConfigs: '更新配置',
   updateConfigsSuccess: '配置更新成功',

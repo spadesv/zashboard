@@ -63,6 +63,57 @@ export async function checkThemeSettings(harness) {
       window.themeTest = { themeColorScheme, set, send, i18n, chart }
       s.defaultTheme.value = 'carbon-dark'
     }
+    const lateSync = async () => {
+      const { autoSyncSettings, syncSettingsFromCore } =
+        await import('/src/helper/auto-import-settings.ts')
+      const { defaultTheme, darkTheme } = await import('/src/store/settings.ts')
+      const { driver } = await import('/src/assembly/driver/index.ts')
+      const { nextTick } = await import(
+        performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name
+      )
+      const system = driver().system
+      const original = system.getStorage
+      const originalAuto = autoSyncSettings.value
+      const originalDefault = defaultTheme.value
+      const originalDark = darkTheme.value
+      const originalHash = localStorage.getItem('cache/auto-sync-settings-hash')
+      const results = []
+      const response = { 'config/default-theme': 'light', 'config/dark-theme': 'dark' }
+      try {
+        for (const scenario of ['disabled', 'newer-selection']) {
+          autoSyncSettings.value = true
+          defaultTheme.value = 'glacier-light'
+          darkTheme.value = 'glacier-dark'
+          await nextTick()
+          let resolveRead
+          system.getStorage = () =>
+            new Promise((resolve) => {
+              resolveRead = resolve
+            })
+          const pending = syncSettingsFromCore({ automatic: true, confirm: false })
+          for (let attempt = 0; !resolveRead && attempt < 100; attempt++)
+            await new Promise((resolve) => setTimeout(resolve, 10))
+          if (!resolveRead) throw new Error('Sync read did not start')
+          if (scenario === 'disabled') autoSyncSettings.value = false
+          else defaultTheme.value = 'glacier-dark'
+          await nextTick()
+          resolveRead({ ...response })
+          results.push([await pending, defaultTheme.value, darkTheme.value])
+        }
+        return results
+      } finally {
+        system.getStorage = original
+        autoSyncSettings.value = originalAuto
+        defaultTheme.value = originalDefault
+        darkTheme.value = originalDark
+        if (originalHash === null) localStorage.removeItem('cache/auto-sync-settings-hash')
+        else localStorage.setItem('cache/auto-sync-settings-hash', originalHash)
+      }
+    }
+    assert.deepEqual(await run(`(${lateSync})()`), [
+      [false, 'glacier-light', 'glacier-dark'],
+      [false, 'glacier-dark', 'glacier-dark'],
+    ])
     await run(`(${prepare})()`)
     await until(
       "document.documentElement.dataset.theme==='carbon-dark' && getComputedStyle(document.querySelector('#app-content')).backgroundColor==='rgb(24, 26, 34)'",

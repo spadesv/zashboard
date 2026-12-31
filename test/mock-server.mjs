@@ -185,6 +185,7 @@ export const createMockServer = async ({
   const counters = {
     tests: 0,
     restarts: 0,
+    reloads: 0,
     versions: 0,
     upgrades: 0,
     trafficStreams: 0,
@@ -203,6 +204,7 @@ export const createMockServer = async ({
     }
     if (pathname === '/version') counters.versions++
     if (pathname === '/restart') counters.restarts++
+    if (pathname === '/configs' && req.method === 'PUT') counters.reloads++
     if (pathname === '/upgrade') counters.upgrades++
     if (pathname.endsWith('/delay') || pathname.endsWith('/healthcheck')) counters.tests++
     if (pathname === '/configs' && req.method === 'PUT' && control.reloadError) {

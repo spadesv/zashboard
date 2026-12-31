@@ -1618,3 +1618,6 @@ await import('./desktop-ui.mjs')
 
 // Ensure unsupported GPU initialization falls back without an unhandled rejection.
 await import('./earth-fallback.mjs')
+
+// Verify the production theme controls and footer geometry.
+await import('./r11-visual.mjs')

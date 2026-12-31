@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict'
+import { waitFor } from './lib/cdp.mjs'
+import { startHarness } from './lib/harness.mjs'
+
+const h = await startHarness({ groups: 3, nodes: 6, connections: 2 })
+const counts = [
+  14496, 7344, 7025, 3424, 3238, 1444, 1214, 1078, 1000, 856, 645, 333, 272, 206, 179, 139,
+]
+const rules = counts.map((hitCount, index) => ({
+  uuid: String(index),
+  index,
+  type: 'GeoSite',
+  payload: 'demo-' + index,
+  proxy: 'DIRECT',
+  size: 1,
+  extra: { disabled: false, hitCount, missCount: 0, hitAt: '', missAt: '' },
+}))
+const themes = ['light', 'dark', 'glacier-light', 'glacier-dark', 'carbon-light', 'carbon-dark']
+try {
+  await h.setMockControl({ rules })
+  const p = await h.openProxiesPage({
+    viewport: { width: 390, height: 844, mobile: true },
+    settings: {
+      'config/language': 'zh-CN',
+      'config/auto-theme': 'true',
+      'config/default-theme': 'light',
+      'config/dark-theme': 'light',
+      'config/check-upgrade-core': 'false',
+      'config/auto-ip-check': 'false',
+      'config/auto-connection-check': 'false',
+      'config/split-overview-page': 'true',
+      'config/overview-card-order': JSON.stringify(
+        [
+          'ChartsCard',
+          'NetworkCard',
+          'EarthGlobeCard',
+          'TopologyCharts',
+          'ProviderTrafficOverview',
+          'ConnectionHistory',
+          'RuleHitCountCard',
+        ].map((card) => ({ card, visible: card === 'RuleHitCountCard' })),
+      ),
+    },
+  })
+  try {
+    const run = p.evaluate
+    const until = async (expr) =>
+      assert.notEqual(await waitFor(() => run(expr), { timeout: 10000 }), null, expr)
+    await run(
+      "(()=>{const frame=document.createElement('iframe');frame.hidden=true;document.body.append(frame);window.themeStorage=frame.contentWindow.localStorage})()",
+    )
+    await run("location.hash='#/settings?section=generalSettings'")
+    await until("!!document.querySelector('[id$=defaultTheme] .join button')")
+    for (const theme of themes) {
+      await run(
+        `themeStorage.setItem('config/default-theme', ${JSON.stringify(theme)});themeStorage.setItem('config/dark-theme',${JSON.stringify(theme)})`,
+      )
+      await until(`document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
+      const geometry = () => {
+        const group = document.querySelector('[id$=defaultTheme] .join')
+        const [select, plus] = group.querySelectorAll('button')
+        const dark = document.querySelector('[id$=darkTheme] [role=combobox]')
+        const toggle = document.querySelector('[id$=autoSwitchTheme] input')
+        const style = getComputedStyle(toggle)
+        const swatch = document.createElement('i')
+        swatch.style.backgroundColor = document.documentElement.dataset.theme.startsWith('glacier')
+          ? 'var(--color-success)'
+          : document.documentElement.dataset.theme.startsWith('carbon')
+            ? 'var(--color-primary)'
+            : 'var(--color-base-100)'
+        document.body.append(swatch)
+        const expected = getComputedStyle(swatch).backgroundColor
+        swatch.remove()
+        const a = group.getBoundingClientRect(),
+          b = dark.getBoundingClientRect()
+        return {
+          radii: [
+            getComputedStyle(select).borderTopLeftRadius,
+            getComputedStyle(select).borderTopRightRadius,
+            getComputedStyle(plus).borderTopLeftRadius,
+            getComputedStyle(plus).borderTopRightRadius,
+          ],
+          aligned: Math.abs(a.x - b.x) < 1 && Math.abs(a.right - b.right) < 1,
+          switched: style.backgroundColor === expected && toggle.checked,
+          toolbar: [...document.querySelectorAll('.settings-heading .btn-circle svg')].every(
+            (e) => e.getBoundingClientRect().width === 20,
+          ),
+          statusRemoved: !document.querySelector(
+            '.settings-heading-backend,.settings-heading-separator',
+          ),
+        }
+      }
+      // The switch animates its background color; wait until the actual rendered color settles.
+      await until(`(${geometry})().switched`)
+      const actual = await run(`(${geometry})()`)
+      const radius = theme.startsWith('glacier') ? '999px' : '10px'
+      assert.deepEqual(actual, {
+        radii: [radius, '0px', '0px', radius],
+        aligned: true,
+        switched: true,
+        toolbar: true,
+        statusRemoved: true,
+      })
+      if (process.env.R11_SCREENSHOTS)
+        await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-${theme}-settings.png`)
+    }
+    await run("location.hash='#/settings'")
+    await until("!!document.querySelector('main footer .footer-wordmark')")
+    const footer = () => {
+      const el = document.querySelector('main footer'),
+        div = el.querySelector('.footer-divider'),
+        brand = el.querySelector('.footer-wordmark'),
+        credits = el.querySelector('.credits')
+      const center = (e) => {
+        const r = e.getBoundingClientRect()
+        return r.x + r.width / 2
+      }
+      const page = el.getBoundingClientRect()
+      return {
+        logo: brand.querySelector('svg').getBoundingClientRect().width,
+        text: getComputedStyle(brand).fontSize,
+        line: div.getBoundingClientRect().width,
+        centered: Math.abs(center(brand) - (page.x + page.width / 2)) < 0.5,
+        optical:
+          Math.abs(center(div) - center(credits)) < 0.5 &&
+          Math.abs(center(div) - center(brand) - 10) < 0.5,
+        credit: credits.innerText.trim().replace(/\s+/g, ' '),
+        title: getComputedStyle(document.querySelector('.settings-heading-name')).fontSize,
+      }
+    }
+    assert.deepEqual(await run(`(${footer})()`), {
+      logo: 14,
+      text: '14px',
+      line: 72,
+      centered: true,
+      optical: true,
+      credit: 'Zephyruso · Fork by SpadesV · MIT',
+      title: '20px',
+    })
+    if (process.env.R11_SCREENSHOTS)
+      await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-footer.png`)
+    await run("location.hash='#/overview'")
+    await until(
+      "!!document.querySelector('[data-page-swipe-ignore] [_echarts_instance_]') && document.body.innerText.includes('规则命中统计')",
+    )
+    await run('document.fonts.ready')
+    await until(
+      "(() => { const r = document.querySelector('[data-page-swipe-ignore] [_echarts_instance_]')?.getBoundingClientRect(); return r && r.x >= 0 && r.right <= innerWidth && r.width > 200 })()",
+    )
+    await new Promise((resolve) => setTimeout(resolve, 1200))
+    if (process.env.R11_SCREENSHOTS)
+      await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-rule-count.png`)
+    console.log(
+      'Six themes: joined-control radii, alignment, toggle semantics, toolbar, and footer passed.',
+    )
+  } finally {
+    await p.close()
+  }
+} finally {
+  await h.close()
+}

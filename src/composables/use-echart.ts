@@ -5,12 +5,21 @@ import { useElementSize } from '@vueuse/core'
 import { BarChart, LineChart, SankeyChart } from 'echarts/charts'
 import { GridComponent, TooltipComponent } from 'echarts/components'
 import * as echarts from 'echarts/core'
+import { LabelLayout } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
 import { debounce } from 'lodash'
 import type { ComputedRef, Ref } from 'vue'
 import { nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 
-echarts.use([BarChart, LineChart, SankeyChart, GridComponent, TooltipComponent, CanvasRenderer])
+echarts.use([
+  BarChart,
+  LineChart,
+  SankeyChart,
+  GridComponent,
+  TooltipComponent,
+  CanvasRenderer,
+  LabelLayout,
+])
 
 export type EChart = echarts.ECharts
 export type EChartOption = echarts.EChartsCoreOption
@@ -19,6 +28,8 @@ type ChartElementRef = Ref<HTMLElement | null | undefined>
 
 export interface ChartTheme {
   connections?: string
+  ruleHitPrimary?: string
+  ruleHitMuted?: string
   seriesPrimary: string
   seriesPrimaryMuted: string
   seriesSecondary: string
@@ -65,8 +76,12 @@ const seriesColors: Record<string, [string, string, string]> = {
 const chartPalette = () => {
   const base = CHART_COLOR_SCHEMES[themeColorScheme.value]
   const series = Object.hasOwn(seriesColors, theme.value) ? seriesColors[theme.value] : undefined
-  if (!series) return { ...base, connections: undefined }
+  if (!series)
+    return { ...base, connections: undefined, ruleHitPrimary: undefined, ruleHitMuted: undefined }
   const [seriesPrimary, seriesSecondary, connections] = series
+  const ruleHitPrimary = getComputedStyle(document.documentElement)
+    .getPropertyValue('--color-primary')
+    .trim()
   return {
     ...base,
     seriesPrimary,
@@ -74,6 +89,8 @@ const chartPalette = () => {
     seriesSecondary,
     seriesSecondaryMuted: seriesSecondary + '40',
     connections,
+    ruleHitPrimary: ruleHitPrimary || undefined,
+    ruleHitMuted: ruleHitPrimary ? echarts.color.modifyAlpha(ruleHitPrimary, 0.25) : undefined,
   }
 }
 

@@ -137,6 +137,9 @@ const en = {
   backgroundSaveFailed: 'Unable to read or save the background image. Your settings are unchanged.',
   dashboardVersion: 'Dashboard version',
   upgradeDashboard: 'Upgrade dashboard',
+  reloadConfigsConfirm:
+    'Reload the current configuration. Network connectivity may be briefly interrupted.',
+  reloadConfigsAction: 'Reload',
   reloadConfigs: 'Reload configs',
   updateConfigs: 'Update configs',
   updateConfigsSuccess: 'Configs updated successfully',

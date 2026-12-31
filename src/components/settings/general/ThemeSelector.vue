@@ -1,7 +1,7 @@
 <template>
   <SelectInput
     v-model="theme"
-    class="select select-sm w-48"
+    class="select select-sm w-48 max-w-full min-w-0"
     :options="themes"
     panel-class="p-0!"
     option-class="rounded-none!"

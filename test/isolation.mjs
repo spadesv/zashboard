@@ -78,8 +78,22 @@ try {
   await run("location.hash='#/settings?section=backendSettings'")
   const button = (label) => `document.querySelector('button[aria-label="${label}"]')`
   await until(button('Reload configs') + '!=null')
-  await run(button('Reload configs') + '.click()')
+  const reloadButton = button('Reload configs')
+  const reloadConfirm =
+    "[...document.querySelectorAll('.modal-open .confirm-actions button')].find(b=>b.innerText.trim()==='Reload')"
+  const reloadCancel =
+    "[...document.querySelectorAll('.modal-open .confirm-actions button')].find(b=>b.innerText.trim()==='Cancel')"
+  await run(reloadButton + '.click()')
+  await until(reloadConfirm + '!=null')
+  assert.equal(h.mock.counters.reloads, 0)
+  await run(reloadCancel + '.click()')
+  await until("!document.querySelector('.modal-open')")
+  assert.equal(h.mock.counters.reloads, 0)
+  await run(reloadButton + '.click()')
+  await until(reloadConfirm + '!=null')
+  await run(reloadConfirm + '.click()')
   await until("document.body.innerText.includes('plain text')")
+  assert.equal(h.mock.counters.reloads, 1)
   const literal = await run("document.body.textContent.includes('<b data-audit>plain text</b>')")
   const parsed = await run("!!document.querySelector('.app-toast [data-audit]')")
   await run(button('Restart core') + '.click()')
@@ -98,7 +112,7 @@ try {
   const textButton = (text) =>
     `[...document.querySelectorAll('button')].find(b=>b.innerText.trim()===${JSON.stringify(text)})`
   await until(upgrade + '?.disabled')
-  await until('document.querySelector(".indicator .animate-ping")!=null')
+  assert.equal(await run(upgrade + ".querySelector('.upgrade-available-indicator')!=null"), false)
   await run(upgrade + '.click()')
   assert.equal(await run(textButton('Stable (Release)') + '!=null'), false)
   assert.equal(b.counters.upgrades + h.mock.counters.upgrades, 0)
@@ -109,13 +123,13 @@ try {
   const checkAppearance = async (locked) => {
     const actual = await run(`(b => {
       const expected = document.createElement('span')
-      expected.style.color = b.disabled ? 'var(--color-error)' : 'var(--color-primary-content)'
+      expected.style.color = 'var(--color-error)'
       expected.style.backgroundColor = b.disabled
         ? 'color-mix(in oklab, var(--color-error) 10%, transparent)'
-        : 'var(--color-primary)'
+        : 'transparent'
       b.appendChild(expected)
       const style = getComputedStyle(b)
-      const target = getComputedStyle(expected)
+      const target = b.disabled ? getComputedStyle(expected) : getComputedStyle(document.querySelector('button[aria-label="Restart core"]'))
       const colors = style.color === target.color && style.backgroundColor === target.backgroundColor
       expected.remove()
       return [b.disabled, colors, b.offsetWidth, b.offsetHeight, b.querySelector('svg').getBoundingClientRect().width]
@@ -158,7 +172,12 @@ try {
   assert.ok(await run(upgrade + ' !== document.activeElement'))
   await change('perf')
   await until(upgrade + '?.disabled===false')
-  await until('document.querySelector(".indicator .animate-ping")!=null')
+  await until(upgrade + ".querySelector('.upgrade-available-indicator')!=null")
+  assert.ok(
+    await run(
+      `(b=>{const r=b.getBoundingClientRect(),d=b.querySelector('.upgrade-available-indicator').getBoundingClientRect();return d.left>=r.left && d.right<=r.right && d.top>=r.top && d.bottom<=r.bottom})(${upgrade})`,
+    ),
+  )
   assert.equal(await run(automatic + '.checked'), false)
   assert.equal(h.mock.counters.upgrades, 1)
   assert.equal(b.counters.upgrades, 0)

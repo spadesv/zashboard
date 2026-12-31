@@ -18,12 +18,12 @@
         :setting-key="k.defaultTheme"
         class="flex-wrap"
       >
-        <div class="setting-item-label basis-12">
+        <div class="setting-item-label shrink-0 whitespace-nowrap">
           {{ $t('defaultTheme') }}
         </div>
-        <div class="join flex max-w-full min-w-0">
+        <div class="join flex w-48 max-w-full min-w-0">
           <ThemeSelector
-            class="join-item w-38! min-w-0"
+            class="join-item w-auto! min-w-0 flex-1"
             v-model:value="defaultTheme"
           />
           <button
@@ -39,8 +39,9 @@
       <SettingItem
         :setting-key="k.darkTheme"
         :when="autoTheme"
+        class="flex-wrap"
       >
-        <div class="setting-item-label">
+        <div class="setting-item-label shrink-0 whitespace-nowrap">
           {{ $t('darkTheme') }}
         </div>
         <ThemeSelector v-model:value="darkTheme" />

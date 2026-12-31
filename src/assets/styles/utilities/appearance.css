@@ -164,6 +164,11 @@
 
 /* The mobile chrome shares one glass material; desktop and mobile sheets keep their own. */
 @media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+  .mobile-topbar .btn-circle.btn-sm > svg {
+    width: 20px;
+    height: 20px;
+  }
+
   .mobile-topbar,
   #app-content.custom-background .mobile-topbar {
     background-color: color-mix(in srgb, var(--color-base-100) 76%, transparent);

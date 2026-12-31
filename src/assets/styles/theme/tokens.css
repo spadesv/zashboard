@@ -13,6 +13,13 @@
 
 :root:is([data-theme='glacier-light'], [data-theme='glacier-dark']) {
   --control-radius: 999px;
+  --switch-on: var(--color-success);
+  --switch-radius: var(--control-radius);
+  --switch-thumb-radius: var(--control-radius);
+
+  .join {
+    --join-r: var(--control-radius);
+  }
 
   :is(
     .card,
@@ -28,6 +35,44 @@
   .nav-menu-horizontal,
   .nav-menu-horizontal :is(.nav-item, .nav-indicator) {
     border-radius: var(--control-radius);
+  }
+}
+
+:root:is([data-theme='carbon-light'], [data-theme='carbon-dark']) {
+  --switch-on: var(--color-primary);
+  --switch-radius: 8px;
+  --switch-thumb-radius: 6px;
+}
+
+:root:is(
+  [data-theme='glacier-light'],
+  [data-theme='glacier-dark'],
+  [data-theme='carbon-light'],
+  [data-theme='carbon-dark']
+) {
+  /* State controls follow the theme, while ordinary action buttons remain neutral. */
+  .toggle:not(:disabled) {
+    border-radius: var(--switch-radius);
+    background-color: var(--color-base-300);
+    border-color: transparent;
+  }
+  .toggle:not(:disabled)::before {
+    border-radius: var(--switch-thumb-radius);
+    background-color: #fff;
+  }
+  .toggle:not(:disabled):checked {
+    background-color: var(--switch-on);
+  }
+  .checkbox:not(:disabled):checked {
+    --input-color: var(--color-primary);
+    color: var(--color-primary-content);
+  }
+  .radio:not(:disabled):checked {
+    --input-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+  .range:not(:disabled) {
+    color: var(--color-primary);
   }
 }
 

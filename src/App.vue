@@ -119,7 +119,7 @@ onMounted(async () => {
 
   if (autoSyncSettings.value) {
     try {
-      await syncSettingsFromCore()
+      await syncSettingsFromCore({ automatic: true })
     } catch (e) {
       console.error('Failed to auto-sync settings on app load:', e)
     }

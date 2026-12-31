@@ -50,8 +50,12 @@ const barData = computed(() =>
 const isEmpty = computed(() => barData.value.length === 0)
 
 const options = computed<EChartOption>(() => {
-  const barTopColor = props.type === 'hit' ? colors.seriesPrimaryMuted : colors.seriesSecondaryMuted
-  const barBottomColor = props.type === 'hit' ? colors.seriesPrimary : colors.seriesSecondary
+  const barTopColor =
+    props.type === 'hit'
+      ? (colors.ruleHitMuted ?? colors.seriesPrimaryMuted)
+      : colors.seriesSecondaryMuted
+  const barBottomColor =
+    props.type === 'hit' ? (colors.ruleHitPrimary ?? colors.seriesPrimary) : colors.seriesSecondary
   const translationKey = props.type === 'hit' ? 'ruleHitCount' : 'ruleMissCount'
 
   return {
@@ -82,10 +86,10 @@ const options = computed<EChartOption>(() => {
     },
     grid: {
       left: '2%',
-      right: '2%',
+      right: isMiddleScreen.value ? '7%' : '3%',
       top: '10%',
-      bottom: '5%',
-      containLabel: false,
+      bottom: 26,
+      containLabel: true,
     },
     xAxis: {
       type: 'category',
@@ -95,6 +99,7 @@ const options = computed<EChartOption>(() => {
       axisLabel: {
         color: colors.text,
         fontFamily: fontFamily.value,
+        hideOverlap: true,
       },
     },
     yAxis: {
@@ -125,6 +130,7 @@ const options = computed<EChartOption>(() => {
           ]),
           borderRadius: [4, 4, 0, 0],
         },
+        labelLayout: { hideOverlap: true },
         label: {
           show: true,
           position: 'top',

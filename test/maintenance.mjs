@@ -766,6 +766,17 @@ try {
     const { DEFAULT_THEME } = await import('/src/constant/index.ts')
     const { isDashboardSettings, applyDashboardSettingsToStorage } =
       await import('/src/helper/dashboard-settings.ts')
+    const broken = '{invalid-json'
+    localStorage.setItem('config/custom-themes', broken)
+    applyDashboardSettingsToStorage({
+      'config/default-theme': 'carbon-dark',
+      'config/dark-theme': 'glacier-dark',
+    })
+    const recovered = [
+      localStorage['config/default-theme'],
+      localStorage['config/dark-theme'],
+      localStorage['config/custom-themes'],
+    ]
     const theme = {
       ...DEFAULT_THEME,
       name: 'Blue "night" [A]',
@@ -797,6 +808,7 @@ try {
       .find((rule) => el.matches(rule.selectorText))
     const css = getComputedStyle(el)
     return [
+      recovered,
       migrated,
       localStorage['config/default-theme'],
       localStorage['config/dark-theme'],
@@ -809,6 +821,7 @@ try {
     ]
   }
   assert.deepEqual(await page.evaluate(`(${checkThemes.toString()})()`), [
+    ['carbon-dark', 'glacier-dark', '{invalid-json'],
     ['dark', 'light'],
     'Blue "night" [A]',
     'dark',

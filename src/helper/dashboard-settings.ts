@@ -144,6 +144,15 @@ export const availableCustomThemes = (themes: THEME[]) => {
 
 type CustomOptions = ReturnType<typeof availableCustomThemes>
 
+const parseStoredCustomThemes = (raw: string | null): CustomOptions => {
+  try {
+    return availableCustomThemes(JSON.parse(raw || '[]'))
+  } catch {
+    // A damaged local theme collection must not block an otherwise valid import.
+    return []
+  }
+}
+
 export const isLegacyTheme = (value: string) => legacyDark.has(value) || legacyLight.has(value)
 
 export const normalizeTheme = (
@@ -184,7 +193,7 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
     for (const [key, raw] of entries) {
       let value = normalizeSetting(key, raw)
       if (key === 'config/default-theme' || key === 'config/dark-theme') {
-        const themes = availableCustomThemes(JSON.parse(localStorage.getItem(custom) || '[]'))
+        const themes = parseStoredCustomThemes(localStorage.getItem(custom))
         value = themeStorageValue(
           normalizeTheme(raw, key === 'config/default-theme' ? 'light' : 'dark', themes),
           themes,

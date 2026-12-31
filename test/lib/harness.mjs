@@ -50,48 +50,55 @@ export const startHarness = async ({
       ...settings,
     }
     const proxiesPage = withProxiesHelpers(page)
+    const origin = new URL(app.url).origin
+    const waitForProxies = async (reloaded = false) => {
+      const ready = await waitFor(
+        async () => {
+          try {
+            return await page.evaluate(
+              `location.origin === ${JSON.stringify(origin)} &&
+               localStorage.getItem('setup/active-uuid') === 'perf' &&
+               document.readyState === 'complete' &&
+               Boolean(document.querySelector('.overflow-y-scroll')) &&
+               location.hash.includes('proxies')${reloaded ? " && performance.getEntriesByType('navigation')[0]?.type === 'reload'" : ''}`,
+            )
+          } catch (error) {
+            if (error.message.includes('Inspected target navigated or closed')) return false
+            throw error
+          }
+        },
+        { timeout: 30000, interval: 200 },
+      )
+      if (ready === null) {
+        const href = await page.evaluate('location.href')
+        const text = await page.evaluate('document.body.innerText.slice(0, 200)')
+        const active = await page.evaluate("localStorage.getItem('setup/active-uuid')")
+        throw new Error(
+          `代理页没能打开(${href}, active=${active}, reload=${reloaded})\n页面上是:${text.replace(/\n/g, ' | ')}`,
+        )
+      }
+    }
     try {
       // Seed before the first application module runs. Writing into an already
       // mounted app can race its setup redirect and the subsequent reload.
       const { identifier } = await page.call('Page.addScriptToEvaluateOnNewDocument', {
-        source: `if (location.origin === ${JSON.stringify(new URL(app.url).origin)}) {
+        source: `if (location.origin === ${JSON.stringify(origin)}) {
           for (const [key, value] of Object.entries(${JSON.stringify(entries)}))
             localStorage.setItem(key, value)
         }`,
       })
       try {
-        proxiesPage.navigationStartedAt = Date.now()
         await page.goto(`${app.url}/#/proxies`)
-        // Check the seeded state and actual route together after navigation,
-        // rather than reading a partially initialized document.
-        const ready = await waitFor(
-          async () => {
-            try {
-              return await page.evaluate(
-                `location.origin === ${JSON.stringify(new URL(app.url).origin)} &&
-                 localStorage.getItem('setup/active-uuid') === 'perf' &&
-                 Boolean(document.querySelector('.overflow-y-scroll')) &&
-                 location.hash.includes('proxies')`,
-              )
-            } catch (error) {
-              if (error.message.includes('Inspected target navigated or closed')) return false
-              throw error
-            }
-          },
-          { timeout: 30000, interval: 200 },
-        )
-        if (ready === null) {
-          const href = await page.evaluate('location.href')
-          const text = await page.evaluate('document.body.innerText.slice(0, 200)')
-          const active = await page.evaluate("localStorage.getItem('setup/active-uuid')")
-          throw new Error(
-            `代理页没能打开(${href}, active=${active})\n页面上是:${text.replace(/\n/g, ' | ')}`,
-          )
-        }
+        await waitForProxies()
       } finally {
         // Later reloads/backend switches must use the app's own stored state.
         await page.call('Page.removeScriptToEvaluateOnNewDocument', { identifier })
       }
+      // Preserve the harness's existing reload contract (measurements and
+      // benchmarks expect a real reload). Start it only after bootstrap settles.
+      proxiesPage.navigationStartedAt = Date.now()
+      await page.reload()
+      await waitForProxies(true)
       return proxiesPage
     } catch (error) {
       await page.close()

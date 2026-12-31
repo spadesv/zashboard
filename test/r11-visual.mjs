@@ -117,6 +117,8 @@ try {
       const el = document.querySelector('main footer'),
         div = el.querySelector('.footer-divider'),
         brand = el.querySelector('.footer-wordmark'),
+        row = el.querySelector('.footer-brand'),
+        badge = el.querySelector('.footer-revision'),
         credits = el.querySelector('.credits')
       const center = (e) => {
         const r = e.getBoundingClientRect()
@@ -126,24 +128,71 @@ try {
       return {
         logo: brand.querySelector('svg').getBoundingClientRect().width,
         text: getComputedStyle(brand).fontSize,
-        line: div.getBoundingClientRect().width,
-        centered: Math.abs(center(brand) - (page.x + page.width / 2)) < 0.5,
-        optical:
-          Math.abs(center(div) - center(credits)) < 0.5 &&
-          Math.abs(center(div) - center(brand) - 10) < 0.5,
+        line: getComputedStyle(div).width,
+        lineRendered: Math.abs(div.getBoundingClientRect().width - 72) < 0.01,
+        centered:
+          Math.abs(center(div) - (page.x + page.width / 2)) < 0.5 &&
+          Math.abs(center(credits) - center(div)) < 0.5,
+        optical: Math.abs(center(row) - center(credits) - 10) < 0.5,
+        revisionSize: getComputedStyle(badge).fontSize,
+        revisionHeight: badge.getBoundingClientRect().height,
+        creditSize: getComputedStyle(credits).fontSize,
         credit: credits.innerText.trim().replace(/\s+/g, ' '),
         title: getComputedStyle(document.querySelector('.settings-heading-name')).fontSize,
       }
     }
     assert.deepEqual(await run(`(${footer})()`), {
       logo: 14,
-      text: '14px',
-      line: 72,
+      text: '15px',
+      line: '72px',
+      lineRendered: true,
       centered: true,
       optical: true,
+      revisionSize: '11px',
+      revisionHeight: 18,
+      creditSize: '11px',
       credit: 'Zephyruso · Fork by SpadesV · MIT',
       title: '20px',
     })
+    assert.deepEqual(
+      await run(`(() => {
+        const badge = document.querySelector('.footer-revision')
+        const row = badge.parentElement
+        const clone = badge.cloneNode(false)
+        clone.style.visibility = 'hidden'
+        badge.replaceWith(clone)
+        const measure = revision => {
+          clone.textContent = 'r'
+          for (const digit of revision.slice(1)) {
+            const span = document.createElement('span')
+            span.className = 'revision-digit'
+            // Preserve scoped styling on synthetic digit nodes.
+            for (const name of badge.getAttributeNames()) {
+              if (name.startsWith('data-v-')) span.setAttribute(name, '')
+            }
+            span.textContent = digit
+            clone.append(span)
+          }
+          return clone.getBoundingClientRect().width
+        }
+        try {
+          const widths = ['r12', 'r26', 'r99', 'r100'].map(measure)
+          clone.textContent = 'v3.31.0-development-version-with-a-very-long-build-identifier'
+          const long = clone.getBoundingClientRect()
+          const rowRect = row.getBoundingClientRect()
+          return [
+            widths[0] === widths[1] && widths[1] === widths[2],
+            widths[3] > widths[2],
+            clone.scrollWidth > clone.clientWidth,
+            long.right <= innerWidth && rowRect.right <= innerWidth,
+            getComputedStyle(clone).textOverflow === 'ellipsis',
+          ]
+        } finally {
+          clone.replaceWith(badge)
+        }
+      })()`),
+      [true, true, true, true, true],
+    )
     if (process.env.R11_SCREENSHOTS)
       await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-footer.png`)
     await run("location.hash='#/overview'")

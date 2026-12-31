@@ -43,8 +43,17 @@
         rel="noopener noreferrer"
         :title="zashboardVersion"
         class="footer-revision rounded-full"
-        >{{ revision }}</a
       >
+        <template v-if="revisionDigits">
+          r<span
+            v-for="(digit, index) in revisionDigits"
+            :key="index"
+            class="revision-digit"
+            >{{ digit }}</span
+          >
+        </template>
+        <template v-else>{{ revision }}</template>
+      </a>
     </div>
     <div class="credits text-base-content/65 leading-6 text-balance">
       <a
@@ -78,12 +87,14 @@ import { computed } from 'vue'
 const revision = computed(
   () => zashboardVersion.value.match(/-(r\d+)$/)?.[1] ?? zashboardVersion.value,
 )
+const revisionDigits = computed(() => revision.value.match(/^r(\d+)$/)?.[1])
 </script>
 
 <style scoped>
 .settings-footer {
   --brand-logo-size: 0.875rem;
   --brand-gap: 0.375rem;
+  --brand-row-offset: 10px;
 }
 .footer-divider {
   width: 72px;
@@ -92,13 +103,15 @@ const revision = computed(
   display: flex;
   align-items: center;
   gap: var(--brand-gap);
+  max-width: calc(100% - 2 * var(--brand-row-offset));
   font-family: 'Inter', system-ui, sans-serif;
-  transform: translateX(10px);
+  transform: translateX(var(--brand-row-offset));
 }
 .footer-wordmark {
   font-size: 15px;
   font-weight: 500;
   display: inline-flex;
+  flex: none;
   gap: var(--brand-gap);
   align-items: center;
   white-space: nowrap;
@@ -118,7 +131,15 @@ const revision = computed(
   font-variant-numeric: tabular-nums;
   font-kerning: none;
   line-height: 18px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.revision-digit {
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
 }
 .credits {
   font-family: 'Fira Sans', system-ui, sans-serif;

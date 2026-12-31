@@ -1,6 +1,6 @@
 # Changelog
 
-## 3.31.0-r12 (unreleased)
+## 3.31.0-r12
 
 ### Improvements
 

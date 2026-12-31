@@ -1,4 +1,3 @@
-import MetacubexLogo from '@/assets/images/metacubex.jpg'
 import { MIHOMO, MIHOMO_CHANNEL } from '@/constant'
 import { fetchWithLocalCache } from '@/helper/cache'
 import { showConfirmDialog } from '@/helper/confirm-dialog'
@@ -33,13 +32,6 @@ const detectCore = (versionString: string): Core => {
   return Core.Mihomo
 }
 
-export const coreBrand = computed(() => {
-  return {
-    logo: MetacubexLogo,
-    url: MIHOMO_CHANNEL[mihomo.value?.[0] ?? MIHOMO.Meta].url,
-  }
-})
-
 export const mihomo = computed<[MIHOMO, string] | undefined>(() => {
   if (core.value !== Core.Mihomo) return undefined
 
@@ -55,6 +47,8 @@ export const mihomo = computed<[MIHOMO, string] | undefined>(() => {
       return [MIHOMO.Meta, version.value]
   }
 })
+
+export const coreUrl = computed(() => MIHOMO_CHANNEL[mihomo.value?.[0] ?? MIHOMO.Meta].url)
 
 export const restartCore = () => driver().system.restartCore()
 

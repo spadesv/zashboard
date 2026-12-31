@@ -3,16 +3,35 @@
     <div class="settings-section-label">{{ $t('settingsSectionApplication') }}</div>
     <div class="settings-grid">
       <SettingItem
+        :setting-key="k.actions"
+        :anchor-key="`${k.actions}.dashboardVersion`"
+      >
+        <div class="setting-item-label">{{ $t('dashboardVersion') }}</div>
+        <a
+          href="https://github.com/spadesv/zashboard"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="hover:text-primary py-1 whitespace-nowrap"
+          >{{ zashboardVersion }}</a
+        >
+      </SettingItem>
+      <SettingItem
         v-if="showDashboardUpgrade"
         :setting-key="k.actions"
         :anchor-key="`${k.actions}.upgradeDashboard`"
       >
         <div class="setting-item-label">{{ $t('upgradeDashboard') }}</div>
         <button
-          :class="twMerge('btn btn-sm btn-primary', isUIUpgrading ? 'animate-pulse' : '')"
+          :aria-label="$t('upgradeDashboard')"
+          class="btn btn-sm btn-primary relative"
+          :class="{ 'animate-pulse': isUIUpgrading }"
           @click="handlerClickUpgradeUI"
         >
           <ArrowUpCircleIcon class="h-4 w-4" />
+          <span
+            v-if="isUIUpdateAvailable"
+            class="bg-primary-content pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full"
+          ></span>
         </button>
       </SettingItem>
       <SettingItem :setting-key="k.actions">
@@ -181,7 +200,7 @@
 <script setup lang="ts">
 import { can } from '@/assembly/backend'
 import { backendSignal } from '@/store/setup'
-import { upgradeUI } from '@/assembly/version'
+import { isUIUpdateAvailable, upgradeUI, zashboardVersion } from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
 import TextInput from '@/components/common/TextInput.vue'
@@ -209,7 +228,6 @@ import {
   swipeInTabs,
 } from '@/store/settings'
 import { ArrowUpCircleIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
-import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
 
 const { showTip } = useTooltip()

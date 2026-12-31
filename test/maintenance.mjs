@@ -665,6 +665,7 @@ try {
     const exhaust = async (path) => {
       const sockets = []
       let reconnect
+      let retry
       window.WebSocket = class {
         constructor() {
           sockets.push(this)
@@ -672,7 +673,8 @@ try {
       }
       window.setTimeout = (callback, ms, ...args) => {
         if (ms === 8000) return setTimeout(callback, ms, ...args)
-        reconnect = callback
+        if (ms === 60000) retry = callback
+        else reconnect = callback
       }
       try {
         const stream = createClashWebSocket(path)
@@ -680,7 +682,19 @@ try {
           sockets[i].onclose({})
           reconnect()
         }
+        if (path === 'memory') {
+          const before = sockets.length
+          retry()
+          sockets.at(-1).onclose({})
+          reconnect()
+          result.foreground = [before, sockets.length]
+          await Promise.resolve()
+          beginBackendSession()
+          retry()
+          result.foreground.push(sockets.length)
+        }
         stream.close()
+        retry()
       } finally {
         Object.assign(window, { WebSocket, setTimeout })
       }
@@ -698,7 +712,8 @@ try {
     log: '10x0x0x1:80 10.0.0.1 ($&$$) :80',
     logs: [13, 0, 'connected'],
     live: [13, 1, 'connected'],
-    down: [13, 2, 'failed'],
+    down: [14, 2, 'failed'],
+    foreground: [13, 14, 14],
   })
   console.log('IP labels and stream failure isolation passed.')
 

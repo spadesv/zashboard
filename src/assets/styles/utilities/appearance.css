@@ -112,22 +112,13 @@
 .overview-heading {
   height: 52px;
   padding-inline: 12px;
-  gap: 9px;
+  gap: 8px;
 }
 
 .overview-heading-name {
   min-width: 0;
   font-size: 16px;
   font-weight: 600;
-}
-
-.overview-heading-separator {
-  flex: none;
-  width: 1px;
-  height: 15px;
-  margin-inline: 0;
-  font-size: 0;
-  background: color-mix(in srgb, var(--color-base-content) 22%, transparent);
 }
 
 .overview-heading-version {

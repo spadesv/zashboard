@@ -1,14 +1,12 @@
 <template>
   <CtrlsBar>
     <div class="overview-heading flex h-12 flex-row items-center gap-2 p-2 text-sm">
-      <span class="overview-heading-name truncate overflow-hidden">
+      <span
+        class="overview-heading-name truncate overflow-hidden"
+        @mouseenter="checkTruncation"
+      >
         {{ getLabelFromBackend(activeBackend!) }}
       </span>
-      <span
-        class="overview-heading-separator mx-1"
-        aria-hidden="true"
-        >|</span
-      >
       <BackendVersion class="overview-heading-version" />
       <button
         class="overview-heading-gear btn btn-circle btn-sm absolute top-2 right-2"
@@ -26,6 +24,7 @@
 import BackendVersion from '@/components/common/BackendVersion.vue'
 import OverviewCardSettingsDialog from '@/components/overview/OverviewCardSettingsDialog.vue'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
+import { checkTruncation } from '@/helper/tooltip'
 import { getLabelFromBackend } from '@/helper/utils'
 import { activeBackend } from '@/store/setup'
 import { Cog6ToothIcon } from '@heroicons/vue/24/outline'

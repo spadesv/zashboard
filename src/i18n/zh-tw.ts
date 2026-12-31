@@ -135,6 +135,7 @@ const zhTW: LANG_MESSAGE = {
   copyFailed: '複製失敗',
   backgroundReadFailed: '無法讀取背景圖片。',
   backgroundSaveFailed: '無法讀取或儲存背景圖片，已保留原設定。',
+  dashboardVersion: '面板版本',
   upgradeDashboard: '升級面板',
   reloadConfigs: '重載配置',
   updateConfigs: '更新配置',

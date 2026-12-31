@@ -27,10 +27,11 @@
       sizes="any"
       type="image/svg+xml"
     />
-    <meta
-      name="theme-color"
-      content="#FFFFFF"
+    <link
+      rel="stylesheet"
+      href="/src/assets/main.css"
     />
+    <meta name="theme-color" />
   </head>
   <body class="h-dvh w-screen">
     <div id="app"></div>
@@ -41,13 +42,16 @@
         try {
           const dark = media.matches && localStorage.getItem('config/auto-theme') !== 'false'
           const key = dark ? 'config/dark-theme' : 'config/default-theme'
-          const theme = localStorage.getItem(key)
-          if (theme && /^(?:(?:carbon|glacier)-)?(?:light|dark)$/.test(theme)) {
+          const theme = localStorage.getItem(key) || (dark ? 'dark' : 'light')
+          if (/^(?:(?:carbon|glacier)-)?(?:light|dark)$/.test(theme)) {
             document.documentElement.dataset.theme = theme
           }
         } catch {
           // Storage may be unavailable.
         }
+        const root = document.documentElement
+        const color = getComputedStyle(root).backgroundColor
+        document.querySelector('meta[name="theme-color"]').content = color
         const favicon = document.getElementById('favicon')
         const setFavicon = (isDark) => {
           favicon.href = isDark ? './favicon-dark.svg' : './favicon.svg'

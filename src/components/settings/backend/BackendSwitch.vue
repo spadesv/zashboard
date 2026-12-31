@@ -22,7 +22,10 @@
           :status="activeState.status"
           :show-latency="false"
         />
-        <span class="min-w-0 flex-1 truncate text-left">
+        <span
+          class="min-w-0 flex-1 truncate text-left"
+          @mouseenter="checkTruncation"
+        >
           {{ getLabelFromBackend(activeBackend) }}
         </span>
       </template>
@@ -62,7 +65,10 @@
                 :status="stateOf(backend.uuid).status"
                 :show-latency="false"
               />
-              <span class="min-w-0 flex-1 truncate text-sm">
+              <span
+                class="min-w-0 flex-1 truncate text-sm"
+                @mouseenter="checkTruncation"
+              >
                 {{ getLabelFromBackend(backend) }}
               </span>
               <span
@@ -141,6 +147,7 @@ import BackendStatusDot from '@/components/common/BackendStatusDot.vue'
 import { menuBackendActions, type BackendAction } from '@/helper/backend-actions'
 import { useBackendListProbe } from '@/composables/use-backend-list-probe'
 import { useTooltip } from '@/composables/use-tooltip'
+import { checkTruncation } from '@/helper/tooltip'
 import { getLabelFromBackend } from '@/helper/utils'
 import {
   activeBackend,

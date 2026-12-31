@@ -12,7 +12,7 @@
         >
           <div class="flex w-full flex-col gap-3">
             <div class="flex items-center gap-2 px-1">
-              <div class="indicator">
+              <div class="indicator max-w-full min-w-0">
                 <span
                   v-if="isCoreUpdateAvailable"
                   class="indicator-item top-1 -right-1 flex"
@@ -21,11 +21,11 @@
                   <span class="bg-secondary h-2 w-2 rounded-full"></span>
                 </span>
                 <a
-                  class="flex cursor-pointer items-center gap-2 font-semibold"
-                  :href="coreBrand.url"
+                  class="flex min-w-0 cursor-pointer items-center gap-2 font-semibold"
+                  :href="coreUrl"
                   target="_blank"
                 >
-                  {{ $t('backend') }}
+                  <span class="shrink-0">{{ $t('backend') }}</span>
                   <BackendVersion class="text-sm font-normal" />
                 </a>
               </div>
@@ -167,7 +167,7 @@
 <script setup lang="ts">
 import { can, coreUpgradeAllowed } from '@/assembly/backend'
 import { configs, updateConfigs } from '@/assembly/config'
-import { coreBrand, isCoreUpdateAvailable } from '@/assembly/version'
+import { coreUrl, isCoreUpdateAvailable } from '@/assembly/version'
 import BackendVersion from '@/components/common/BackendVersion.vue'
 import SelectInput, { type SelectOption } from '@/components/common/SelectInput.vue'
 import BackendPortsGrid from '@/components/settings/backend/BackendPortsGrid.vue'

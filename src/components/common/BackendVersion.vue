@@ -1,19 +1,18 @@
 <template>
-  <div class="flex items-center gap-1 overflow-hidden">
-    <img
-      :src="coreBrand.logo"
-      class="h-4 w-4 rounded-xs"
-    />
+  <div
+    class="border-base-content/10 bg-base-content/5 text-base-content/80 flex min-w-0 items-center gap-1 overflow-hidden rounded-[var(--control-radius,var(--radius-field))] border px-2 py-0.5"
+  >
+    <CubeIcon class="h-4 w-4 shrink-0" />
     <span
-      class="text-base-content/60 truncate"
+      class="truncate"
       @mouseenter="checkTruncation"
+      >{{ version }}</span
     >
-      {{ version }}
-    </span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { coreBrand, version } from '@/assembly/version'
+import { version } from '@/assembly/version'
 import { checkTruncation } from '@/helper/tooltip'
+import { CubeIcon } from '@heroicons/vue/24/outline'
 </script>

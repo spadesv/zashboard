@@ -137,6 +137,10 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         section: 'settingsSectionApplication',
         searchEntries: [
           {
+            anchorKey: `${SETTINGS_MENU_KEY.general}.zashboardSettings.actions.dashboardVersion`,
+            label: 'dashboardVersion',
+          },
+          {
             anchorKey: `${SETTINGS_MENU_KEY.general}.zashboardSettings.actions.upgradeDashboard`,
             label: 'upgradeDashboard',
           },

@@ -48,6 +48,20 @@ try {
     assert.equal(await p.evaluate("document.querySelectorAll('.tab-bar-item').length"), 6)
     assert.equal(index.gap, 16)
     if (out) await p.screenshot(`${out}/${width}-settings-index.png`)
+    const footer = await p.evaluate(`(() => {
+      const footer = document.querySelector('main footer')
+      const pane = footer.closest('.overflow-y-scroll')
+      pane.scrollTop = pane.scrollHeight
+      const gap = document.querySelector('.tab-bar').getBoundingClientRect().top - footer.getBoundingClientRect().bottom
+      const links = [...footer.querySelectorAll('a')].filter(a => {
+        const r = a.getBoundingClientRect()
+        return a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })
+      pane.scrollTop = 0
+      return [gap, links.length]
+    })()`)
+    assert.ok(footer[0] >= 20 && footer[0] <= 24)
+    assert.equal(footer[1], 4)
     await search(p, '.settings-search-row input', '字体')
     await wait(p, visibleTarget)
     await sleep(500)
@@ -81,6 +95,15 @@ try {
       p,
       "!!document.querySelector('.settings-heading-name') && !!document.querySelector('main .settings-grid')",
     )
+    if (width === 320) {
+      const version = await p.evaluate("document.querySelector('footer a').title")
+      await search(p, '.settings-search-row input', '面板版本')
+      await wait(p, visibleTarget)
+      assert.equal(
+        await p.evaluate(`document.querySelector('[id$=dashboardVersion] a').textContent.trim()`),
+        version,
+      )
+    }
     await p.close()
   }
   const p = await h.openProxiesPage({

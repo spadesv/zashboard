@@ -135,6 +135,7 @@ const zh: LANG_MESSAGE = {
   copyFailed: '复制失败',
   backgroundReadFailed: '无法读取背景图片。',
   backgroundSaveFailed: '无法读取或保存背景图片，已保留原设置。',
+  dashboardVersion: '面板版本',
   upgradeDashboard: '升级面板',
   reloadConfigs: '重载配置',
   updateConfigs: '更新配置',

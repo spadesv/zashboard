@@ -7,11 +7,14 @@
 - Add Glacier and Carbon themes in light and dark.
 - Match chart colors and upgrade controls to the selected theme.
 - Align filters and search fields in Connections and Logs.
+- Show dashboard and core versions more clearly in Settings.
 
 ### Bug Fixes
 
 - Restore desktop dialog transitions and keyboard focus when reopening dialogs.
 - Keep theme selections valid when importing or syncing settings.
+- Match the status bar to the selected theme at startup.
+- Reconnect automatically after extended outages.
 
 ## 3.31.0-r9
 

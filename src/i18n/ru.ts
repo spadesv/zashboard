@@ -138,6 +138,7 @@ const ru: LANG_MESSAGE = {
   backgroundReadFailed: 'Не удалось загрузить фоновое изображение.',
   backgroundSaveFailed:
     'Не удалось прочитать или сохранить фоновое изображение. Настройки не изменены.',
+  dashboardVersion: 'Версия панели',
   upgradeDashboard: 'Обновить панель до новой версии',
   reloadConfigs: 'Перезагрузить конфигурации',
   updateConfigs: 'Обновить конфигурации',

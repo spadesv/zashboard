@@ -133,6 +133,8 @@ export const queryDNSAPI = (params: { name: string; type: string }) => {
 }
 
 export const streamFailure = shallowRef(0)
+const maxReconnectAttempts = 12
+
 export const createClashWebSocket = <T>(url: string, searchParams?: Record<string, string>) => {
   const backend = activeBackend.value!
   const signal = backendSignal.value
@@ -148,7 +150,7 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
 
   const data = shallowRef<T>()
   let websocket: ReconnectingWebSocket
-  let idle: ReturnType<typeof setTimeout> | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
   let failures = 0
   let openedAt = 0
   let exhausted = false
@@ -156,8 +158,8 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   const toastKey = `stream-unavailable:${url}`
   const armTimeout = () => {
     if (url === 'logs') return // log streams can legitimately be quiet
-    clearTimeout(idle)
-    idle = setTimeout(() => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
       data.value = undefined
       buffered.cancel()
       websocket.refresh()
@@ -176,7 +178,7 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   }
   const buffered = debounce(messageHandler, 100, { maxWait: 500 })
   const stopSocket = () => {
-    clearTimeout(idle)
+    clearTimeout(timer)
     // A previously scheduled reconnect must never reopen this instance.
     websocket.onopen = websocket.onconnecting = () => {}
     websocket.open = () => {}
@@ -186,14 +188,14 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
   }
   const connect = () => {
     if (disposed || signal.aborted) return
-    failures = 0
+    clearTimeout(timer)
     openedAt = 0
     exhausted = false
     // The library resets its retry count after a successful handshake. Keep
     // our own bound, and create a fresh instance only after exhaustion.
     websocket = new ReconnectingWebSocket(resurl.toString(), [], {
       timeoutInterval: 8000,
-      maxReconnectAttempts: 12,
+      maxReconnectAttempts,
     })
     websocket.onopen = () => {
       openedAt = Date.now()
@@ -201,15 +203,17 @@ export const createClashWebSocket = <T>(url: string, searchParams?: Record<strin
       if (url === 'logs') dismissNotification(toastKey)
     }
     websocket.onconnecting = () => {
-      clearTimeout(idle)
+      clearTimeout(timer)
       buffered.cancel()
       data.value = undefined
       if (openedAt && Date.now() - openedAt > 30000) failures = 0
       openedAt = 0
-      if (++failures > 12) {
+      if (++failures > maxReconnectAttempts) {
         exhausted = true
         stopSocket()
-        if (!signal.aborted) {
+        // Until a stream is healthy again, probe once per minute without a new retry burst.
+        timer = setTimeout(onVisibility, 60_000)
+        if (failures === maxReconnectAttempts + 1 && !signal.aborted) {
           if (url !== 'logs') streamFailure.value++
           showNotification({
             content: 'streamUnavailable',

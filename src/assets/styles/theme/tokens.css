@@ -45,3 +45,21 @@
   --color-base-border: var(--color-base-border);
   --color-backend-online: var(--color-backend-online);
 }
+
+:root:is([data-theme='glacier-light'], [data-theme='carbon-light']) {
+  :is(.text-success, .text-low-latency):not(.btn, svg, .tippy-box *) {
+    color: color-mix(in srgb, var(--color-success) 57%, black);
+  }
+
+  .text-info:not(.btn, svg, .tippy-box *) {
+    color: color-mix(in srgb, var(--color-info) 55%, black);
+  }
+
+  :is(.text-warning, .text-medium-latency):not(.btn, svg, .tippy-box *) {
+    color: color-mix(in srgb, var(--color-warning) 62%, black);
+  }
+
+  :is(.text-error, .text-high-latency):not(.btn, svg, .tippy-box *) {
+    color: color-mix(in srgb, var(--color-error) 74%, black);
+  }
+}

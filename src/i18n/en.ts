@@ -135,6 +135,7 @@ const en = {
   copyFailed: 'Copy failed',
   backgroundReadFailed: 'Unable to read the background image.',
   backgroundSaveFailed: 'Unable to read or save the background image. Your settings are unchanged.',
+  dashboardVersion: 'Dashboard version',
   upgradeDashboard: 'Upgrade dashboard',
   reloadConfigs: 'Reload configs',
   updateConfigs: 'Update configs',

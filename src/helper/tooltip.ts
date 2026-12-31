@@ -8,6 +8,7 @@ export const checkTruncation = (e: Event) => {
 
   if (scrollWidth > clientWidth) {
     showTip(e, target.innerText, {
+      allowHTML: false,
       delay: [700, 0],
       trigger: 'mouseenter',
       touch: ['hold', 500],

@@ -3,7 +3,7 @@
     ref="scrollContainerRef"
     class="relative h-full overflow-y-scroll"
     :class="settingsPaneTransition && 'overflow-x-hidden'"
-    :style="padding"
+    :style="[padding, showMobileIndex && { scrollPaddingBottom: padding.paddingBottom }]"
   >
     <CtrlsBar v-if="!showSideNavigation">
       <div
@@ -42,13 +42,17 @@
                 >|</span
               >
               <span
-                class="settings-heading-backend text-base-content/55 flex min-w-0 shrink items-center gap-1.5 text-xs"
+                class="settings-heading-backend text-base-content/55 flex max-w-[45%] min-w-0 shrink items-center gap-1.5 text-xs"
               >
                 <BackendStatusDot
                   :status="connectionStatus"
                   :show-latency="false"
                 />
-                <span class="min-w-0 truncate">{{ connectedBackendLabel }}</span>
+                <span
+                  class="min-w-0 truncate"
+                  @mouseenter="checkTruncation"
+                  >{{ connectedBackendLabel }}</span
+                >
               </span>
             </template>
           </div>
@@ -92,7 +96,7 @@
 
     <main
       v-if="showMobileIndex"
-      class="mx-auto w-full max-w-2xl p-3 pt-4 pb-6"
+      class="mx-auto flex min-h-full w-full max-w-2xl flex-col px-3 pt-4 pb-[14px]"
       :class="settingsPaneTransition === 'pop' && 'settings-pane-pop'"
       @animationend.self="clearPaneAnimation"
     >
@@ -128,6 +132,7 @@
       >
         {{ $t('noVisibleSettingsCategories') }}
       </div>
+      <SettingsFooter class="mt-auto pt-6" />
     </main>
 
     <div
@@ -144,7 +149,7 @@
     >
       <aside
         v-if="showSideNavigation"
-        class="bg-base-200 sticky top-6 flex h-[calc(100dvh-3rem)] min-h-0 flex-col rounded-xl p-2"
+        class="bg-base-200 sticky top-6 flex h-[calc(100dvh-3rem)] min-h-0 flex-col overflow-y-auto rounded-xl p-2"
       >
         <div class="mb-4 px-2">
           <h1 class="text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
@@ -156,7 +161,11 @@
               :status="connectionStatus"
               :show-latency="false"
             />
-            <span class="min-w-0 truncate">{{ connectedBackendLabel }}</span>
+            <span
+              class="min-w-0 truncate"
+              @mouseenter="checkTruncation"
+              >{{ connectedBackendLabel }}</span
+            >
           </div>
         </div>
 
@@ -167,7 +176,7 @@
         />
 
         <NavMenu
-          class="min-h-0 flex-1 overflow-y-auto"
+          class="min-h-12 flex-1 overflow-y-auto"
           :items="navItems"
           :active-key="activeCategory?.key"
           :aria-label="$t('settingsCategory')"
@@ -193,6 +202,7 @@
             <ArrowPathIcon class="h-4 w-4" />
           </button>
         </div>
+        <SettingsFooter class="mt-4" />
       </aside>
 
       <main class="bg-base-200 min-w-0 rounded-2xl p-4">
@@ -253,10 +263,12 @@ import ZashboardSettings from '@/components/settings/general/ZashboardSettings.v
 import OverviewSettings from '@/components/settings/overview/OverviewSettings.vue'
 import ProxiesSettings from '@/components/settings/proxies/ProxiesSettings.vue'
 import SettingsCustomizationDialog from '@/components/settings/SettingsCustomizationDialog.vue'
+import SettingsFooter from '@/components/settings/SettingsFooter.vue'
 import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import type { ReachabilityStatus } from '@/composables/use-backend-reachability'
 import NavMenu, { type NavMenuItem } from '@/components/common/NavMenu.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
+import { checkTruncation } from '@/helper/tooltip'
 import { settingsPaneTransition } from '@/helper/page-transition'
 import { useSettingsSection } from '@/composables/use-settings-section'
 import { visibleSectionKeys } from '@/helper/settings-section'

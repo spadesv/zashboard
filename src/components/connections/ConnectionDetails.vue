@@ -84,9 +84,45 @@
 
       <div
         v-if="activeTab === 'raw'"
-        class="flex min-h-0 flex-1 items-start"
+        class="border-base-content/8 bg-base-200 mx-3 mt-3 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border"
       >
-        <div class="h-full min-w-0 flex-1 overflow-auto py-4 pr-1 pl-4">
+        <div class="flex h-[2.875rem] shrink-0 items-center justify-end px-2">
+          <button
+            type="button"
+            class="border-base-content/10 bg-base-content/[0.04] text-base-content/85 hover:text-primary focus-visible:outline-primary inline-grid h-8 w-[2.125rem] shrink-0 place-items-center rounded-[var(--control-radius,var(--radius-selector))] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
+            :aria-label="copyLabel"
+            :title="copyLabel"
+            :disabled="!infoConn"
+            @click="copyRawJson"
+          >
+            <CheckIcon
+              v-if="copied"
+              class="text-success size-[1.0625rem]"
+              aria-hidden="true"
+            />
+            <svg
+              v-else
+              class="size-[1.0625rem]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect
+                x="8"
+                y="8"
+                width="12"
+                height="13"
+                rx="2"
+              />
+              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" />
+            </svg>
+          </button>
+        </div>
+        <div class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 pb-4">
           <VueJsonPretty :data="infoConn">
             <template #renderNodeValue="{ node, defaultValue }">
               <template
@@ -110,23 +146,6 @@
             </template>
           </VueJsonPretty>
         </div>
-        <button
-          type="button"
-          class="btn btn-circle btn-ghost btn-sm text-base-content/70 mt-2 mr-2 shrink-0"
-          :aria-label="copyLabel"
-          :title="copyLabel"
-          :disabled="!infoConn"
-          @click="copyRawJson"
-        >
-          <CheckIcon
-            v-if="copied"
-            class="text-success size-4"
-          />
-          <ClipboardDocumentIcon
-            v-else
-            class="size-4"
-          />
-        </button>
       </div>
 
       <div
@@ -175,7 +194,6 @@ import { IPInfoAPI, proxyChainDirection } from '@/store/settings'
 import {
   ArrowRightCircleIcon,
   CheckIcon,
-  ClipboardDocumentIcon,
   MapPinIcon,
   PencilSquareIcon,
   ServerIcon,

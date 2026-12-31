@@ -84,30 +84,49 @@
 
       <div
         v-if="activeTab === 'raw'"
-        class="flex-1 overflow-y-auto p-4"
+        class="flex min-h-0 flex-1 items-start"
       >
-        <VueJsonPretty :data="infoConn">
-          <template #renderNodeValue="{ node, defaultValue }">
-            <template
-              v-if="
-                (node.path.startsWith('root.chains') || node.path.startsWith('root.chainList')) &&
-                proxyMap[node.content]?.icon
-              "
-            >
-              <span
-                >"<ProxyIcon
-                  :icon="proxyMap[node.content].icon"
-                  class="inline-block"
-                  :margin="0"
-                />
-                {{ node.content }}"
-              </span>
+        <div class="h-full min-w-0 flex-1 overflow-auto py-4 pr-1 pl-4">
+          <VueJsonPretty :data="infoConn">
+            <template #renderNodeValue="{ node, defaultValue }">
+              <template
+                v-if="
+                  (node.path.startsWith('root.chains') || node.path.startsWith('root.chainList')) &&
+                  proxyMap[node.content]?.icon
+                "
+              >
+                <span
+                  >"<ProxyIcon
+                    :icon="proxyMap[node.content].icon"
+                    class="inline-block"
+                    :margin="0"
+                  />
+                  {{ node.content }}"
+                </span>
+              </template>
+              <template v-else>
+                {{ defaultValue }}
+              </template>
             </template>
-            <template v-else>
-              {{ defaultValue }}
-            </template>
-          </template>
-        </VueJsonPretty>
+          </VueJsonPretty>
+        </div>
+        <button
+          type="button"
+          class="btn btn-circle btn-ghost btn-sm text-base-content/70 mt-2 mr-2 shrink-0"
+          :aria-label="copyLabel"
+          :title="copyLabel"
+          :disabled="!infoConn"
+          @click="copyRawJson"
+        >
+          <CheckIcon
+            v-if="copied"
+            class="text-success size-4"
+          />
+          <ClipboardDocumentIcon
+            v-else
+            class="size-4"
+          />
+        </button>
       </div>
 
       <div
@@ -148,18 +167,22 @@ import SourceIPLabels from '@/components/settings/connections/SourceIPLabels.vue
 import { useConnections } from '@/composables/use-connections'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY } from '@/constant'
 import { getConnectionChains, getConnectionSourceIP, getDestinationFromConnection } from '@/helper'
+import { copyToClipboard } from '@/helper/clipboard'
+import { showNotification } from '@/helper/notification'
 import { PROXIES_PARENT_CLASS } from '@/helper/utils'
 import { backendSignal } from '@/store/setup'
 import { IPInfoAPI, proxyChainDirection } from '@/store/settings'
 import {
   ArrowRightCircleIcon,
+  CheckIcon,
+  ClipboardDocumentIcon,
   MapPinIcon,
   PencilSquareIcon,
   ServerIcon,
 } from '@heroicons/vue/24/outline'
 import * as ipaddr from 'ipaddr.js'
 import { last } from 'lodash'
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
@@ -179,6 +202,38 @@ const tabLabel: Record<TabType, string> = {
   proxies: 'proxies',
 }
 const activeTab = ref<TabType>('overview')
+
+const copied = ref(false)
+const copyLabel = computed(() => t(copied.value ? 'copySuccess' : 'copyRawJson'))
+let copyTimer: ReturnType<typeof setTimeout> | undefined
+let copyRequest = 0
+
+const resetCopy = () => {
+  copyRequest++
+  clearTimeout(copyTimer)
+  copied.value = false
+}
+
+watch([activeTab, connectionDetailModalShow, infoConn], resetCopy)
+onUnmounted(resetCopy)
+
+const copyRawJson = async () => {
+  if (!infoConn.value) return
+  const request = ++copyRequest
+  try {
+    await copyToClipboard(JSON.stringify(infoConn.value, null, 2))
+    if (request !== copyRequest) return
+    clearTimeout(copyTimer)
+    copied.value = true
+    copyTimer = setTimeout(() => {
+      copied.value = false
+    }, 1500)
+  } catch {
+    if (request !== copyRequest) return
+    resetCopy()
+    showNotification({ content: 'copyFailed', type: 'alert-error' })
+  }
+}
 
 const destinationIP = computed(() =>
   infoConn.value ? getDestinationFromConnection(infoConn.value) : undefined,

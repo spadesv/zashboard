@@ -79,6 +79,7 @@
 
 <script setup lang="ts">
 import { isDrawer } from '@/composables/use-dialog-state'
+import { copyToClipboard } from '@/helper/clipboard'
 import { confirmDialogState, resolveConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
 import { ClipboardDocumentIcon } from '@heroicons/vue/24/outline'
@@ -87,28 +88,11 @@ import DialogWrapper from './DialogWrapper.vue'
 
 const copyUrl = async (url: string) => {
   try {
-    await navigator.clipboard.writeText(url)
+    await copyToClipboard(url)
+    showNotification({ content: 'copySuccess', type: 'alert-success' })
   } catch {
-    // Plain HTTP on a LAN may not expose the Clipboard API.
-    const input = document.createElement('textarea')
-    input.value = url
-    input.readOnly = true
-    input.style.cssText = 'position:fixed;top:0;left:0;opacity:0'
-    const previous = document.activeElement
-    document.body.appendChild(input)
-    try {
-      input.select()
-      input.setSelectionRange(0, url.length)
-      if (!document.execCommand('copy')) throw new Error('Copy failed')
-    } catch {
-      showNotification({ content: 'copyFailed', type: 'alert-error' })
-      return
-    } finally {
-      input.remove()
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true })
-    }
+    showNotification({ content: 'copyFailed', type: 'alert-error' })
   }
-  showNotification({ content: 'copySuccess', type: 'alert-success' })
 }
 
 const mobileUpgrade = computed(() => isDrawer.value && confirmDialogState.value?.upgrade)

@@ -81,6 +81,7 @@ const zhTW: LANG_MESSAGE = {
   basic: '基本',
   traffic: '流量',
   sourceAndDestination: '來源與目的',
+  copyRawJson: '複製原始 JSON',
   rawData: '原始資料',
   geoInfo: '歸屬資訊',
   dl: '下載',

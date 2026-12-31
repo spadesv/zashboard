@@ -81,6 +81,7 @@ const zh: LANG_MESSAGE = {
   basic: '基本',
   traffic: '流量',
   sourceAndDestination: '来源与目的',
+  copyRawJson: '复制原始 JSON',
   rawData: '原始数据',
   geoInfo: '归属信息',
   dl: '下载',

@@ -81,6 +81,7 @@ const ru: LANG_MESSAGE = {
   basic: 'Основное',
   traffic: 'Трафик',
   sourceAndDestination: 'Источник и назначение',
+  copyRawJson: 'Скопировать исходный JSON',
   rawData: 'Исходные данные',
   geoInfo: 'GeoIP',
   dl: 'Загр',

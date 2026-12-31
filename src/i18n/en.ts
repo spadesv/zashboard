@@ -79,6 +79,7 @@ const en = {
   basic: 'Basic',
   traffic: 'Traffic',
   sourceAndDestination: 'Source & destination',
+  copyRawJson: 'Copy raw JSON',
   rawData: 'Raw',
   geoInfo: 'GeoIP',
   dl: 'DL',

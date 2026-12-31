@@ -31,91 +31,72 @@ export const startHarness = async ({
   const chrome = await launchChrome({ port: debuggingPort, headless })
   const browser = await connectBrowser(debuggingPort)
 
-  /*
-   * 直接开 #/proxies?hostname=... 是不行的:没有后端时路由守卫会先跳到 /setup,
-   * hash 上的 query 在这一跳里就丢了。所以先落地 localStorage 再进代理页。
-   */
   const openProxiesPage = async ({ cpuThrottling = 1, viewport = {}, settings = {} } = {}) => {
     const page = await browser.newPage({ cpuThrottling, ...viewport })
-
-    await page.goto(app.url)
-    /*
-     * 必须等页面真的落到应用的 origin 上再写 localStorage。
-     * 冷启动时 2 秒不一定够,写早了就写进 about:blank 的存储区,应用一个字节也读不到 ——
-     * 表现出来就是「明明 seed 过了却还是停在 /setup」。
-     */
-    const landed = await waitFor(async () => (await page.evaluate('location.origin')) === app.url, {
-      timeout: 30000,
-    })
-
-    if (landed === null) {
-      await page.close()
-      throw new Error(`应用没能加载(${app.url}),确认 dist/ 是最新构建`)
+    const entries = {
+      'setup/api-list': JSON.stringify([
+        {
+          uuid: 'perf',
+          type: 'clash',
+          protocol: 'http',
+          host: '127.0.0.1',
+          port: String(mock.port),
+          password: '',
+          secondaryPath: '',
+          label: 'perf',
+        },
+      ]),
+      'setup/active-uuid': 'perf',
+      ...settings,
     }
-
-    await page.evaluate(`
-      localStorage.setItem('setup/api-list', ${JSON.stringify(
-        JSON.stringify([
-          {
-            uuid: 'perf',
-            type: 'clash',
-            protocol: 'http',
-            host: '127.0.0.1',
-            port: String(mock.port),
-            password: '',
-            secondaryPath: '',
-            label: 'perf',
-          },
-        ]),
-      )})
-      localStorage.setItem('setup/active-uuid', 'perf')
-      ${Object.entries(settings)
-        .map(
-          ([key, value]) =>
-            `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)})`,
-        )
-        .join('\n      ')}
-    `)
-    if ((await page.evaluate(`localStorage.getItem('setup/active-uuid')`)) !== 'perf') {
-      await page.close()
-      throw new Error('后端配置没写进 localStorage,seed 逻辑或存储键可能变了')
-    }
-
-    // 计时起点定在这里:seed 与冷启动不算用户的等待,「刷新代理页到看见卡片」才是
-    const navigationStartedAt = Date.now()
-
-    await page.goto(`${app.url}/#/proxies`)
-    await page.reload()
-
     const proxiesPage = withProxiesHelpers(page)
-
-    proxiesPage.navigationStartedAt = navigationStartedAt
-    // 起不来就当场说清楚:多半是 dist 太旧、mock 没连上,或者路由守卫把页面留在了 /setup
-    // 轮询间隔放宽些:限速跑基准时,每次 evaluate 都在跟被测页面抢主线程
-    const ready = await waitFor(
-      async () => {
-        try {
-          return await page.evaluate(
-            `Boolean(document.querySelector('.overflow-y-scroll')) && location.hash.includes('proxies')`,
+    try {
+      // Seed before the first application module runs. Writing into an already
+      // mounted app can race its setup redirect and the subsequent reload.
+      const { identifier } = await page.call('Page.addScriptToEvaluateOnNewDocument', {
+        source: `if (location.origin === ${JSON.stringify(new URL(app.url).origin)}) {
+          for (const [key, value] of Object.entries(${JSON.stringify(entries)}))
+            localStorage.setItem(key, value)
+        }`,
+      })
+      try {
+        proxiesPage.navigationStartedAt = Date.now()
+        await page.goto(`${app.url}/#/proxies`)
+        // Check the seeded state and actual route together after navigation,
+        // rather than reading a partially initialized document.
+        const ready = await waitFor(
+          async () => {
+            try {
+              return await page.evaluate(
+                `location.origin === ${JSON.stringify(new URL(app.url).origin)} &&
+                 localStorage.getItem('setup/active-uuid') === 'perf' &&
+                 Boolean(document.querySelector('.overflow-y-scroll')) &&
+                 location.hash.includes('proxies')`,
+              )
+            } catch (error) {
+              if (error.message.includes('Inspected target navigated or closed')) return false
+              throw error
+            }
+          },
+          { timeout: 30000, interval: 200 },
+        )
+        if (ready === null) {
+          const href = await page.evaluate('location.href')
+          const text = await page.evaluate('document.body.innerText.slice(0, 200)')
+          const active = await page.evaluate("localStorage.getItem('setup/active-uuid')")
+          throw new Error(
+            `代理页没能打开(${href}, active=${active})\n页面上是:${text.replace(/\n/g, ' | ')}`,
           )
-        } catch (error) {
-          // Page.reload can invalidate the previous document during this readiness probe.
-          if (error.message.includes('Inspected target navigated or closed')) return false
-          throw error
         }
-      },
-      { timeout: 30000, interval: 200 },
-    )
-
-    if (ready === null) {
-      const href = await page.evaluate('location.href')
-      const text = await page.evaluate('document.body.innerText.slice(0, 200)')
-
+      } finally {
+        // Later reloads/backend switches must use the app's own stored state.
+        await page.call('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+      }
+      return proxiesPage
+    } catch (error) {
       await page.close()
-      throw new Error(`代理页没能打开(${href})\n页面上是:${text.replace(/\n/g, ' | ')}`)
+      throw error
     }
-
-    return proxiesPage
   }
 
   return {

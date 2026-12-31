@@ -47,32 +47,48 @@ export const launchChrome = async ({ port = 9222, headless = true, args = [] } =
       ...args,
       'about:blank',
     ].filter(Boolean),
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'pipe'] },
   )
 
-  for (let i = 0; i < 100; i++) {
-    try {
-      await fetch(`http://127.0.0.1:${port}/json/version`)
-      return {
-        async close() {
-          // 等进程真的退出再删 user-data-dir,否则 Chrome 还在写文件,rmdir 会 ENOTEMPTY;
-          // 但进程可能已经自己没了,所以既要判断 exitCode,也要留个超时兜底,不能干等。
-          if (child.exitCode === null) {
-            const exited = new Promise((resolve) => child.once('exit', resolve))
+  let stderr = ''
+  let launchError
+  child.stderr.on('data', (chunk) => {
+    stderr = (stderr + chunk.toString()).slice(-4000)
+  })
+  child.on('error', (error) => {
+    launchError = error
+  })
 
-            child.kill()
-            await Promise.race([exited, sleep(3000)])
-          }
-
-          await rm(userDataDir, { recursive: true, force: true }).catch(() => {})
-        },
-      }
-    } catch {
-      await sleep(100)
+  const close = async () => {
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      const exited = new Promise((resolve) => child.once('exit', resolve))
+      child.kill()
+      await Promise.race([exited, sleep(3000)])
     }
+    await rm(userDataDir, { recursive: true, force: true }).catch(() => {})
   }
 
-  child.kill()
-  await rm(userDataDir, { recursive: true, force: true })
-  throw new Error(`Chrome 起来了但 ${port} 端口的调试接口没响应`)
+  // Wait for an actual DevTools endpoint rather than assuming a successful
+  // process spawn means the browser is ready. Keep a bounded startup deadline.
+  const deadline = Date.now() + 30000
+  while (
+    Date.now() < deadline &&
+    !launchError &&
+    child.exitCode === null &&
+    child.signalCode === null
+  ) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
+        signal: AbortSignal.timeout(1000),
+      })
+      if (response.ok && (await response.json()).webSocketDebuggerUrl) return { close }
+    } catch {
+      // Chrome is still starting.
+    }
+    await sleep(100)
+  }
+
+  const reason = launchError?.message ?? `exit=${child.exitCode}, signal=${child.signalCode}`
+  await close()
+  throw new Error(`Chrome 调试接口 ${port} 未就绪 (${reason})${stderr ? `\n${stderr}` : ''}`)
 }

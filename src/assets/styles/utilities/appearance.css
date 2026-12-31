@@ -1,4 +1,6 @@
 .custom-background {
+  --topbar-opacity: 80%;
+
   :is(
     .bg-base-100,
     .bg-primary,
@@ -185,7 +187,11 @@
 }
 
 .mobile-topbar {
-  background-color: color-mix(in srgb, var(--color-base-100) 40%, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-base-100) var(--topbar-opacity, 40%),
+    transparent
+  );
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   backdrop-filter: blur(20px) saturate(180%);
 }

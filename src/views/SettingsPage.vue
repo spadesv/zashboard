@@ -350,7 +350,7 @@ const backToCategories = async () => {
 
 // Wait for the new pane and the measured toolbar padding before locating an anchor.
 let revealSequence = 0
-const revealSetting = async (settingKey: string) => {
+const revealSetting = async (settingKey: string, behavior: ScrollBehavior = 'smooth') => {
   const sequence = ++revealSequence
   await nextTick()
   await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
@@ -375,7 +375,7 @@ const revealSetting = async (settingKey: string) => {
     : Math.max(0, toolbarBottom - containerTop)
   const top = container.scrollTop + element.getBoundingClientRect().top - containerTop - inset - 16
   element.focus({ preventScroll: true })
-  container.scrollTo({ top, behavior: 'smooth' })
+  container.scrollTo({ top, behavior })
   element.classList.remove('highlight-flash')
   element.classList.add('highlight-flash')
   element.addEventListener('animationend', () => element.classList.remove('highlight-flash'), {
@@ -404,14 +404,17 @@ const refreshPages = async () => {
 
 watch(
   () => [routeSection.value, route.query.setting, route.query.scrollTo],
-  async () => {
+  async (_, previous) => {
     revealSequence++
     if (route.query.scrollTo) {
       await normalizeQuery()
       return
     }
     const settingKey = route.query.setting
-    if (typeof settingKey === 'string' && routeSection.value) await revealSetting(settingKey)
+    if (typeof settingKey === 'string' && routeSection.value) {
+      // Let scroll anchoring follow layout shifts on initial load without a competing animation.
+      await revealSetting(settingKey, previous ? 'smooth' : 'instant')
+    }
   },
   { immediate: true, flush: 'post' },
 )

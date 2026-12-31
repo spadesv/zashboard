@@ -14,6 +14,43 @@ const search = async (p, selector, needle) => {
 }
 const visibleTarget = `(()=>{const params=new URLSearchParams(location.hash.split('?')[1]);const e=document.getElementById('setting-'+params.get('setting'));if(!e)return false;const r=e.getBoundingClientRect(),bar=document.querySelector('.mobile-topbar:has(.settings-heading)');const hit=document.elementFromPoint(r.x+8,r.y+8);return r.top>=(bar?.getBoundingClientRect().bottom??0)+8 && r.bottom<innerHeight-60 && !!hit && e.contains(hit)})()`
 const targetPosition = `(()=>{const params=new URLSearchParams(location.hash.split('?')[1]);const e=document.getElementById('setting-'+params.get('setting'));const r=e?.getBoundingClientRect();return {target:r?[r.top,r.bottom]:null,bar:document.querySelector('.mobile-topbar:has(.settings-heading)')?.getBoundingClientRect().bottom}})()`
+const checkReload = async (p, resize = false) => {
+  const origin = await p.evaluate('performance.timeOrigin')
+  await p.reload()
+  await wait(
+    p,
+    `performance.timeOrigin !== ${origin} && document.activeElement?.id ===
+    'setting-' + new URLSearchParams(location.hash.split('?')[1]).get('setting')`,
+  )
+  if (resize) {
+    await p.call('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    })
+  }
+  const result = await p.evaluate(`(async () => {
+    const frame = () => new Promise(requestAnimationFrame)
+    await frame()
+    await document.fonts.ready
+    const start = await frame()
+    const initial = ${targetPosition}
+    const pane = document.activeElement.closest('.overflow-y-scroll')
+    const scroll = pane?.scrollTop
+    let frames = 0
+    do {
+      const pos = ${targetPosition}
+      if (!${visibleTarget} || !pane || Math.abs(pos.target[0] - pos.bar - 16) > 4 ||
+          pos.bar !== initial.bar || pos.target[0] !== initial.target[0] || pane.scrollTop !== scroll ||
+          parseFloat(getComputedStyle(pane).paddingTop) !== pos.bar || document.fonts.status !== 'loaded')
+        return { frames, initial, pos, scroll, current: pane?.scrollTop }
+      frames++
+    } while ((await frame()) - start < 500 || frames < 10)
+    return true
+  })()`)
+  assert.equal(result, true)
+}
 try {
   for (const [width, height] of [
     [320, 568],
@@ -85,10 +122,17 @@ try {
     console.log(width, 'repeat search', await p.evaluate(targetPosition), secondary)
     assert.equal(await p.evaluate(visibleTarget), true)
     // Deep-link reload must also place the item below the fixed header.
-    await p.reload()
-    await wait(p, visibleTarget)
-    await sleep(500)
-    assert.equal(await p.evaluate(visibleTarget), true)
+    await checkReload(p)
+    if (width === 390) {
+      // Reflow a wrapped control while restoring the same deep link.
+      await p.call('Emulation.setDeviceMetricsOverride', {
+        width: 320,
+        height,
+        deviceScaleFactor: 1,
+        mobile: true,
+      })
+      await checkReload(p, true)
+    }
     console.log(width, 'reload', await p.evaluate(targetPosition))
     await p.evaluate("document.querySelector('.settings-heading button').click()")
     await wait(

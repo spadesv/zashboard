@@ -40,21 +40,23 @@ jobs:
         with:
           files: dist.zip
           body: |
-            Mihomo dashboard based on upstream 3.31.0. Thanks to Zephyruso and all contributors.
-
             ### Features
 
-            - Add Glacier and Carbon themes in light and dark.
-            - Match chart colors and upgrade controls to the selected theme.
-            - Align filters and search fields in Connections and Logs.
-            - Show dashboard and core versions more clearly in Settings.
+            - Introduce Glacier and Carbon in light and dark modes, retain the original Light and Dark themes, and automatically migrate selections from retired presets.
+            - Refine theme-aware chart colors, controls, and status indicators.
+            - Improve search and filter layouts in Connections and Logs, especially on smaller screens.
+            - Refine dashboard and core version displays, update indicators, and the Settings footer.
+            - Localize the custom theme editor in all supported languages.
 
             ### Bug Fixes
 
-            - Restore desktop dialog transitions and keyboard focus when reopening dialogs.
-            - Keep theme selections valid when importing or syncing settings.
-            - Match the status bar to the selected theme at startup.
-            - Reconnect automatically after extended outages.
+            - Restore smooth desktop dialog transitions and reliable keyboard focus restoration.
+            - Fix clipped controls and titles on narrow screens with larger text.
+            - Preserve custom themes and recover gracefully from invalid or outdated theme settings when importing or syncing preferences.
+            - Match the status bar to the selected built-in theme at startup.
+            - Improve automatic recovery after extended connection interruptions.
+
+            Thanks to Zephyruso and all contributors. Carbon theme inspired by luci-theme-carbon (https://github.com/mrjoechen/luci-theme-carbon).
 
             Commit `${{ github.sha }}`
 

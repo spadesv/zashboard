@@ -3,7 +3,7 @@
     <div
       class="footer-divider via-primary/25 mb-2 h-px bg-linear-to-r from-transparent to-transparent"
     ></div>
-    <div class="footer-brand min-h-6 text-sm font-medium">
+    <div class="footer-brand min-h-6 leading-5">
       <span class="footer-wordmark">
         <svg
           viewBox="105 131 302 250"
@@ -42,7 +42,7 @@
         target="_blank"
         rel="noopener noreferrer"
         :title="zashboardVersion"
-        class="footer-revision rounded-full px-2 text-xs leading-5"
+        class="footer-revision rounded-full"
         >{{ revision }}</a
       >
     </div>
@@ -84,21 +84,20 @@ const revision = computed(
 .settings-footer {
   --brand-logo-size: 0.875rem;
   --brand-gap: 0.375rem;
-  --brand-optical-offset: calc((var(--brand-logo-size) + var(--brand-gap)) / 2);
 }
 .footer-divider {
   width: 72px;
-  transform: translateX(var(--brand-optical-offset));
 }
 .footer-brand {
-  display: grid;
-  width: 100%;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  column-gap: var(--brand-gap);
+  display: flex;
   align-items: center;
+  gap: var(--brand-gap);
+  font-family: 'Inter', system-ui, sans-serif;
+  transform: translateX(10px);
 }
 .footer-wordmark {
-  grid-column: 2;
+  font-size: 15px;
+  font-weight: 500;
   display: inline-flex;
   gap: var(--brand-gap);
   align-items: center;
@@ -113,17 +112,18 @@ const revision = computed(
   background-color: light-dark(#e5e5ea, #3a3a3c);
   color: light-dark(#48484a, #e5e5ea);
   text-decoration: none;
-  grid-column: 3;
-  justify-self: start;
-  max-width: 100%;
-  overflow: hidden;
+  padding-inline: 7px;
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  font-kerning: none;
+  line-height: 18px;
   white-space: nowrap;
-  text-overflow: ellipsis;
 }
 .credits {
-  max-width: calc(100% - 2 * var(--brand-optical-offset));
-  transform: translateX(var(--brand-optical-offset));
-  font-size: 0.6875rem;
+  font-family: 'Fira Sans', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 400;
 }
 .credits a {
   display: inline-block;

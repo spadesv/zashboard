@@ -6,7 +6,7 @@
     <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
       {{ $t('ruleHitCountCard') }}
     </div>
-    <div class="bg-base-200/30 mt-4 flex flex-col gap-2 rounded-xl p-3">
+    <div class="bg-base-200/30 inner-card mt-4 flex flex-col gap-2 p-3">
       <RuleHitCountChart type="hit" />
     </div>
   </div>

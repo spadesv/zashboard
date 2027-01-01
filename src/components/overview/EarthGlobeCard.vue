@@ -77,7 +77,7 @@
     </div>
 
     <div
-      class="relative mt-2 w-full overflow-hidden rounded-xl"
+      class="inner-card relative mt-2 w-full overflow-hidden"
       :class="[expanded ? 'min-h-0 flex-1' : 'h-96', flatLook ? 'bg-base-200/30' : 'bg-black']"
     >
       <div
@@ -93,18 +93,22 @@
       <div class="pointer-events-none absolute top-2 right-2 left-2 flex flex-wrap gap-1.5 text-xs">
         <SelectInput
           v-model="earthIPInfoAPI"
-          class="select select-sm bg-base-100/75 pointer-events-auto h-8 min-h-8 w-auto rounded-lg border-0 shadow backdrop-blur-md"
+          class="select select-sm bg-base-100/75 pointer-events-auto h-8 min-h-8 w-auto rounded-[var(--compact-picker-radius,var(--radius-lg))] border-0 shadow backdrop-blur-md"
           :aria-label="t('earthOriginAPI')"
           :options="apiOptions"
         />
 
         <div
-          class="bg-base-100/75 pointer-events-auto flex h-8 items-center gap-1.5 rounded-lg px-2 shadow backdrop-blur-md"
+          class="bg-base-100/75 pointer-events-auto inline-grid min-h-8 max-w-full grid-cols-[minmax(0,1fr)_minmax(0,max-content)_auto] items-center gap-1.5 rounded-[var(--compact-picker-radius,var(--radius-lg))] px-2 py-0.5 shadow backdrop-blur-md"
         >
-          <span class="text-base-content/60">{{ t('earthLocalIP') }}</span>
-          <span class="font-mono">{{ displayedOriginIP }}</span>
+          <span
+            class="text-base-content/60 min-w-0 truncate"
+            :title="t('earthLocalIP')"
+            >{{ t('earthLocalIP') }}</span
+          >
+          <span class="min-w-0 font-mono wrap-anywhere">{{ displayedOriginIP }}</span>
           <button
-            class="btn btn-ghost btn-circle btn-xs"
+            class="btn btn-ghost btn-circle btn-xs shrink-0"
             :aria-label="t('earthToggleIP')"
             @click="showOriginIP = !showOriginIP"
           >

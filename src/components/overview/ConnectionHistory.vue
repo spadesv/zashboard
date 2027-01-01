@@ -56,13 +56,13 @@
         </div>
       </div>
       <div class="grid grid-cols-2 gap-3 px-4 pb-4 sm:grid-cols-5">
-        <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+        <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
             {{ aggregateSourceLabel }}
           </div>
           <div class="text-2xl font-extralight tabular-nums">{{ aggregateSourceCount }}</div>
         </div>
-        <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+        <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
             {{ t('totalTraffic') }}
           </div>
@@ -70,7 +70,7 @@
             {{ prettyBytesHelper(totalStats.download + totalStats.upload) }}
           </div>
         </div>
-        <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+        <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
             {{ t('download') }}
           </div>
@@ -78,7 +78,7 @@
             {{ prettyBytesHelper(totalStats.download) }}
           </div>
         </div>
-        <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+        <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
             {{ t('upload') }}
           </div>
@@ -86,7 +86,7 @@
             {{ prettyBytesHelper(totalStats.upload) }}
           </div>
         </div>
-        <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+        <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
             {{ t('connectionCount') }}
           </div>

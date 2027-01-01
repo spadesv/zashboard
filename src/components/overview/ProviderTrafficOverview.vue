@@ -12,7 +12,7 @@
       "
     >
       <div
-        class="bg-base-200/30 flex flex-col gap-3 rounded-xl p-4"
+        class="bg-base-200/30 inner-card flex flex-col gap-3 p-4"
         v-if="hasMultipleProvidersWithTraffic"
       >
         <div class="flex items-center justify-between">
@@ -41,7 +41,7 @@
       <div
         v-for="provider in providersWithTraffic"
         :key="provider.name"
-        class="bg-base-200/30 flex flex-col gap-3 rounded-xl p-4"
+        class="bg-base-200/30 inner-card flex flex-col gap-3 p-4"
       >
         <div class="flex items-center justify-between">
           <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">

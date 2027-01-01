@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-base-200/30 flex flex-col rounded-xl p-4">
+  <div class="bg-base-200/30 inner-card flex flex-col p-4">
     <div class="flex items-center justify-between">
       <div class="text-base-content/60 text-xs font-semibold tracking-wider uppercase">
         {{ $t('latency') }}

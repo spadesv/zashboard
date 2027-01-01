@@ -1,5 +1,7 @@
 <template>
-  <div class="bg-base-150 grid w-full grid-cols-2 gap-x-3 gap-y-4 rounded-[10px] px-3.5 py-4">
+  <div
+    class="bg-base-150 grid w-full grid-cols-2 gap-x-3 gap-y-4 rounded-[var(--inner-card-radius,10px)] px-3.5 py-4"
+  >
     <div
       v-for="item in sidebarStatGrid"
       :key="item.key"

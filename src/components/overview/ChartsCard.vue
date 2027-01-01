@@ -1,7 +1,7 @@
 <template>
   <div class="charts-card base-container w-full p-4">
     <div class="charts-card-grid grid grid-cols-2 gap-3">
-      <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+      <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
         <div
           class="text-xs font-semibold tracking-wider uppercase"
           :style="{ color: `var(--chart-upload-label, ${colors.seriesSecondary})` }"
@@ -26,7 +26,7 @@
         <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ ulTotalStr }}</div>
       </div>
 
-      <div class="bg-base-200/30 flex flex-col gap-1.5 rounded-xl p-4">
+      <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
         <div
           class="text-xs font-semibold tracking-wider uppercase"
           :style="{ color: `var(--chart-download-label, ${colors.seriesPrimary})` }"
@@ -51,7 +51,7 @@
       </div>
 
       <div
-        class="charts-card-connections bg-base-200/30 col-span-2 flex flex-col gap-1.5 rounded-xl p-4"
+        class="charts-card-connections bg-base-200/30 inner-card col-span-2 flex flex-col gap-1.5 p-4"
       >
         <div
           class="text-xs font-semibold tracking-wider uppercase"

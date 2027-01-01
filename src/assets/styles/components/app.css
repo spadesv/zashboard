@@ -2,6 +2,10 @@
   @apply bg-base-100 overflow-hidden rounded-xl shadow-xs;
 }
 
+@utility inner-card {
+  border-radius: var(--inner-card-radius, var(--radius-xl));
+}
+
 @utility floating-menu-panel {
   @apply border-base-border bg-base-100 text-base-content fixed z-[100000] overflow-y-auto rounded-lg border p-1 shadow-lg;
 }

@@ -13,22 +13,15 @@
 
 :root:is([data-theme='glacier-light'], [data-theme='glacier-dark']) {
   --control-radius: 999px;
+  --card-radius: 1.75rem;
+  --inner-card-radius: 1.25rem;
+  --compact-picker-radius: var(--control-radius);
   --switch-on: var(--color-success);
   --switch-radius: var(--control-radius);
   --switch-thumb-radius: var(--control-radius);
 
   .join {
     --join-r: var(--control-radius);
-  }
-
-  :is(
-    .card,
-    .base-container,
-    .settings-grid,
-    .collapse:not(.transparent-collapse, .rounded-none),
-    .panel-reveal-panel
-  ) {
-    border-radius: 1.25rem;
   }
 
   :is(.btn:not(.btn-circle), .input, .select):not(.join-item),
@@ -39,9 +32,44 @@
 }
 
 :root:is([data-theme='carbon-light'], [data-theme='carbon-dark']) {
+  /* Carbon v1.2.6-r1: dashboard cards, topology nodes and compact listboxes. */
+  --card-radius: 1.125rem;
+  --inner-card-radius: 0.875rem;
+  --compact-picker-radius: 0.6875rem;
+  --picker-menu-radius: 0.875rem;
+  --picker-option-radius: 0.5625rem;
   --switch-on: var(--color-primary);
   --switch-radius: 8px;
   --switch-thumb-radius: 6px;
+
+  .custom-select.select-sm:not(.join-item) {
+    border-radius: var(--compact-picker-radius);
+  }
+
+  .floating-menu-panel[role='listbox'] {
+    border-radius: var(--picker-menu-radius);
+
+    .floating-menu-option {
+      border-radius: var(--picker-option-radius);
+    }
+  }
+}
+
+:root:is(
+  [data-theme='glacier-light'],
+  [data-theme='glacier-dark'],
+  [data-theme='carbon-light'],
+  [data-theme='carbon-dark']
+) {
+  :is(
+    .card,
+    .base-container,
+    .settings-grid,
+    .collapse:not(.transparent-collapse, .rounded-none),
+    .panel-reveal-panel
+  ) {
+    border-radius: var(--card-radius);
+  }
 }
 
 :root:is(

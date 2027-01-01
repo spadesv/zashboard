@@ -1,27 +1,21 @@
 <template>
-  <aside
-    v-if="!isMiddleScreen && !isDrawer"
-    class="bg-base-100 m-3 flex flex-col overflow-hidden rounded-xl"
-    :class="folderManagerOpen ? 'w-80' : 'w-0'"
-  >
-    <FolderManagerContent v-if="folderManagerOpen" />
-  </aside>
-
   <DialogWrapper
-    v-else
     v-model="folderManagerOpen"
     :title="$t('folder_manage')"
     no-padding
-    box-class="!max-w-full"
+    box-class="max-w-xl"
   >
     <FolderManagerContent />
   </DialogWrapper>
 </template>
 
 <script setup lang="ts">
-import { isDrawer } from '@/composables/use-dialog-state'
-import { isMiddleScreen } from '@/helper/utils'
 import { folderManagerOpen } from '@/store/proxy-folders'
+import { onBeforeUnmount } from 'vue'
 import DialogWrapper from '../../common/DialogWrapper.vue'
 import FolderManagerContent from './FolderManagerContent.vue'
+
+onBeforeUnmount(() => {
+  folderManagerOpen.value = false
+})
 </script>

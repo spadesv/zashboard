@@ -40,7 +40,11 @@
       />
     </div>
     <button
+      type="button"
       class="btn btn-ghost btn-sm shrink-0"
+      aria-haspopup="dialog"
+      :aria-expanded="folderManagerOpen"
+      :aria-label="$t('folder_manage')"
       @click="folderManagerOpen = !folderManagerOpen"
       :title="$t('folder_manage')"
     >

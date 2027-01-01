@@ -1,19 +1,5 @@
 <template>
   <div class="flex h-full flex-col overflow-hidden">
-    <header
-      class="border-base-300/50 flex items-center gap-2 border-b p-2.5"
-      v-if="!isMiddleScreen && !isDrawer"
-    >
-      <FolderIcon class="h-4 w-4" />
-      <h3 class="flex-1 text-sm">{{ $t('folder_manage') }}</h3>
-      <button
-        class="btn btn-circle btn-ghost btn-xs"
-        @click="folderManagerOpen = false"
-      >
-        <XMarkIcon class="h-4 w-4" />
-      </button>
-    </header>
-
     <template v-if="!editingId">
       <div class="flex-1 overflow-y-auto p-2">
         <Draggable
@@ -74,24 +60,15 @@
 </template>
 
 <script setup lang="ts">
-import { isDrawer } from '@/composables/use-dialog-state'
-import { isMiddleScreen } from '@/helper/utils'
 import {
   activeFolderId,
   createFolder,
   folderCount,
-  folderManagerOpen,
   folders,
   reorderFolders,
   type Folder,
 } from '@/store/proxy-folders'
-import {
-  Bars3Icon,
-  FolderIcon,
-  PencilSquareIcon,
-  PlusIcon,
-  XMarkIcon,
-} from '@heroicons/vue/24/outline'
+import { Bars3Icon, FolderIcon, PencilSquareIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch } from 'vue'
 import Draggable from 'vuedraggable'
 import FolderEditor from './FolderEditor.vue'

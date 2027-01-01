@@ -1651,3 +1651,6 @@ await import('./appearance-mode.mjs')
 
 // Guard pending version badges and the shared hover design.
 await import('./overview-polish.mjs')
+
+// Keep folder management on the shared overlay without resizing the proxy grid.
+await import('./folder-dialog.mjs')

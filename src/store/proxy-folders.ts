@@ -3,7 +3,7 @@ import { useStorage } from '@/composables/use-storage'
 import { FOLDER_MODE, FOLDER_MODE_AUTO_THRESHOLD } from '@/constant'
 import { proxyFolderMode } from '@/store/settings'
 import { v4 as uuid } from 'uuid'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 export const VIRTUAL_ALL = '__all__'
 export const VIRTUAL_UNCAT = '__uncat__'
@@ -237,4 +237,5 @@ export const removeManualInclude = (groupName: string, folderId: string) => {
   f.manualIncludes = f.manualIncludes.filter((n) => n !== groupName)
 }
 
-export const folderManagerOpen = useStorage('cache/folder-manager-open', false, sessionStorage)
+// A modal is transient, unlike the former persistent sidebar.
+export const folderManagerOpen = ref(false)

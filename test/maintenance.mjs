@@ -1633,30 +1633,4 @@ await import('./history-concurrency.mjs')
 
 await import('./history-cleanup.mjs')
 
-// Guard mobile overlay ownership and settings search positioning.
-await import('./panel-layer.mjs')
-await import('./settings-mobile.mjs')
-
-// Check desktop geometry and keyboard focus across normal and small windows.
-await import('./desktop-ui.mjs')
-
-// Keep desktop dialog geometry fixed while preserving the mobile sheet motion.
-await import('./dialog-motion.mjs')
-
-// Keep mobile rule lists responsive and preserve expanded state when rows recycle.
-await import('./rules-virtualization.mjs')
-
-// Ensure unsupported GPU initialization falls back without an unhandled rejection.
-await import('./earth-fallback.mjs')
-
-// Verify the production theme controls and footer geometry.
-await import('./r11-visual.mjs')
-
-// Verify the shared appearance mode control, accessibility and legacy first paint.
-await import('./appearance-mode.mjs')
-
-// Guard pending version badges and the shared hover design.
-await import('./overview-polish.mjs')
-
-// Keep folder management on the shared overlay without resizing the proxy grid.
-await import('./folder-dialog.mjs')
+if (!process.argv.includes('--core-only')) await import('./maintenance-ui.mjs')

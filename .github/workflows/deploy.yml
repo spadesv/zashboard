@@ -7,46 +7,129 @@ on:
       - main
     paths:
       - '.github/workflows/deploy.yml'
+      - '.github/scripts/**'
+      - 'test/maintenance*.mjs'
       - 'test/lib/**'
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+-r[0-9]+'
 
 permissions:
-  contents: write
+  contents: read
+  actions: read
+
+# Let an in-flight main check finish before resolving a tag for the same commit.
+concurrency: dist-${{ github.sha }}
 
 jobs:
-  release-dist:
+  prepare:
     runs-on: ubuntu-latest
+    outputs:
+      source: ${{ steps.lookup.outputs.run || github.run_id }}
+      artifact: ${{ steps.lookup.outputs.name || steps.build.outputs.name }}
+      reused: ${{ steps.lookup.outputs.run != '' }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Find verified main build
+        id: lookup
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          bash .github/scripts/find-dist.sh >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v6
+        if: '!steps.lookup.outputs.run'
+      - name: Build dist.zip
+        id: build
+        if: '!steps.lookup.outputs.run'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run type-check
+          pnpm run build
+          test -s dist/index.html
+          test ! -e dist.zip
+          zip -qr dist.zip dist
+          sha256sum dist.zip > SHA256SUMS
+          echo "name=dist-$GITHUB_RUN_ATTEMPT-$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: '!steps.lookup.outputs.run'
+        with:
+          name: ${{ steps.build.outputs.name }}
+          path: |
+            dist.zip
+            SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  regression:
+    needs: prepare
+    if: needs.prepare.outputs.reused == 'false'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [core, navigation, desktop, visual]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
       - uses: pnpm/action-setup@v6
-
-      - name: Build and verify dist.zip
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.prepare.outputs.artifact }}
+      - name: Verify and unpack dist.zip
+        run: bash .github/scripts/verify-dist.sh "${{ needs.prepare.outputs.artifact }}"
+      - name: Run regressions
         run: |
-          pnpm install --frozen-lockfile
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-          fi
-          pnpm run type-check
-          pnpm run build
-          test -s dist/index.html
-          pnpm test:revision
-          pnpm test:switch
-          pnpm test:isolation
-          pnpm test:measurements
-          pnpm test:maintenance
-          test ! -e dist.zip
-          zip -qr dist.zip dist
-          unzip -tq dist.zip
-          sha256sum dist.zip > SHA256SUMS
-          sha256sum -c SHA256SUMS
+          case "${{ matrix.group }}" in
+            core)
+              pnpm test:measurements
+              pnpm test:maintenance --core-only
+              ;;
+            navigation)
+              pnpm test:revision
+              pnpm test:switch
+              pnpm test:isolation
+              node test/maintenance-ui.mjs navigation
+              ;;
+            desktop|visual)
+              node test/maintenance-ui.mjs "${{ matrix.group }}"
+              ;;
+            *) exit 1 ;;
+          esac
+
+  release-dist:
+    needs: [prepare, regression]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' &&
+      needs.prepare.result == 'success' &&
+      ((needs.prepare.outputs.reused == 'true' && needs.regression.result == 'skipped') ||
+       (needs.prepare.outputs.reused == 'false' && needs.regression.result == 'success'))
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.prepare.outputs.source }}
+          name: ${{ needs.prepare.outputs.artifact }}
+      - name: Verify release assets
+        run: |
+          bash .github/scripts/verify-dist.sh "${{ needs.prepare.outputs.artifact }}"
           echo "SHA256=$(cut -d' ' -f1 SHA256SUMS)" >> "$GITHUB_ENV"
 
       - name: Upload to GitHub Release
-        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           name: ${{ github.ref_name }}

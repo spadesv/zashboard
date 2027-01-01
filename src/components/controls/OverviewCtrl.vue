@@ -8,7 +8,10 @@
         >
           {{ getLabelFromBackend(activeBackend!) }}
         </span>
-        <BackendVersion class="overview-heading-version" />
+        <BackendVersion
+          compact
+          class="overview-heading-version"
+        />
       </div>
       <AppearanceModeControl class="ml-auto" />
     </div>

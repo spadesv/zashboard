@@ -269,7 +269,7 @@ try {
         )
         if (route === 'overview') {
           await until(
-            "!!document.querySelector('.overview-heading-version')?.textContent.includes('Mihomo')",
+            "document.querySelector('.overview-heading-version')?.getAttribute('aria-label')?.startsWith('Mihomo ') && !!document.querySelector('.overview-heading-version svg')",
           )
           assert.equal(
             await run(

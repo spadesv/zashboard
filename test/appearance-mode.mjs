@@ -176,6 +176,8 @@ try {
         return { small:control.classList.contains('appearance-mode-touch'), width:c.width,height:c.height,bar:b.height,icon:icon.getBoundingClientRect().width,
           radius:getComputedStyle(control).borderRadius, safe:i.right<=c.left+0.5&&c.right<=b.right+0.5&&c.left>=b.left,
           identity:n.scrollWidth<=n.clientWidth+1&&v.querySelector('span').scrollWidth<=v.querySelector('span').clientWidth+1,
+          versionIcon:v.querySelector('svg').getBoundingClientRect().width,
+          versionText:v.textContent.trim(), versionIdentity:v.getAttribute('aria-label'),
           hit:[...control.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),
           checked:control.querySelectorAll('[aria-checked=true]').length,
           transition:getComputedStyle(control,'::before').transitionDuration}
@@ -191,6 +193,9 @@ try {
           radius: name.startsWith('glacier') ? '999px' : '11px',
           safe: true,
           identity: true,
+          versionIcon: width < 380 ? 14 : 16,
+          versionText: 'v1.19.0',
+          versionIdentity: 'Mihomo v1.19.0',
           hit: true,
           checked: 1,
           transition: '0.25s',

@@ -56,7 +56,7 @@ export const mihomo = computed<[MIHOMO, string] | undefined>(() => {
 export const versionBadge = computed(() => {
   const info = versionInfo.value
   const raw = version.value
-  if (!info || !raw) return { label: raw }
+  if (!info || !raw) return { label: raw, compactLabel: raw }
 
   const prefix = /^(mihomo|clash[ .-]meta|clash)\b[ :/-]*/i.exec(raw)
   const identity = info.core || info.name || info.implementation || prefix?.[1]
@@ -64,15 +64,19 @@ export const versionBadge = computed(() => {
   const clash = identity
     ? /^clash$/i.test(identity)
     : !info.meta && typeof info.premium === 'boolean'
-  if (clash) return { label: `Clash ${number}` }
+  if (clash) return { label: `Clash ${number}`, compactLabel: number || raw }
 
   const isMihomo = identity
     ? /^(mihomo|clash[ .-]meta)$/i.test(identity)
     : info.meta === true && /^(?:v?\d|alpha\b|beta\b|meta\b|smart\b)/i.test(raw)
-  if (!isMihomo) return { label: raw }
+  if (!isMihomo) return { label: raw, compactLabel: raw }
 
   const channel = /^(?:alpha-)?smart\b/i.test(number) ? MIHOMO.Smart : MIHOMO.Meta
-  return { label: `Mihomo ${number}`, url: MIHOMO_CHANNEL[channel].url }
+  return {
+    label: `Mihomo ${number}`,
+    compactLabel: number || raw,
+    url: MIHOMO_CHANNEL[channel].url,
+  }
 })
 
 export const restartCore = () => driver().system.restartCore()

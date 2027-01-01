@@ -122,7 +122,7 @@ try {
       frame.remove()
     })()`)
   }
-  for (const [versionInfo, label, url] of [
+  for (const [versionInfo, label, url, compact = versionInfo.version] of [
     [{ version: 'v1.19.36', meta: true }, 'Mihomo v1.19.36', releases],
     [{ version: 'alpha-abc', meta: true }, 'Mihomo alpha-abc', releases],
     [
@@ -132,6 +132,8 @@ try {
     ],
     [{ version: 'v1.18', premium: false }, 'Clash v1.18'],
     [{ version: 'v1.19.36' }, 'v1.19.36'],
+    [{ version: 'Mihomo v1.19.36', core: 'mihomo' }, 'Mihomo v1.19.36', releases, 'v1.19.36'],
+    [{ version: 'custom-build', core: 'unknown' }, 'custom-build', undefined],
   ]) {
     await switchTo('second')
     await checkBadge('v2.0')
@@ -143,7 +145,7 @@ try {
       await waitFor(
         () =>
           page.evaluate(
-            `document.querySelector('.overview-heading-version')?.textContent.trim() === ${JSON.stringify(label)}`,
+            `document.querySelector('.overview-heading-version')?.textContent.trim() === ${JSON.stringify(compact)} && document.querySelector('.overview-heading-version')?.getAttribute('aria-label') === ${JSON.stringify(label)}`,
           ),
         { timeout: 6000 },
       ),
@@ -152,9 +154,9 @@ try {
     )
     assert.equal(
       await page.evaluate(
-        "!!document.querySelector('.overview-heading-version svg, a.overview-heading-version')",
+        "document.querySelectorAll('.overview-heading-version svg[aria-hidden=true]').length===1 && !document.querySelector('.overview-heading-version').closest('a')",
       ),
-      false,
+      true,
     )
     await page.evaluate("location.hash='#/settings?section=backendSettings'")
   }

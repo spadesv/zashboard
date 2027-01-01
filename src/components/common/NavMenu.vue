@@ -168,22 +168,39 @@ defineExpose({ syncIndicator })
   width: 100%;
   flex-direction: column;
   gap: 0.25rem;
-  padding: 0.25rem;
+  padding: 0.25rem 12px;
 }
 
 .nav-menu-collapsed {
   align-items: center;
   gap: 0.375rem;
+  padding-inline: 0.25rem;
 }
 
 .nav-item {
-  min-height: 2.25rem;
+  height: 42px;
   border-radius: var(--control-radius, 12px);
   flex-shrink: 0;
-  gap: 0.625rem;
-  padding: 0.375rem 0.625rem;
-  font-size: 13px;
+  gap: 24px;
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: 1.25rem;
+}
+
+.nav-menu:not(.nav-menu-collapsed) .nav-item[aria-current='page'] {
+  font-weight: 600;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: color-mix(in srgb, var(--color-base-content) 5%, transparent);
+    }
+  }
+
+  &:active {
+    background-color: color-mix(in srgb, var(--color-base-content) 10%, transparent);
+    transition-duration: 0s;
+  }
 }
 
 .nav-menu-collapsed .nav-item {
@@ -195,10 +212,15 @@ defineExpose({ syncIndicator })
 }
 
 .nav-item-icon {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   flex-shrink: 0;
   transform-origin: center;
+}
+
+.nav-menu-collapsed .nav-item-icon {
+  width: 18px;
+  height: 18px;
 }
 
 .nav-indicator {

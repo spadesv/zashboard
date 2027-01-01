@@ -1,11 +1,13 @@
 <template>
   <div
     ref="sidebarRef"
-    class="sidebar border-base-300/30 bg-base-200 text-base-content scrollbar-hidden h-full overflow-x-hidden border-r p-2 transition-[width,padding] duration-320 ease-[cubic-bezier(0.34,0.1,0.2,1)]"
-    :class="isSidebarCollapsed ? 'w-18 px-0' : 'w-64'"
+    class="sidebar bg-base-200 text-base-content scrollbar-hidden h-full overflow-x-hidden py-2 transition-[width,padding] duration-320 ease-[cubic-bezier(0.34,0.1,0.2,1)]"
+    :class="isSidebarCollapsed ? 'w-18 px-0' : 'w-[256px] px-[8px]'"
     @transitionend="handleTransitionEnd"
   >
-    <div :class="twMerge('flex h-full flex-col gap-2', isSidebarCollapsed ? 'w-18 px-0' : 'w-60')">
+    <div
+      :class="twMerge('flex h-full flex-col gap-2', isSidebarCollapsed ? 'w-18 px-0' : 'w-[240px]')"
+    >
       <NavMenu
         ref="navMenuRef"
         class="flex-1"

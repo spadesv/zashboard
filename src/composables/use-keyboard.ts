@@ -1,3 +1,4 @@
+import { settingsSidebar } from '@/composables/use-settings-section'
 import { renderRoutes } from '@/helper'
 import { openDialogCount } from '@/helper/dialog'
 import {
@@ -80,7 +81,7 @@ export const useKeyboard = () => {
 
     if (action === KEYBOARD_SHORTCUT_ACTION.TOGGLE_SIDEBAR) {
       event.preventDefault()
-      isSidebarCollapsed.value = !isSidebarCollapsed.value
+      if (!settingsSidebar.value) isSidebarCollapsed.value = !isSidebarCollapsed.value
       return
     }
 

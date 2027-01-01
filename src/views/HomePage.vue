@@ -1,14 +1,16 @@
 <template>
   <div
     class="home-page bg-base-200 flex size-full"
-    :class="sidebarLayoutCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded'"
+    :class="collapsed ? 'sidebar-collapsed' : 'sidebar-expanded'"
   >
     <div
       v-if="!isMiddleScreen"
+      id="desktop-sidebar"
       class="relative z-40 flex-none overflow-visible transition-none"
-      :class="sidebarLayoutCollapsed ? 'w-18' : 'w-64'"
+      :class="collapsed ? 'w-18' : 'w-[256px]'"
     >
       <SideBar
+        v-if="!settingsSidebar"
         class="absolute inset-y-0 left-0"
         @transitionend="syncSidebarLayoutState"
       />
@@ -95,6 +97,7 @@ import { dockTop } from '@/helper/padding-views'
 import { checkUIUpdate } from '@/assembly/version'
 import { pageTransitionMode, pageTransitionName } from '@/helper/page-transition'
 import { useDockKeyboard } from '@/composables/use-dock-keyboard'
+import { settingsSidebar } from '@/composables/use-settings-section'
 import { useSwipeRouter } from '@/composables/use-swipe-router'
 import { ROUTE_ICON_MAP, ROUTE_NAME } from '@/constant'
 import { renderRoutes } from '@/helper'
@@ -103,12 +106,13 @@ import { fetchProxies } from '@/assembly/proxies'
 import { isSidebarCollapsed } from '@/store/settings'
 import { activeBackend, backendSignal } from '@/store/setup'
 import { useDocumentVisibility, useElementBounding, useResizeObserver } from '@vueuse/core'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 
 const router = useRouter()
 const { swiperRef, pageRef, onPageBeforeLeave } = useSwipeRouter()
 const sidebarLayoutCollapsed = ref(isSidebarCollapsed.value)
+const collapsed = computed(() => !settingsSidebar.value && sidebarLayoutCollapsed.value)
 
 const { keyboardOpen, dockOffset } = useDockKeyboard()
 const dockRef = ref<HTMLDivElement>()
@@ -126,14 +130,18 @@ watch(isSidebarCollapsed, (value) => {
   }
 })
 
+watch([isMiddleScreen, settingsSidebar], syncSidebarLayoutState)
+
 watch(
-  isMiddleScreen,
-  (value) => {
-    if (!value) {
-      sidebarLayoutCollapsed.value = isSidebarCollapsed.value
-    }
+  settingsSidebar,
+  (sidebar) => {
+    if (isMiddleScreen.value || document.activeElement !== document.body) return
+    const target = sidebar
+      ? sidebar.querySelector('h1 button')
+      : document.querySelector('#desktop-sidebar [data-nav-key="settings"]')
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true })
   },
-  { immediate: true },
+  { flush: 'post' },
 )
 
 watch(

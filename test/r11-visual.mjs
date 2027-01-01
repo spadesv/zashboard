@@ -265,7 +265,9 @@ try {
       for (const route of ['overview', 'proxies', 'connections', 'logs', 'rules', 'settings']) {
         await run(`location.hash='#/${route}'`)
         await until(
-          `!!document.querySelector('.sidebar .nav-item.router-link-active[data-nav-key="${route}"]') && ${route === 'settings' ? "!!document.querySelector('aside h1')" : "!!document.querySelector('.mobile-topbar')"}`,
+          route === 'settings'
+            ? "!!document.querySelector('aside.sidebar h1') && !!document.querySelector('aside.sidebar .nav-item[aria-current=page]') && document.querySelectorAll('.sidebar').length===1"
+            : `!!document.querySelector('.sidebar .nav-item.router-link-active[data-nav-key="${route}"]') && !!document.querySelector('.mobile-topbar')`,
         )
         if (route === 'overview') {
           await until(
@@ -423,7 +425,7 @@ try {
         theme.startsWith('glacier') ? '999px' : '6px',
       )
       await run("document.querySelector('[role=menuitemradio]').click()")
-      await run("location.hash='#/settings?section=backendSettings'")
+      await run("location.hash='#/proxies'")
       await until(
         "!![...document.querySelectorAll('.sidebar button')].find(e=>e.innerText.trim()==='perf')",
       )

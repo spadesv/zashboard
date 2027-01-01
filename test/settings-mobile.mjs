@@ -166,7 +166,8 @@ try {
     },
   })
   const sidebar = '.sidebar input[role=combobox]'
-  const results = "document.querySelector('.sidebar-results')"
+  const results =
+    "document.getElementById(document.querySelector('.sidebar input[role=combobox]').getAttribute('aria-controls'))"
   const enter = async (value) => {
     await p.evaluate(
       `(()=>{const input=document.querySelector('${sidebar}');input.focus();input.value='${value}';input.dispatchEvent(new Event('input',{bubbles:true}))})()`,

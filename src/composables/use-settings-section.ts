@@ -1,11 +1,12 @@
 import { ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { isMiddleScreen } from '@/helper/utils'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { useRoute, useRouter, type LocationQueryValue } from 'vue-router'
 
 type SettingsQuery = Record<string, LocationQueryValue | LocationQueryValue[] | undefined>
 
+export const settingsSidebar = shallowRef<HTMLElement | null>(null)
 const enteredFromMobileIndex = ref(false)
 const repeatSearch = ref(0)
 

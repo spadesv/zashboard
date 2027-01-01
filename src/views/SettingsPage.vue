@@ -114,32 +114,35 @@
       <SettingsFooter class="mt-auto pt-6" />
     </main>
 
-    <div
-      v-show="!showMobileIndex"
-      ref="sectionPaneRef"
-      class="mx-auto w-full"
-      :class="[
-        showSideNavigation
-          ? 'grid max-w-5xl grid-cols-[14rem_minmax(0,48rem)] gap-8 p-6'
-          : 'max-w-3xl p-3 md:p-6',
-        settingsPaneTransition === 'push' && 'settings-pane-push',
-      ]"
-      @animationend.self="clearPaneAnimation"
+    <Teleport
+      v-if="showSideNavigation"
+      defer
+      to="#desktop-sidebar"
     >
       <aside
-        v-if="showSideNavigation"
-        class="bg-base-200 sticky top-6 flex h-[calc(100dvh-3rem)] min-h-0 flex-col overflow-y-auto rounded-xl p-2"
+        ref="settingsSidebar"
+        class="sidebar bg-base-200 text-base-content scrollbar-hidden flex h-full flex-col overflow-y-auto p-[8px]"
       >
-        <h1 class="mb-3 text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
+        <h1 class="mb-3 flex items-center gap-2 text-xl font-semibold tracking-tight">
+          <button
+            type="button"
+            class="btn btn-circle btn-ghost btn-sm"
+            :aria-label="$t('back')"
+            @click="leaveSettings"
+          >
+            <ChevronLeftIcon class="size-5" />
+          </button>
+          {{ $t('settings') }}
+        </h1>
 
         <SettingsSearch
-          class="mx-1 mb-3"
+          class="mx-[12px] mb-3"
           @select="openSetting"
           @customize="customizationOpen = true"
         />
 
         <NavMenu
-          class="min-h-12 flex-1 overflow-y-auto"
+          class="scrollbar-hidden min-h-12 flex-1 overflow-y-auto"
           :items="navItems"
           :active-key="activeCategory?.key"
           :aria-label="$t('settingsCategory')"
@@ -167,7 +170,18 @@
         </div>
         <SettingsFooter class="mt-4" />
       </aside>
+    </Teleport>
 
+    <div
+      v-show="!showMobileIndex"
+      ref="sectionPaneRef"
+      class="mx-auto w-full"
+      :class="[
+        showSideNavigation ? 'max-w-[51rem] p-6' : 'max-w-3xl p-3 md:p-6',
+        settingsPaneTransition === 'push' && 'settings-pane-push',
+      ]"
+      @animationend.self="clearPaneAnimation"
+    >
       <main class="bg-base-200 min-w-0 rounded-2xl p-4">
         <header
           v-if="activeCategory"
@@ -229,10 +243,12 @@ import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import NavMenu, { type NavMenuItem } from '@/components/common/NavMenu.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
 import { settingsPaneTransition } from '@/helper/page-transition'
-import { useSettingsSection } from '@/composables/use-settings-section'
+import { settingsSidebar, useSettingsSection } from '@/composables/use-settings-section'
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { SETTINGS_CATEGORIES, SETTINGS_MENU_LABELS } from '@/config/settings-items'
-import { SETTINGS_MENU_KEY } from '@/constant'
+import { renderRoutes } from '@/helper'
+import { isSidebarCollapsed } from '@/store/settings'
+import { ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
 import { isMiddleScreen, isPWA } from '@/helper/utils'
 import {
   AdjustmentsHorizontalIcon,
@@ -241,7 +257,7 @@ import {
   ChevronRightIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/vue/24/outline'
-import { useElementSize } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 import type { Component } from 'vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -261,12 +277,14 @@ const router = useRouter()
 const scrollContainerRef = ref<HTMLDivElement>()
 const toolbarRef = ref<HTMLDivElement>()
 const sectionPaneRef = ref<HTMLDivElement>()
-const { width } = useElementSize(scrollContainerRef)
 const { padding } = usePaddingForViews({ offsetTop: 0, offsetBottom: 8 })
 
 const customizationOpen = ref(false)
 const mobileSearchOpen = ref(false)
-const showSideNavigation = computed(() => !isMiddleScreen.value && width.value >= 900)
+// Use the normal sidebar width so expanding Settings cannot change its own breakpoint.
+const showSideNavigation = useMediaQuery(
+  () => `(min-width: calc(900px + ${isSidebarCollapsed.value ? '4.5rem' : '256px'}))`,
+)
 const {
   sectionKey: routeSection,
   repeatSearch,
@@ -341,6 +359,16 @@ const selectSection = async (key: SETTINGS_MENU_KEY, settingKey?: string) => {
 }
 
 const selectNavCategory = (key: string) => selectSection(key as SETTINGS_MENU_KEY)
+
+const leaveSettings = () => {
+  const back = router.options.history.state.back
+  const previous = typeof back === 'string' ? router.resolve(back).name : undefined
+  if (previous !== ROUTE_NAME.settings && renderRoutes.value.some((name) => name === previous)) {
+    router.back()
+  } else {
+    router.replace({ name: ROUTE_NAME.proxies })
+  }
+}
 
 const backToCategories = async () => {
   mobileSearchOpen.value = false
@@ -424,7 +452,13 @@ watch(routeSection, () => {
 watch(
   () => [showSideNavigation.value, routeSection.value, route.query.scrollTo, menuItems.value],
   async () => {
-    if (!showSideNavigation.value || routeSection.value || route.query.scrollTo) return
+    if (
+      route.name !== ROUTE_NAME.settings ||
+      !showSideNavigation.value ||
+      routeSection.value ||
+      route.query.scrollTo
+    )
+      return
     const firstCategory = menuItems.value[0]
     if (!firstCategory) return
     await router.replace({

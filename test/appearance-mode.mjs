@@ -178,6 +178,12 @@ try {
           identity:n.scrollWidth<=n.clientWidth+1&&v.querySelector('span').scrollWidth<=v.querySelector('span').clientWidth+1,
           versionIcon:v.querySelector('svg').getBoundingClientRect().width,
           versionText:v.textContent.trim(), versionIdentity:v.getAttribute('aria-label'),
+          inset:[b.left-bar.parentElement.parentElement.getBoundingClientRect().left,b.top,b.right-c.right],
+          segments:[...control.querySelectorAll('button')].every(button=>{
+            const r=button.getBoundingClientRect()
+            return r.width===32&&r.height===26&&(!control.classList.contains('appearance-mode-touch')||
+              [r.top-8,r.bottom+8].every(y=>button.contains(document.elementFromPoint(r.x+16,y))))
+          }),
           hit:[...control.querySelectorAll('button')].every(button=>{const r=button.getBoundingClientRect();return button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}),
           checked:control.querySelectorAll('[aria-checked=true]').length,
           transition:getComputedStyle(control,'::before').transitionDuration}
@@ -186,16 +192,18 @@ try {
         result,
         {
           small: result.small,
-          width: result.small ? 112 : 100,
-          height: result.small ? 36 : 30,
-          bar: result.small ? 56 : 52,
-          icon: result.small ? 18 : 15,
+          width: 100,
+          height: 30,
+          bar: result.small ? 56 : 60,
+          icon: 15,
           radius: name.startsWith('glacier') ? '999px' : '11px',
           safe: true,
           identity: true,
           versionIcon: width < 380 ? 14 : 16,
           versionText: 'v1.19.0',
           versionIdentity: 'Mihomo v1.19.0',
+          inset: [12, 8, 12],
+          segments: true,
           hit: true,
           checked: 1,
           transition: '0.25s',
@@ -227,16 +235,27 @@ try {
   )
   await crossTab({ 'config/default-theme': 'carbon-light', 'config/dark-theme': 'carbon-dark' })
   await until(
-    `(async()=>{const el=${mode('light')};const a=el.getBoundingClientRect();await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const b=el.getBoundingClientRect();return Math.abs(b.x-a.x)<.1&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y-4))})()`,
+    `(async()=>{const el=${mode('light')};const a=el.getBoundingClientRect();await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);const b=el.getBoundingClientRect();return Math.abs(b.x-a.x)<.1&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y-8))})()`,
   )
   const target = await run(
-    `(()=>{const r=${mode('light')}.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y-4}})()`,
+    `(()=>{const r=${mode('light')}.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y-8}})()`,
   )
   await p.call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [target] })
   await p.call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   await until(checked('light'))
   await theme('carbon-light')
   console.log('44px touch target PASS')
+
+  // A safe-area change need not resize the viewport.
+  for (const top of [34, 0]) {
+    await p.call('Emulation.setSafeAreaInsetsOverride', { insets: { top } })
+    await until(`(()=>{
+      const heading=document.querySelector('.overview-heading'), rect=heading.getBoundingClientRect()
+      const cards=heading.parentElement.nextElementSibling
+      return rect.top===${top + 8} && cards.getBoundingClientRect().top===rect.bottom
+    })()`)
+  }
+  console.log('safe area and card clearance PASS')
   await p.call('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 900,

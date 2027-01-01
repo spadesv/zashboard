@@ -104,7 +104,7 @@ import { getIPLabelFromMap } from '@/helper/source-ip'
 import { isMiddleScreen } from '@/helper/utils'
 import { filteredActiveConnections } from '@/store/connections'
 import { backendSignal } from '@/store/setup'
-import { topologyApplyConnectionFilter } from '@/store/settings'
+import { theme, topologyApplyConnectionFilter } from '@/store/settings'
 import {
   ArrowsPointingInIcon,
   ArrowsPointingOutIcon,
@@ -115,7 +115,7 @@ import { useWindowSize } from '@vueuse/core'
 import type { CSSProperties } from 'vue'
 import { computed, nextTick, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { buildTopologyData, type TopologyData } from './topology'
+import { buildTopologyData, topologyColors, type TopologyData } from './topology'
 
 const { t } = useI18n()
 const chartRef = ref<HTMLElement>()
@@ -178,6 +178,15 @@ watchEffect(() => {
 })
 const isEmpty = computed(() => topologyData.value.nodes.length === 0)
 
+// Pause the data snapshot, not theme and layout updates.
+const nodes = computed(() => {
+  const palette = topologyColors(theme.value)
+  return topologyData.value.nodes.map((node) => ({
+    ...node,
+    itemStyle: { color: palette[node.layer] },
+  }))
+})
+
 const options = computed<EChartOption>(() => ({
   backgroundColor: 'transparent',
   textStyle: {
@@ -233,13 +242,14 @@ const options = computed<EChartOption>(() => ({
       id: 'sankey',
       type: 'sankey',
       layout: 'none',
-      data: topologyData.value.nodes,
+      data: nodes.value,
       links: topologyData.value.links,
       emphasis: {
         focus: 'trajectory',
       },
       lineStyle: {
         color: 'gradient',
+        opacity: 0.43,
         curveness: 0.5,
       },
       itemStyle: {
@@ -267,7 +277,6 @@ const options = computed<EChartOption>(() => ({
 }))
 
 const { chart, resize } = useEChart(chartRef, options, {
-  paused: isPaused,
   isEmpty,
   onInit: (chart) => {
     const showTooltip = () => {

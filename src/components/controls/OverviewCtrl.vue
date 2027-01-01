@@ -1,6 +1,9 @@
 <template>
-  <CtrlsBar>
-    <div class="overview-heading flex h-12 flex-row items-center gap-2 p-2 text-sm">
+  <CtrlsBar class="overview-bar">
+    <div
+      class="overview-heading flex items-center text-sm"
+      :class="{ 'mobile-topbar': isMiddleScreen }"
+    >
       <div class="overview-heading-identity flex min-w-0 flex-1 items-center gap-2">
         <span
           class="overview-heading-name truncate overflow-hidden"
@@ -25,6 +28,7 @@ import AppearanceModeControl from '@/components/common/AppearanceModeControl.vue
 import BackendVersion from '@/components/common/BackendVersion.vue'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { checkTruncation } from '@/helper/tooltip'
+import { isMiddleScreen } from '@/helper/utils'
 import { getLabelFromBackend } from '@/helper/utils'
 import { activeBackend } from '@/store/setup'
 import CtrlsBar from '../common/CtrlsBar.vue'
@@ -33,6 +37,68 @@ useCtrlsBar()
 </script>
 
 <style scoped>
+.overview-bar {
+  margin-inline: 12px;
+  padding-top: 0;
+  top: 8px;
+}
+
+/* Include the safe area in the fixed bar's measured height. */
+.overview-bar.fixed .overview-heading {
+  margin-top: env(safe-area-inset-top, 0px);
+}
+
+.overview-bar.fixed {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.overview-bar.sticky,
+.overview-bar.fixed .overview-heading {
+  border-radius: var(--overview-radius, var(--control-radius, var(--radius-box)));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-base-content) 6%, transparent);
+}
+
+.overview-bar.sticky {
+  --header-offset: calc(env(safe-area-inset-top, 0px) + 8px);
+  margin-top: var(--header-offset);
+  top: var(--header-offset);
+}
+
+:root:is([data-theme='carbon-light'], [data-theme='carbon-dark']) .overview-bar {
+  --overview-radius: 12px;
+}
+
+.overview-bar::after,
+.overview-heading::after {
+  display: none;
+}
+
+.overview-heading {
+  height: 60px;
+  padding-inline: 12px;
+  gap: 8px;
+}
+
+.overview-heading-name {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.overview-heading-version {
+  flex-shrink: 0;
+  max-width: 60%;
+  font-size: 13px;
+}
+
+@media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
+  .overview-heading {
+    height: 56px;
+  }
+}
 @media (width < 48rem) {
   .overview-heading-identity {
     gap: 6px;

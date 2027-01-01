@@ -110,25 +110,6 @@
   }
 }
 
-/* Shared header typography and neutral controls. Desktop uses a denser row. */
-.overview-heading {
-  height: 52px;
-  padding-inline: 12px;
-  gap: 8px;
-}
-
-.overview-heading-name {
-  min-width: 0;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.overview-heading-version {
-  flex-shrink: 0;
-  max-width: 60%;
-  font-size: 13px;
-}
-
 /* Share one exclusion list for neutral actions. */
 .btn:not(
   .btn-ghost,
@@ -219,10 +200,6 @@
   /* Keep group badges in their local stacking context, below the sticky folder. */
   .proxy-page-columns {
     isolation: isolate;
-  }
-
-  .overview-heading {
-    height: 56px;
   }
 }
 

@@ -168,18 +168,10 @@ const handleKey = (event: KeyboardEvent) => {
   height: 15px;
 }
 
-.appearance-mode-touch {
-  --segment-width: 36px;
-  --segment-height: 32px;
-}
-.appearance-mode-touch svg {
-  width: 18px;
-  height: 18px;
-}
 .appearance-mode-touch button::after {
   content: '';
   position: absolute;
-  inset: -6px 0;
+  inset: -9px 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

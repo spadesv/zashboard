@@ -85,7 +85,7 @@ try {
       )
       await until(
         p,
-        `(()=>{const b=document.querySelector('.appearance-mode-control')?.getBoundingClientRect();return b&&Math.abs(b.right-(innerWidth-12))<1&&!document.querySelector('[data-outgoing-bar],.page-enter-active,.page-leave-active')})()`,
+        `(()=>{const b=document.querySelector('.appearance-mode-control')?.getBoundingClientRect();return b&&Math.abs(b.right-(innerWidth-24))<1&&!document.querySelector('[data-outgoing-bar],.page-enter-active,.page-leave-active')})()`,
       )
       const before = await p.evaluate(badgeExpr)
       await mockControl({

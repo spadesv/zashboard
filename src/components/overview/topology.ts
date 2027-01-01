@@ -17,9 +17,6 @@ export interface TopologyNode {
   name: string
   nodeType: string
   layer: number
-  itemStyle: {
-    color: string
-  }
 }
 
 export interface TopologyLink {
@@ -34,7 +31,15 @@ export interface TopologyData {
   links: TopologyLink[]
 }
 
-export const TOPOLOGY_LAYER_COLORS = ['#6a6fc5', '#a8d4a0', '#fddb8a', '#f2a0a0']
+const defaultColors = ['#6a6fc5', '#a8d4a0', '#fddb8a', '#f2a0a0']
+const palettes = new Map([
+  ['carbon-light', ['#3B82F6', '#0D9F9B', '#E8870B', '#8B5CF6']],
+  ['carbon-dark', ['#60A5FA', '#2DD4BF', '#FBB03B', '#A78BFA']],
+  ['glacier-light', ['#0088FF', '#00C3D0', '#FF8D28', '#CB30E0']],
+  ['glacier-dark', ['#0091FF', '#00D2E0', '#FF9230', '#DB34F2']],
+])
+
+export const topologyColors = (theme: string) => palettes.get(theme) ?? defaultColors
 
 export const buildTopologyData = (
   connections: readonly TopologyConnection[],
@@ -94,9 +99,6 @@ export const buildTopologyData = (
       name: nodeNames.get(key) ?? '',
       nodeType: nodeTypes.get(key) ?? labels.unknown,
       layer,
-      itemStyle: {
-        color: TOPOLOGY_LAYER_COLORS[layer],
-      },
     }
   })
 

@@ -188,6 +188,14 @@ try {
     return [r.width, r.height, b.right-r.right, r.top-b.top, style.animationDuration, style.animationIterationCount]
   })(${indicator})`)
   assert.deepEqual(pulse, [6, 6, 6, 6, '1.2s', 'infinite'])
+  const scaled = await run(`(d => {
+    const root = document.documentElement, old = root.style.fontSize
+    root.style.fontSize = '125%'
+    const b = d.parentElement.getBoundingClientRect(), r = d.getBoundingClientRect()
+    root.style.fontSize = old
+    return [r.width, r.height, b.right-r.right, r.top-b.top]
+  })(${indicator})`)
+  assert.deepEqual(scaled, [6, 6, 7.5, 7.5])
   await page.call('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })

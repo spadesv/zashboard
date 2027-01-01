@@ -113,7 +113,7 @@ try {
       assert.deepEqual(r.issues, [], `${width} ${route}`)
       assert(r.input.every((w) => w >= 48))
       assert.equal(r.navRadius, collapsed ? '14px' : '12px')
-      if (route !== 'settings') assert.equal(r.bar, 52)
+      if (route !== 'settings') assert.equal(r.bar, route === 'overview' ? 60 : 52)
       if (route === 'overview') {
         assert.equal(
           await p.evaluate(

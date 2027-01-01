@@ -133,7 +133,7 @@
         <h1 class="mb-3 text-xl font-semibold tracking-tight">{{ $t('settings') }}</h1>
 
         <SettingsSearch
-          class="mb-3"
+          class="mx-1 mb-3"
           @select="openSetting"
           @customize="customizationOpen = true"
         />

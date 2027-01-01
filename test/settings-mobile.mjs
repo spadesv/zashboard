@@ -237,6 +237,13 @@ try {
   await key('Escape', 27)
   await wait(p, "!document.querySelector('.modal[role=dialog]')")
   await wait(p, "!!document.querySelector('aside input[role=combobox]')")
+  assert.equal(
+    await p.evaluate(
+      `(()=>{const search=document.querySelector('aside input[role=combobox]').closest('label').getBoundingClientRect(),item=document.querySelector('aside .nav-item').getBoundingClientRect();return Math.abs(search.left-item.left)<.5&&Math.abs(search.right-item.right)<.5&&search.height===32})()`,
+    ),
+    true,
+    'Desktop settings search aligns with the category navigation',
+  )
   await search(p, 'aside input[role=combobox]', '字体')
   await wait(p, visibleTarget)
   await sleep(400)

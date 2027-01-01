@@ -1648,3 +1648,6 @@ await import('./r11-visual.mjs')
 
 // Verify the shared appearance mode control, accessibility and legacy first paint.
 await import('./appearance-mode.mjs')
+
+// Guard pending version badges and the shared hover design.
+await import('./overview-polish.mjs')

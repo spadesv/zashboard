@@ -164,7 +164,7 @@
     background-color: var(--action-surface);
     box-shadow: var(--action-shadow, none);
     &:hover {
-      color: var(--color-secondary);
+      color: var(--action-hover-color, var(--color-secondary));
       box-shadow: inset 0 0 0 1px var(--color-primary);
     }
   }

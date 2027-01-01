@@ -217,8 +217,19 @@ export const createMockServer = async ({
       return json(res, control)
     }
 
-    if (pathname === '/version')
-      return json(res, control.versionInfo ?? { version: 'v1.19.0', meta: true })
+    if (pathname === '/version') {
+      const info = control.versionInfo ?? { version: 'v1.19.0', meta: true }
+      const status = control.versionStatus ?? 200
+      if (control.versionDelayMs) {
+        await new Promise((resolve) => setTimeout(resolve, control.versionDelayMs))
+      }
+      if (res.destroyed) return
+      if (status !== 200) {
+        res.writeHead(status, CORS)
+        return res.end(JSON.stringify({ message: 'Mock version unavailable' }))
+      }
+      return json(res, info)
+    }
     if (pathname === '/configs') {
       // 跟 mihomo 的 PATCH 一样:没送到的字段保持原样,tun 里的子字段也是
       if (req.method === 'PATCH') {

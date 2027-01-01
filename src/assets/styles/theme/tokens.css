@@ -140,6 +140,7 @@
   --chart-connections: #aeaeb2;
   --panel-surface: var(--inner-surface);
   --action-surface: #3a3a3c;
+  --action-hover-color: color-mix(in srgb, var(--color-secondary) 90%, var(--color-base-content));
 }
 
 :root:is([data-theme='glacier-light'], [data-theme='glacier-dark']) {

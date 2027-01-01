@@ -152,6 +152,13 @@ const handleKey = (event: KeyboardEvent) => {
 .appearance-mode-control button[aria-checked='true'] {
   color: var(--color-base-content);
 }
+@media (hover: hover) and (pointer: fine) {
+  .appearance-mode-control button:not([aria-checked='true']):hover {
+    color: color-mix(in srgb, var(--color-base-content) 85%, transparent);
+    background-color: color-mix(in srgb, var(--color-base-content) 5%, transparent);
+  }
+}
+
 .appearance-mode-control button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;

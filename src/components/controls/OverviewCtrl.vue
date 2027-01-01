@@ -9,6 +9,7 @@
           {{ getLabelFromBackend(activeBackend!) }}
         </span>
         <BackendVersion
+          v-if="version"
           compact
           class="overview-heading-version"
         />
@@ -19,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import { version } from '@/assembly/version'
 import AppearanceModeControl from '@/components/common/AppearanceModeControl.vue'
 import BackendVersion from '@/components/common/BackendVersion.vue'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'

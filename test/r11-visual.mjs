@@ -319,7 +319,11 @@ try {
             indicator: radius(indicator),
             capsule: controls.every(e => Number.parseFloat(radius(e)) >= 999),
             title: heading?.textContent.trim(),
-            headingAligned: heading && search ? Math.abs(heading.getBoundingClientRect().left - search.getBoundingClientRect().left) < 1 : undefined,
+            headingAligned: heading && menu ? Math.abs(heading.getBoundingClientRect().left - menu.getBoundingClientRect().left) < 1 : undefined,
+            searchAligned: search && menu ? (() => {
+              const a=search.getBoundingClientRect(), b=menu.querySelector('.nav-item').getBoundingClientRect()
+              return Math.abs(a.left-b.left)<1 && Math.abs(a.right-b.right)<1 && a.height===32
+            })() : undefined,
             searchAdjacent: heading ? heading.nextElementSibling?.contains(search) : undefined,
             menuRadius: menu ? radius(menu.querySelector('.nav-item')) : undefined,
             menuIndicator: menu ? radius(menu.querySelector('.nav-indicator')) : undefined,
@@ -331,6 +335,7 @@ try {
         if (route === 'settings') {
           assert.equal(actual.title, '设置')
           assert.equal(actual.headingAligned, true)
+          assert.equal(actual.searchAligned, true)
           assert.equal(actual.searchAdjacent, true)
           assert.equal(actual.menuRadius, radius)
           assert.equal(actual.menuIndicator, radius)

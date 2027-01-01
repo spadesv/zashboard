@@ -5,27 +5,33 @@
     :title="$t('updateConfigs')"
   >
     <div class="flex flex-col gap-4 p-2">
-      <div class="flex flex-col gap-2">
-        <label class="text-sm">{{ $t('configFilePath') }}</label>
-        <input
-          class="input input-bordered input-sm w-full"
-          type="text"
-          v-model="configPath"
-          :placeholder="$t('configFilePathPlaceholder')"
-        />
-      </div>
+      <SegmentedControl
+        v-model="source"
+        class="config-source"
+        block
+        :aria-label="$t('updateConfigs')"
+        :options="[
+          { value: 'path', label: $t('configFilePath') },
+          { value: 'payload', label: $t('configPayload') },
+        ]"
+      />
 
-      <div class="divider my-0">{{ $t('or') }}</div>
-
-      <div class="flex flex-col gap-2">
-        <label class="text-sm">{{ $t('configPayload') }}</label>
-        <textarea
-          class="textarea textarea-bordered w-full font-mono text-xs"
-          rows="10"
-          v-model="configPayload"
-          :placeholder="$t('configPayloadPlaceholder')"
-        ></textarea>
-      </div>
+      <input
+        v-if="source === 'path'"
+        v-model="configPath"
+        class="input input-bordered input-sm w-full"
+        type="text"
+        :aria-label="$t('configFilePath')"
+        :placeholder="$t('configFilePathPlaceholder')"
+      />
+      <textarea
+        v-else
+        v-model="configPayload"
+        class="textarea textarea-bordered w-full font-mono text-xs"
+        rows="10"
+        :aria-label="$t('configPayload')"
+        :placeholder="$t('configPayloadPlaceholder')"
+      ></textarea>
 
       <div class="setting-item">
         <label class="label cursor-pointer gap-2">
@@ -41,7 +47,7 @@
       <div class="dialog-actions contents">
         <button
           class="btn btn-primary btn-sm w-full"
-          :disabled="isUpdating || (!configPath && !configPayload)"
+          :disabled="!canSubmit"
           @click="handleUpdateConfigs"
         >
           <span
@@ -57,14 +63,14 @@
 
 <script setup lang="ts">
 import { backendSignal } from '@/store/setup'
-import { loadConfigs } from '@/assembly/config'
+import { fetchConfigs, loadConfigs } from '@/assembly/config'
 import { notifyActionPending, showNotification } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
-import { fetchConfigs } from '@/assembly/config'
 import { fetchProxies } from '@/assembly/proxies'
 import { fetchRules } from '@/assembly/rules'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import DialogWrapper from '../../common/DialogWrapper.vue'
+import SegmentedControl from '../../common/SegmentedControl.vue'
 
 const signal = backendSignal.value
 const modalValue = defineModel<boolean>()
@@ -74,10 +80,15 @@ onMounted(() => {
   isReady.value = true
 })
 
+const source = ref('path')
 const configPath = ref('')
 const configPayload = ref('')
+const activeDraft = computed(() =>
+  source.value === 'path' ? configPath.value : configPayload.value,
+)
 const forceUpdate = ref(false)
 const isUpdating = ref(false)
+const canSubmit = computed(() => !isUpdating.value && activeDraft.value.trim().length > 0)
 
 const reloadAll = () => {
   fetchConfigs().catch(notifyRequestError)
@@ -86,11 +97,11 @@ const reloadAll = () => {
 }
 
 const handleUpdateConfigs = async () => {
-  if (signal.aborted || isUpdating.value) return
+  if (signal.aborted || !canSubmit.value) return
   isUpdating.value = true
   const notifyKey = notifyActionPending('updateConfigs')
   try {
-    await loadConfigs({ path: configPath.value, payload: configPayload.value }, forceUpdate.value)
+    await loadConfigs({ [source.value]: activeDraft.value }, forceUpdate.value)
     if (signal.aborted) return
     reloadAll()
     modalValue.value = false
@@ -106,3 +117,11 @@ const handleUpdateConfigs = async () => {
   }
 }
 </script>
+
+<style scoped>
+@media (width < 380px) {
+  .config-source :deep([role='tab']) {
+    padding-inline: 0.25rem;
+  }
+}
+</style>

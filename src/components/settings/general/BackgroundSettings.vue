@@ -68,7 +68,7 @@ import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
 import { showNotification } from '@/helper/notification'
 import { deleteBase64FromIndexedDB, LOCAL_IMAGE, saveBase64ToIndexedDB } from '@/helper/indexeddb'
 import {
-  autoTheme,
+  appearanceMode,
   blurIntensity,
   customBackgroundURL,
   dashboardTransparent,
@@ -93,8 +93,8 @@ const handlerClickUpload = () => {
 }
 
 const applyThemeByBackgroundTone = (themeName: BackgroundToneTheme) => {
-  autoTheme.value = false
   defaultTheme.value = themeName
+  appearanceMode.value = 'light'
 }
 
 const detectCurrentThemeTone = (): BackgroundToneTheme | null => {

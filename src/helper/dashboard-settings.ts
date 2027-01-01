@@ -1,4 +1,5 @@
 import { IP_INFO_API, themeLabels, type THEME } from '@/constant'
+import { normalizeAppearanceSettings } from './appearance-mode'
 import { normalizeSpeedtestTimeout } from './speedtest-timeout'
 
 type Settings = Record<string, string>
@@ -187,7 +188,7 @@ export const applyDashboardSettingsToStorage = (settings: unknown) => {
   try {
     // Publish custom definitions before their selections in other tabs.
     const custom = 'config/custom-themes'
-    const entries = Object.entries(settings)
+    const entries = Object.entries(normalizeAppearanceSettings(settings))
     const index = entries.findIndex(([key]) => key === custom)
     if (index > 0) entries.unshift(...entries.splice(index, 1))
     for (const [key, raw] of entries) {

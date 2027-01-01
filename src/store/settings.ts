@@ -28,6 +28,12 @@ import {
   type THEME,
 } from '@/constant'
 import {
+  APPEARANCE_MODE_KEY,
+  LEGACY_AUTO_THEME_KEY,
+  resolveAppearanceMode,
+  type AppearanceMode,
+} from '@/helper/appearance-mode'
+import {
   availableCustomThemes,
   ipSourceDefaults,
   isLegacyTheme,
@@ -128,9 +134,32 @@ const useThemeSetting = (key: string, fallback: 'light' | 'dark') => {
 
 export const defaultTheme = useThemeSetting('config/default-theme', 'light')
 export const darkTheme = useThemeSetting('config/dark-theme', 'dark')
-export const autoTheme = useStorage<boolean>('config/auto-theme', true)
+// Migrate once without changing either saved theme selection.
+const initialAppearanceMode = resolveAppearanceMode(
+  localStorage.getItem(APPEARANCE_MODE_KEY),
+  localStorage.getItem(LEGACY_AUTO_THEME_KEY),
+)
+if (localStorage.getItem(LEGACY_AUTO_THEME_KEY) !== null) {
+  try {
+    localStorage.setItem(APPEARANCE_MODE_KEY, initialAppearanceMode)
+    localStorage.removeItem(LEGACY_AUTO_THEME_KEY)
+  } catch {
+    // Keep the legacy selection if storage cannot be written.
+  }
+}
+const storedAppearanceMode = useStorage<string>(APPEARANCE_MODE_KEY, '')
+export const appearanceMode = computed<AppearanceMode>({
+  get: () =>
+    resolveAppearanceMode(storedAppearanceMode.value, localStorage.getItem(LEGACY_AUTO_THEME_KEY)),
+  set: (value) => {
+    storedAppearanceMode.value = value
+  },
+})
 export const theme = computed(() => {
-  if (autoTheme.value && isPreferredDark.value) {
+  if (
+    appearanceMode.value === 'dark' ||
+    (appearanceMode.value === 'auto' && isPreferredDark.value)
+  ) {
     return darkTheme.value
   }
   return defaultTheme.value

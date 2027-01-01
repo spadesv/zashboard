@@ -91,7 +91,7 @@ try {
         'config/custom-background-image': width === 1920 ? './favicon.svg' : '',
         'config/split-overview-page': 'true',
         'config/is-sidebar-collapsed': String(collapsed),
-        'config/auto-theme': 'false',
+        'config/appearance-mode': 'light',
         'config/default-theme': width === 1920 ? 'light' : 'dark',
         'config/auto-connection-check': 'false',
         'config/proxy-folder-mode-setting': 'on',
@@ -122,8 +122,10 @@ try {
           '16px',
         )
         assert.equal(
-          await p.evaluate("!!document.querySelector('.overview-heading button')"),
-          false,
+          await p.evaluate(
+            "document.querySelectorAll('.overview-heading button[role=radio]').length",
+          ),
+          3,
         )
         assert.equal(
           await p.evaluate("!!document.querySelector('.sidebar input[role=combobox]')"),

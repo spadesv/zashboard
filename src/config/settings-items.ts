@@ -296,8 +296,8 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'autoSwitchTheme',
         section: 'appearance',
         keywords: [
-          '自动主题 跟随系统 深浅色',
-          '自動主題 跟隨系統',
+          '外观模式 自动切换主题 自动主题 跟随系统 深浅色',
+          '外觀模式 自動切換主題 自動主題 跟隨系統',
           'auto theme appearance system',
           'автотема системная тема',
           'Auto-switch theme',

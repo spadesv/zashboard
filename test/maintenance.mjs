@@ -87,11 +87,12 @@ try {
 
     const { default: Background } =
       await import('/src/components/settings/general/BackgroundSettings.vue')
-    const { customBackgroundURL, defaultTheme, autoTheme } = await import('/src/store/settings.ts')
+    const { customBackgroundURL, defaultTheme, appearanceMode } =
+      await import('/src/store/settings.ts')
     const { saveBase64ToIndexedDB, getBase64FromIndexedDB } =
       await import('/src/helper/indexeddb.ts')
     const background = mount(Background)
-    const state = () => [customBackgroundURL.value, defaultTheme.value, autoTheme.value]
+    const state = () => [customBackgroundURL.value, defaultTheme.value, appearanceMode.value]
     const initialState = state()
     const { i18n } = await import('/src/i18n/index.ts')
     const notified = (key) => document.body.textContent.includes(i18n.global.t(key))
@@ -149,7 +150,7 @@ try {
     } finally {
       window.confirm = confirm
       IDBObjectStore.prototype.put = put
-      ;[customBackgroundURL.value, defaultTheme.value, autoTheme.value] = initialState
+      ;[customBackgroundURL.value, defaultTheme.value, appearanceMode.value] = initialState
       background.close()
     }
     const { default: ProxyNodeCard } = await import('/src/components/proxies/ProxyNodeCard.vue')
@@ -1644,3 +1645,6 @@ await import('./earth-fallback.mjs')
 
 // Verify the production theme controls and footer geometry.
 await import('./r11-visual.mjs')
+
+// Verify the shared appearance mode control, accessibility and legacy first paint.
+await import('./appearance-mode.mjs')

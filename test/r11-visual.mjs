@@ -22,7 +22,7 @@ try {
     viewport: { width: 390, height: 844, mobile: true },
     settings: {
       'config/language': 'zh-CN',
-      'config/auto-theme': 'true',
+      'config/appearance-mode': 'auto',
       'config/default-theme': 'light',
       'config/dark-theme': 'light',
       'config/check-upgrade-core': 'false',
@@ -49,7 +49,9 @@ try {
     await run(
       "(()=>{const frame=document.createElement('iframe');frame.hidden=true;document.body.append(frame);window.themeStorage=frame.contentWindow.localStorage})()",
     )
-    await run("location.hash='#/settings?section=generalSettings'")
+    await run(
+      "themeStorage.setItem('config/split-overview-page','false');location.hash='#/settings?section=generalSettings'",
+    )
     await until("!!document.querySelector('[id$=defaultTheme] .join button')")
     for (const theme of themes) {
       await run(
@@ -60,17 +62,8 @@ try {
         const group = document.querySelector('[id$=defaultTheme] .join')
         const [select, plus] = group.querySelectorAll('button')
         const dark = document.querySelector('[id$=darkTheme] [role=combobox]')
-        const toggle = document.querySelector('[id$=autoSwitchTheme] input')
-        const style = getComputedStyle(toggle)
-        const swatch = document.createElement('i')
-        swatch.style.backgroundColor = document.documentElement.dataset.theme.startsWith('glacier')
-          ? 'var(--color-success)'
-          : document.documentElement.dataset.theme.startsWith('carbon')
-            ? 'var(--color-primary)'
-            : 'var(--color-base-100)'
-        document.body.append(swatch)
-        const expected = getComputedStyle(swatch).backgroundColor
-        swatch.remove()
+        const mode = document.querySelector('[id$=autoSwitchTheme] [role=radiogroup]')
+        const checked = mode?.querySelector('[aria-checked=true]')
         const a = group.getBoundingClientRect(),
           b = dark.getBoundingClientRect()
         return {
@@ -81,7 +74,11 @@ try {
             getComputedStyle(plus).borderTopRightRadius,
           ],
           aligned: Math.abs(a.x - b.x) < 1 && Math.abs(a.right - b.right) < 1,
-          switched: style.backgroundColor === expected && toggle.checked,
+          switched:
+            mode?.querySelectorAll('[role=radio]').length === 3 &&
+            checked?.dataset.mode === 'auto' &&
+            getComputedStyle(mode).borderRadius ===
+              (document.documentElement.dataset.theme.startsWith('glacier') ? '999px' : '11px'),
           toolbar: [...document.querySelectorAll('.settings-heading .btn-circle svg')].every(
             (e) => Number.parseFloat(getComputedStyle(e).width) === 20,
           ),
@@ -90,7 +87,7 @@ try {
           ),
         }
       }
-      // The switch animates its background color; wait until the actual rendered color settles.
+      // Verify the replacement control is available and uses the current theme shape.
       await until(`(${geometry})().switched`)
       const actual = await run(`(${geometry})()`)
       const radius = theme.startsWith('glacier') ? '999px' : '10px'
@@ -104,7 +101,9 @@ try {
       if (process.env.R11_SCREENSHOTS)
         await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-${theme}-settings.png`)
     }
-    await run("location.hash='#/settings'")
+    await run(
+      "themeStorage.setItem('config/split-overview-page','true');location.hash='#/settings'",
+    )
     await until("!!document.querySelector('main footer .footer-wordmark')")
     assert.deepEqual(
       await run(`(() => {

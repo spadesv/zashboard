@@ -8,11 +8,7 @@
         <div class="setting-item-label">
           {{ $t('autoSwitchTheme') }}
         </div>
-        <input
-          type="checkbox"
-          v-model="autoTheme"
-          class="toggle"
-        />
+        <AppearanceModeControl />
       </SettingItem>
       <SettingItem
         :setting-key="k.defaultTheme"
@@ -88,7 +84,8 @@ import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
 import { fontOptions } from '@/assets/load-fonts'
 import { EMOJIS } from '@/constant'
-import { autoTheme, customCSS, darkTheme, defaultTheme, emoji, font } from '@/store/settings'
+import AppearanceModeControl from '@/components/common/AppearanceModeControl.vue'
+import { customCSS, darkTheme, defaultTheme, emoji, font } from '@/store/settings'
 import { PencilSquareIcon, PlusIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'
 import BackgroundSettings from './BackgroundSettings.vue'

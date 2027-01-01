@@ -12,7 +12,6 @@ import { isSettingVisible } from '@/helper/settings'
 import { isMiddleScreen } from '@/helper/utils'
 import {
   autoDisconnectIdleUDP,
-  autoTheme,
   checkUpgradeCore,
   customBackgroundURL,
   independentLatencyTest,
@@ -46,7 +45,7 @@ const availability: Record<string, () => boolean> = {
   [`${general.actions}.upgradeDashboard`]: dashboardUpgrade,
   [general.autoUpgradeDashboard]: dashboardUpgrade,
   [general.autoDisconnectIdleUDPTime]: () => autoDisconnectIdleUDP.value,
-  [general.darkTheme]: () => autoTheme.value,
+  [general.autoSwitchTheme]: () => !splitOverviewPage.value,
   [general.transparent]: background,
   [general.blurIntensity]: background,
   [general.scrollAnimationEffect]: mobile,

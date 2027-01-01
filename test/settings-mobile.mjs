@@ -63,7 +63,7 @@ try {
         'config/language': 'zh-CN',
         'config/auto-connection-check': 'false',
         'config/split-overview-page': 'true',
-        'config/auto-theme': 'false',
+        'config/appearance-mode': 'light',
         'config/default-theme': width === 390 ? 'dark' : 'light',
       },
     })
@@ -159,7 +159,7 @@ try {
     settings: {
       'config/language': 'zh-CN',
       'config/auto-connection-check': 'false',
-      'config/auto-theme': 'false',
+      'config/appearance-mode': 'light',
       'config/is-sidebar-collapsed': 'false',
       'config/split-overview-page': 'false',
       'config/check-upgrade-core': 'false',
@@ -183,7 +183,12 @@ try {
       })
   }
   await wait(p, `!!document.querySelector('${sidebar}')`)
-  for (const term of ['深色主题', '滑动切换页面', '自动升级内核', '自定义概览卡片']) {
+  await enter('深色主题')
+  await wait(
+    p,
+    "document.querySelector('.sidebar-results').querySelectorAll('[role=option]').length > 0",
+  )
+  for (const term of ['滑动切换页面', '自动升级内核', '自定义概览卡片']) {
     await enter(term)
     assert.equal(await p.evaluate(`${results}.querySelectorAll('button').length`), 0, term)
   }
@@ -220,6 +225,11 @@ try {
   }
   await p.evaluate("document.activeElement.querySelector('button').click()")
   await wait(p, "!!document.querySelector('.modal-open .drag-handle')")
+  // Escape is dispatched to the focused element; wait for the dialog's focus handoff.
+  await wait(
+    p,
+    "document.querySelector('.modal-open .modal-box')?.contains(document.activeElement)",
+  )
   assert.equal(
     await p.evaluate("document.querySelectorAll('.modal-open .drag-handle').length"),
     await p.evaluate("document.querySelectorAll('.modal-open input[type=checkbox]').length"),

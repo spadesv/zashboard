@@ -40,7 +40,13 @@
         const media = window.matchMedia('(prefers-color-scheme: dark)')
         // Paint the selected built-in theme while the app loads.
         try {
-          const dark = media.matches && localStorage.getItem('config/auto-theme') !== 'false'
+          const savedMode = localStorage.getItem('config/appearance-mode')
+          const mode = ['auto', 'light', 'dark'].includes(savedMode)
+            ? savedMode
+            : localStorage.getItem('config/auto-theme') === 'false'
+              ? 'light'
+              : 'auto'
+          const dark = mode === 'dark' || (mode === 'auto' && media.matches)
           const key = dark ? 'config/dark-theme' : 'config/default-theme'
           const theme = localStorage.getItem(key) || (dark ? 'dark' : 'light')
           if (/^(?:(?:carbon|glacier)-)?(?:light|dark)$/.test(theme)) {

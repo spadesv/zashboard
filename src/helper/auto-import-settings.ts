@@ -6,6 +6,11 @@ import { i18n } from '@/i18n'
 import { backendSignal } from '@/store/setup'
 import { isPlainObject } from 'lodash'
 import { watch } from 'vue'
+import {
+  APPEARANCE_MODE_KEY,
+  LEGACY_AUTO_THEME_KEY,
+  normalizeAppearanceSettings,
+} from './appearance-mode'
 import { applyDashboardSettingsToStorage, isDashboardSettings } from './dashboard-settings'
 import { getDashboardSettingsFromStorage } from './utils'
 
@@ -66,7 +71,8 @@ const confirmSettingsOverride = async (
   return confirmed
 }
 
-const getOverriddenSettingKeys = (settings: Record<string, unknown>) => {
+const getOverriddenSettingKeys = (data: Record<string, string>) => {
+  const settings = normalizeAppearanceSettings(data)
   return Object.keys(settings).filter(
     (key) => key.startsWith('config/') && localStorage.getItem(key) !== (settings[key] as string),
   )
@@ -75,14 +81,16 @@ const getOverriddenSettingKeys = (settings: Record<string, unknown>) => {
 const themeSyncKeys = [
   'config/default-theme',
   'config/dark-theme',
-  'config/auto-theme',
+  LEGACY_AUTO_THEME_KEY,
+  APPEARANCE_MODE_KEY,
   'config/custom-themes',
 ]
 
 type SettingsSnapshot = Readonly<Record<string, string>>
 
-const hasStaleOverride = (data: Record<string, string>, initial?: SettingsSnapshot) => {
+const hasStaleOverride = (raw: Record<string, string>, initial?: SettingsSnapshot) => {
   if (!initial) return false
+  const data = normalizeAppearanceSettings(raw)
   const changed = (key: string) => localStorage.getItem(key) !== (initial[key] ?? null)
   // A partial backup can remove the definition of a newly selected theme.
   const themeChanged = themeSyncKeys.some(changed)
@@ -191,7 +199,8 @@ const runSync = async (
   location.reload()
   return true
 }
-const getImportOverriddenKeys = (settings: Record<string, unknown>) => {
+const getImportOverriddenKeys = (data: Record<string, string>) => {
+  const settings = normalizeAppearanceSettings(data)
   return Object.keys(settings).filter((key) => {
     if (key === IMPORT_SETTINGS_URL_KEY && !settings[key]) {
       return false

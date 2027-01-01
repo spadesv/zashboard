@@ -20,7 +20,7 @@ export async function checkThemeSettings(harness) {
         ].map((card) => ({ card, visible: card === 'ChartsCard' })),
       ),
       'config/language': 'zh-CN',
-      'config/auto-theme': 'false',
+      'config/appearance-mode': 'light',
       'config/connection-display-style': 'card',
       'config/connection-card-group-key': 'host',
       'config/default-theme': 'carbon-dark',
@@ -226,6 +226,92 @@ export async function checkThemeSettings(harness) {
       }
     }
     assert.deepEqual(await run(`(${startupConflicts})()`), [1, 'carbon-light', false, 'true'])
+    const appearanceBackups = async () => {
+      const { appearanceMode, defaultTheme, darkTheme } = await import('/src/store/settings.ts')
+      const { applyDashboardSettingsToStorage } = await import('/src/helper/dashboard-settings.ts')
+      const sync = await import('/src/helper/auto-import-settings.ts')
+      const { driver } = await import('/src/assembly/driver/index.ts')
+      const { nextTick } = await import(
+        performance.getEntriesByType('resource').find((e) => e.name.includes('/deps/vue.js')).name
+      )
+      const system = driver().system
+      const originalRead = system.getStorage
+      const originalFetch = window.fetch
+      const savedMode = appearanceMode.value
+      const savedThemes = [defaultTheme.value, darkTheme.value]
+      const flags = [sync.autoSyncSettings, sync.autoImportSettings]
+      const savedFlags = flags.map((flag) => flag.value)
+      const hashes = ['cache/auto-sync-settings-hash', 'cache/auto-import-settings-hash'].map(
+        (key) => [key, localStorage.getItem(key)],
+      )
+      const mode = 'config/appearance-mode'
+      const old = 'config/auto-theme'
+      const result = []
+      try {
+        for (const flag of flags) flag.value = true
+        // A delayed old or new mode must not undo a fresh user selection.
+        for (const [source, backup] of [
+          ['core', { [old]: 'false' }],
+          ['core', { [mode]: 'auto' }],
+          ['url', { [old]: 'true' }],
+          ['url', { 'config/custom-themes': '[]' }],
+        ]) {
+          appearanceMode.value = 'light'
+          await nextTick()
+          let release
+          const pendingResponse = new Promise((resolve) => {
+            release = resolve
+          })
+          system.getStorage = () => pendingResponse
+          window.fetch = () => pendingResponse.then((data) => Response.json(data))
+          const pending =
+            source === 'core'
+              ? sync.syncSettingsFromCore({ automatic: true, confirm: false })
+              : sync.importSettingsFromUrl({ confirm: false })
+          appearanceMode.value = 'dark'
+          await nextTick()
+          release(backup)
+          result.push([await pending, appearanceMode.value, localStorage.getItem(mode)])
+        }
+        const before = [defaultTheme.value, darkTheme.value]
+        for (const [data, expected] of [
+          [{ [old]: 'false' }, 'light'],
+          [{ [old]: 'true' }, 'auto'],
+          [{ [old]: 'false', [mode]: 'dark' }, 'dark'],
+          [{ [old]: 'false', [mode]: 'invalid' }, 'light'],
+          [{ [mode]: 'invalid' }, 'auto'],
+        ]) {
+          applyDashboardSettingsToStorage(data)
+          result.push([localStorage.getItem(mode), expected, localStorage.getItem(old)])
+        }
+        result.push([before, [defaultTheme.value, darkTheme.value]])
+        return result
+      } finally {
+        system.getStorage = originalRead
+        window.fetch = originalFetch
+        // Restore storage and the reactive selection; import itself normally reloads.
+        localStorage.setItem(mode, savedMode)
+        appearanceMode.value = savedMode
+        defaultTheme.value = savedThemes[0]
+        darkTheme.value = savedThemes[1]
+        flags.forEach((flag, index) => (flag.value = savedFlags[index]))
+        for (const [key, value] of hashes) {
+          if (value === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, value)
+        }
+      }
+    }
+    const appearanceResults = await run(`(${appearanceBackups})()`)
+    assert.deepEqual(
+      appearanceResults.slice(0, 4),
+      Array.from({ length: 4 }, () => [false, 'dark', 'dark']),
+    )
+    assert.deepEqual(
+      appearanceResults.slice(4, 9),
+      ['light', 'auto', 'dark', 'light', 'auto'].map((mode) => [mode, mode, null]),
+    )
+    assert.deepEqual(appearanceResults[9][0], appearanceResults[9][1])
+    console.log('Appearance migration and delayed old/new backup protection passed.')
     const actionStates = async () => {
       const { activeBackend } = await import('/src/store/setup.ts')
       const { isCoreUpdateAvailable } = await import('/src/assembly/version.ts')

@@ -1643,6 +1643,9 @@ await import('./desktop-ui.mjs')
 // Keep desktop dialog geometry fixed while preserving the mobile sheet motion.
 await import('./dialog-motion.mjs')
 
+// Keep mobile rule lists responsive and preserve expanded state when rows recycle.
+await import('./rules-virtualization.mjs')
+
 // Ensure unsupported GPU initialization falls back without an unhandled rejection.
 await import('./earth-fallback.mjs')
 

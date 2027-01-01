@@ -250,7 +250,8 @@ export const createMockServer = async ({
       return res.end()
     }
     if (pathname === '/providers/proxies') return json(res, { providers })
-    if (pathname === '/providers/rules') return json(res, { providers: {} })
+    if (pathname === '/providers/rules')
+      return json(res, { providers: control.ruleProviders ?? {} })
     if (pathname === '/rules')
       return setTimeout(() => json(res, { rules: control.rules ?? [] }), control.ruleDelayMs ?? 0)
 

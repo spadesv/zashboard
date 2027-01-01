@@ -107,6 +107,11 @@ export type Rule = {
   }
 }
 
+export type ExpandedRuleState = {
+  key: string
+  selected: string
+}
+
 export type RuleProvider = {
   behavior: string
   format: string

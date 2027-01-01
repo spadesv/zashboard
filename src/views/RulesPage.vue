@@ -75,15 +75,16 @@ import RuleCard from '@/components/rules/RuleCard.vue'
 import RuleProvider from '@/components/rules/RuleProvider.vue'
 import RulesTable from '@/components/rules/RulesTable.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
+import { isMiddleScreen } from '@/helper/utils'
 import { LIST_DISPLAY_STYLE, RULE_TAB_TYPE } from '@/constant'
 import { fetchRules, rules } from '@/assembly/rules'
 import { ruleDisplayStyle } from '@/store/settings'
-import type { Rule } from '@/types'
+import type { ExpandedRuleState, Rule } from '@/types'
 import { computed, provide, ref } from 'vue'
 
 fetchRules().catch(notifyRequestError)
 
-const expandedRule = ref<string | null>(null)
+const expandedRule = ref<ExpandedRuleState | null>(null)
 provide('expandedRule', expandedRule)
 
 const isRuleTable = computed(() => ruleDisplayStyle.value === LIST_DISPLAY_STYLE.TABLE)
@@ -99,6 +100,8 @@ const padding = computed(() =>
   isRuleTable.value ? tablePadding.padding.value : cardPadding.padding.value,
 )
 const isVirtualScroller = computed(() => {
-  return rulesTabShow.value === RULE_TAB_TYPE.RULES && renderRules.value.length > 200
+  // Avoid mounting a large card tree during a mobile page transition.
+  const threshold = isMiddleScreen.value ? 60 : 200
+  return rulesTabShow.value === RULE_TAB_TYPE.RULES && renderRules.value.length > threshold
 })
 </script>

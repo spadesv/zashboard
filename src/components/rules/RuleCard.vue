@@ -78,7 +78,7 @@
             :show-latency="displayLatencyInRule"
             :filter="rulesFilter"
             :interactive="!isCollapsed"
-            @update:selected="selected = $event"
+            @update:selected="selectGroup"
           />
         </div>
       </div>
@@ -116,7 +116,7 @@ import { useTooltip } from '@/composables/use-tooltip'
 import { proxyGroupList } from '@/assembly/proxies'
 import { fetchRules, updateRuleProvider } from '@/assembly/rules'
 import { displayLatencyInRule, displayNowNodeInRule } from '@/store/settings'
-import type { Rule } from '@/types'
+import type { ExpandedRuleState, Rule } from '@/types'
 import {
   ArrowPathIcon,
   InformationCircleIcon,
@@ -135,11 +135,21 @@ const props = defineProps<{
   index: number
 }>()
 
-const expandedRule = inject<Ref<string | null>>('expandedRule', ref(null))
+const expandedRule = inject<Ref<ExpandedRuleState | null>>('expandedRule', ref(null))
 const ruleKey = computed(() => `${props.index}-${props.rule.payload}`)
-const isCollapsed = computed(() => expandedRule.value !== ruleKey.value)
+const isCollapsed = computed(() => expandedRule.value?.key !== ruleKey.value)
 const isSelectable = computed(() => proxyGroupList.value.includes(props.rule.proxy))
-const selected = ref('')
+// Virtual rows may unmount while the page still owns the expanded rule.
+const selected = ref(
+  expandedRule.value?.key === ruleKey.value ? expandedRule.value.selected : props.rule.proxy,
+)
+
+const selectGroup = (name: string) => {
+  selected.value = name
+  if (expandedRule.value?.key === ruleKey.value) {
+    expandedRule.value = { key: ruleKey.value, selected: name }
+  }
+}
 
 const isExpanded = computed(() => isSelectable.value && !isCollapsed.value)
 const showExpandedContent = ref(isExpanded.value)
@@ -198,8 +208,13 @@ const showMMDBSizeTip = (e: Event) => {
 
 const clickHandler = () => {
   if (isSelectable.value && !props.rule.disabled) {
-    expandedRule.value = isCollapsed.value ? ruleKey.value : null
-    selected.value = props.rule.proxy
+    if (isCollapsed.value) {
+      selected.value = props.rule.proxy
+      expandedRule.value = { key: ruleKey.value, selected: props.rule.proxy }
+    } else {
+      // Keep the local group valid while the collapse animation finishes.
+      expandedRule.value = null
+    }
   }
 }
 

@@ -109,7 +109,7 @@
             {{ $t('proxyFolderMode') }}
           </div>
           <SelectInput
-            class="select select-sm min-w-24"
+            class="select select-sm setting-field proxy-display-select"
             v-model="proxyFolderMode"
             :options="[
               { value: FOLDER_MODE.AUTO, label: $t('folderModeAuto') },
@@ -153,7 +153,7 @@
             {{ $t('proxyPreviewType') }}
           </div>
           <SelectInput
-            class="select select-sm min-w-24"
+            class="select select-sm setting-field proxy-display-select"
             v-model="proxyPreviewType"
             :options="
               Object.values(PROXY_PREVIEW_TYPE).map((value) => ({
@@ -168,7 +168,7 @@
             {{ $t('proxyCardSize') }}
           </div>
           <SelectInput
-            class="select select-sm min-w-24"
+            class="select select-sm setting-field proxy-display-select"
             v-model="proxyCardSize"
             @change="handlerProxyCardSizeChange"
             :options="Object.values(PROXY_CARD_SIZE).map((value) => ({ value, label: $t(value) }))"
@@ -187,7 +187,7 @@
           </div>
           <input
             type="number"
-            class="input input-sm w-24"
+            class="input input-sm setting-field w-20"
             v-model="proxyGroupIconSize"
           />
         </SettingItem>
@@ -197,7 +197,7 @@
           </div>
           <input
             type="number"
-            class="input input-sm w-24"
+            class="input input-sm setting-field w-20"
             v-model="proxyGroupIconMargin"
           />
         </SettingItem>

@@ -181,6 +181,21 @@ try {
       `(b=>{const r=b.getBoundingClientRect(),d=b.querySelector('.upgrade-available-indicator').getBoundingClientRect();return d.left>=r.left && d.right<=r.right && d.top>=r.top && d.bottom<=r.bottom})(${upgrade})`,
     ),
   )
+  const indicator = upgrade + ".querySelector('.upgrade-available-indicator')"
+  const pulse = await run(`(d => {
+    const b = d.parentElement.getBoundingClientRect(), r = d.getBoundingClientRect()
+    const style = getComputedStyle(d, '::after')
+    return [r.width, r.height, b.right-r.right, r.top-b.top, style.animationDuration, style.animationIterationCount]
+  })(${indicator})`)
+  assert.deepEqual(pulse, [6, 6, 6, 6, '1.2s', 'infinite'])
+  await page.call('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  assert.deepEqual(
+    await run(`(d => [d.offsetWidth, getComputedStyle(d,'::after').content])(${indicator})`),
+    [6, 'none'],
+  )
+  await page.call('Emulation.setEmulatedMedia', { features: [] })
   assert.equal(await run(automatic + '.checked'), false)
   assert.equal(h.mock.counters.upgrades, 1)
   assert.equal(b.counters.upgrades, 0)

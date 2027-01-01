@@ -305,9 +305,14 @@ try {
       if (patch.tun?.stack) Object.assign(actual.tun, patch.tun)
       else throw new Error('rejected')
     }
+    const port = document.querySelector('#port-mixed-port')
+    const initialPort = port.value
+    port.value = '8123'
+    port.dispatchEvent(new Event('change'))
     const rejected = updateConfigs({ tun: { enable: true } })
     const stack = updateConfigs({ tun: { stack: 'System' } })
     const status = (await Promise.allSettled([rejected, stack])).map((r) => r.status)
+    const portRestored = initialPort === '7890' && port.value === initialPort
     const read = api.fetch
     api.fetch = async () => {
       throw new Error('offline')
@@ -334,10 +339,18 @@ try {
     await updateConfigs({ port: 8003 })
     finish()
     await Promise.all([first, queued])
-    return { patches, status, retained, recovered }
+    return {
+      patches,
+      status,
+      retained,
+      recovered,
+      portRestored,
+    }
   }
   assert.deepEqual(await page.evaluate(`(${writes.toString()})()`), {
+    portRestored: true,
     patches: [
+      { 'mixed-port': 8123 },
       { tun: { enable: true } },
       { tun: { enable: false, stack: 'System' } },
       { 'allow-lan': false },

@@ -15,7 +15,7 @@
         <SettingItem :setting-key="k.overviewCardSettings">
           <div class="setting-item-label">{{ $t('overviewCardSettings') }}</div>
           <button
-            class="btn btn-sm"
+            class="btn btn-sm setting-action"
             :aria-label="$t('overviewCardSettings')"
             @click="showCardSettingsDialog = true"
           >

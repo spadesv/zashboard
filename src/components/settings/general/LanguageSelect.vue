@@ -4,7 +4,7 @@
       {{ $t('language') }}
     </div>
     <SelectInput
-      class="select select-sm w-48"
+      class="select select-sm setting-field w-30"
       v-model="language"
       :options="
         Object.values(LANG).map((value) => ({ value, label: langLabelMap[value] || value }))

@@ -117,7 +117,8 @@
       <template v-if="iconReflectList.length"> ({{ iconReflectList.length }}) </template>
     </div>
     <button
-      class="btn btn-sm"
+      class="btn btn-sm setting-action"
+      :aria-label="$t('customIcon')"
       @click="dialogVisible = true"
     >
       <PencilSquareIcon class="h-4 w-4" />

@@ -19,14 +19,14 @@
         <div class="setting-item-label">{{ $t('upgradeDashboard') }}</div>
         <button
           :aria-label="$t('upgradeDashboard')"
-          class="btn btn-sm relative"
+          class="btn btn-sm setting-action relative"
           :class="{ 'animate-pulse': isUIUpgrading }"
           @click="handlerClickUpgradeUI"
         >
           <ArrowUpCircleIcon class="h-4 w-4" />
           <span
             v-if="isUIUpdateAvailable"
-            class="upgrade-available-indicator pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current"
+            class="upgrade-available-indicator"
           ></span>
         </button>
       </SettingItem>

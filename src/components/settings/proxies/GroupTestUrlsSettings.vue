@@ -9,7 +9,8 @@
       />
     </div>
     <button
-      class="btn btn-sm"
+      class="btn btn-sm setting-action"
+      :aria-label="$t('groupTestUrls')"
       @click="dialogVisible = true"
     >
       <PencilSquareIcon class="h-4 w-4" />

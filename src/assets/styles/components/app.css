@@ -109,6 +109,80 @@
     @apply ring-primary ring-2 ring-inset;
   }
 }
+.setting-item.ports-group {
+  display: block;
+  padding: 0;
+}
+
 .settings-dependent-item {
-  @apply bg-base-200/25 pl-7;
+  @apply bg-base-200/25;
+}
+
+.setting-item:has(> :is(.setting-action, .setting-field)) {
+  flex-wrap: wrap;
+
+  > .setting-item-label {
+    flex-basis: min-content;
+    overflow-wrap: break-word;
+  }
+}
+
+.setting-action,
+.setting-field {
+  @apply ms-auto h-8 shrink-0;
+}
+
+.setting-action {
+  @apply w-11;
+}
+
+.proxy-display-select {
+  @apply w-20;
+
+  &:lang(en) {
+    @apply w-22;
+  }
+
+  &:lang(ru) {
+    @apply w-28;
+  }
+}
+
+.upgrade-available-indicator {
+  @apply pointer-events-none absolute rounded-full bg-current;
+  width: 6px;
+  height: 6px;
+  top: 6px;
+  right: 6px;
+}
+
+.upgrade-available-indicator.menu-indicator {
+  top: 50%;
+  right: 8px;
+  translate: 0 -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .upgrade-available-indicator::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid currentColor;
+    border-radius: inherit;
+    animation: upgrade-pulse 1200ms linear infinite;
+  }
+}
+
+@keyframes upgrade-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  45% {
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
 }

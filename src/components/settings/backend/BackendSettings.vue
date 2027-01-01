@@ -39,7 +39,7 @@
           <div class="setting-item-label">{{ $t(action.label) }}</div>
           <button
             :class="[
-              'btn btn-sm relative min-w-11',
+              'btn btn-sm setting-action relative',
               action.key === k.upgradeCore &&
                 action.locked &&
                 'disabled:bg-error/10 disabled:text-error',
@@ -59,7 +59,7 @@
             />
             <span
               v-if="action.updateAvailable"
-              class="upgrade-available-indicator pointer-events-none absolute top-1.5 right-1.5 size-1.5 rounded-full bg-current"
+              class="upgrade-available-indicator"
             ></span>
           </button>
         </SettingItem>
@@ -71,12 +71,10 @@
       <div class="settings-grid">
         <SettingItem
           :setting-key="k.ports"
-          class="py-3"
+          class="ports-group"
         >
-          <div class="flex w-full flex-col gap-3">
-            <div class="setting-item-label">{{ $t('ports') }}</div>
-            <BackendPortsGrid />
-          </div>
+          <div class="setting-item-label px-4 pt-3">{{ $t('ports') }}</div>
+          <BackendPortsGrid />
         </SettingItem>
         <SettingItem :setting-key="k.tunMode">
           <div class="setting-item-label">{{ $t('tunMode') }}</div>

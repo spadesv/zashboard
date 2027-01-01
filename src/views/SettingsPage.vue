@@ -146,10 +146,10 @@
           @select="selectNavCategory"
         />
 
-        <div class="mt-3 flex gap-2">
+        <div class="mt-3 flex justify-center gap-2">
           <button
             type="button"
-            class="btn btn-sm flex-1"
+            class="btn btn-sm h-8 min-w-29 shrink-0 whitespace-nowrap"
             @click="customizationOpen = true"
           >
             <AdjustmentsHorizontalIcon class="h-4 w-4" />

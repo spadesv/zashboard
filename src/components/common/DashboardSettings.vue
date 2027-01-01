@@ -1,6 +1,8 @@
 <template>
   <button
     class="btn btn-sm"
+    :class="{ 'setting-action': iconOnly }"
+    :aria-label="$t('dashboardSettings')"
     @click="dashboardSettingsDialogShow = true"
   >
     <Cog6ToothIcon
@@ -31,7 +33,8 @@
             {{ $t('uploadSettings') }}
           </div>
           <button
-            :class="twMerge('btn btn-sm', isStorageSubmitting ? 'btn-disabled' : '')"
+            :aria-label="$t('uploadSettings')"
+            :class="twMerge('btn btn-sm setting-action', isStorageSubmitting ? 'btn-disabled' : '')"
             :disabled="isStorageSubmitting"
             @click="handlerClickUploadSettings"
           >
@@ -43,7 +46,8 @@
             {{ $t('syncSettings') }}
           </div>
           <button
-            :class="twMerge('btn btn-sm', isStorageSubmitting ? 'btn-disabled' : '')"
+            :aria-label="$t('syncSettings')"
+            :class="twMerge('btn btn-sm setting-action', isStorageSubmitting ? 'btn-disabled' : '')"
             :disabled="isStorageSubmitting"
             @click="handlerClickSyncSettings"
           >
@@ -55,8 +59,12 @@
             {{ $t('deleteUploadedSettings') }}
           </div>
           <button
+            :aria-label="$t('deleteUploadedSettings')"
             :class="
-              twMerge('btn btn-sm btn-error btn-soft', isStorageSubmitting ? 'btn-disabled' : '')
+              twMerge(
+                'btn btn-sm setting-action btn-error btn-soft',
+                isStorageSubmitting ? 'btn-disabled' : '',
+              )
             "
             :disabled="isStorageSubmitting"
             @click="handlerClickDeleteUploadedSettings"
@@ -101,7 +109,8 @@
           {{ $t('exportSettings') }}
         </div>
         <button
-          class="btn btn-sm"
+          :aria-label="$t('exportSettings')"
+          class="btn btn-sm setting-action"
           @click="exportSettings"
         >
           <ArrowUpTrayIcon class="h-4 w-4" />
@@ -112,7 +121,8 @@
           {{ $t('importFromFile') }}
         </div>
         <button
-          class="btn btn-sm"
+          :aria-label="$t('importFromFile')"
+          class="btn btn-sm setting-action"
           @click="importSettingsFromFile"
         >
           <ArrowDownTrayIcon class="h-4 w-4" />

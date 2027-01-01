@@ -65,7 +65,8 @@
           {{ $t('customCSS') }}
         </div>
         <button
-          class="btn btn-sm"
+          class="btn btn-sm setting-action"
+          :aria-label="$t('customCSS')"
           :class="customCSS && 'btn-primary'"
           @click="customCSSModal = !customCSSModal"
         >

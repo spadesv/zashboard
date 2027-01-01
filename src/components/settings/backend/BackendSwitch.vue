@@ -141,7 +141,7 @@
             <span class="whitespace-nowrap">{{ $t(action.label) }}</span>
             <span
               v-if="action.updateAvailable"
-              class="upgrade-available-indicator pointer-events-none absolute top-1/2 right-2 size-1.5 -translate-y-1/2 rounded-full bg-current"
+              class="upgrade-available-indicator menu-indicator"
             ></span>
           </button>
         </div>

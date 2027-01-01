@@ -56,21 +56,15 @@ jobs:
           body: |
             ### Improvements
 
-            - Add global settings search on desktop and quick appearance mode switching.
-            - Add one-click copying of raw connection JSON.
-            - Refine settings layout, version displays, footer typography, and visual consistency across devices.
-            - Unify folder management dialogs and refine mobile proxy group transitions.
-            - Polish interface wording and terminology across all four supported languages.
-
-            ### Bug Fixes
-
-            - Prevent horizontal scrollbars during mobile page transitions.
-            - Fix empty core version badges during backend switching and improve control readability in dark mode.
+            - Redesigned desktop navigation with a unified sidebar.
+            - Refined visual details and interactions across desktop and mobile.
+            - Improved configuration management and connection topology visualization.
+            - Enhanced mobile navigation performance and animation stability.
 
             ### Maintenance
 
-            - Update Axios, Vue I18n, Vue Router, and Fira Sans.
-            - Remove unused code and clean up dependency declarations.
+            - Updated GeoIP database information and third-party notices.
+            - Strengthened dependency security and repository maintenance practices.
 
             Commit `${{ github.sha }}`
 

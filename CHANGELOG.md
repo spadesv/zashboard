@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.31.0-r14
+
+### Improvements
+
+- Redesigned desktop navigation with a unified sidebar.
+- Refined visual details and interactions across desktop and mobile.
+- Improved configuration management and connection topology visualization.
+- Enhanced mobile navigation performance and animation stability.
+
+### Maintenance
+
+- Updated GeoIP database information and third-party notices.
+- Strengthened dependency security and repository maintenance practices.
+
 ## 3.31.0-r13
 
 ### Improvements

@@ -9,6 +9,7 @@ export type PanelMotion = {
 export const createPanelMotion = (
   panel: HTMLElement,
   backdrop: HTMLElement,
+  source: { element: HTMLElement; opacity: number },
   from: number,
   target: number,
   start: number,
@@ -26,7 +27,13 @@ export const createPanelMotion = (
   })
   const card = panel.animate([frame(from), frame(target)], timing)
   const shade = backdrop.animate([{ opacity: from }, { opacity: target }], timing)
-  card.startTime = shade.startTime = start
+  // Cross-fade the original group on the same timeline. On close it must be
+  // visible before the fading backdrop exposes the grid, not snap back at reset.
+  const origin = source.element.animate(
+    [{ opacity: source.opacity * (1 - from) }, { opacity: source.opacity * (1 - target) }],
+    timing,
+  )
+  card.startTime = shade.startTime = origin.startTime = start
   card.onfinish = onFinish
 
   return {
@@ -41,6 +48,7 @@ export const createPanelMotion = (
       card.onfinish = null
       card.cancel()
       shade.cancel()
+      origin.cancel()
     },
   }
 }

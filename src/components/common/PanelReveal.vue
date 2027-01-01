@@ -66,6 +66,7 @@ watch(active, (value) => emit('active-change', value), { flush: 'sync' })
 
 let sourceElement: HTMLElement | undefined
 let sourceStyle = { opacity: '', pointerEvents: '' }
+let sourceOpacity = 1
 let operation = 0
 
 const cancelMotion = () => {
@@ -90,6 +91,8 @@ const animateTo = (target: number) => {
   const from = typeof current === 'number' ? current : current.motion.sample(start - current.start)
   const settle = () => {
     if (!target) return reset()
+    // Preserve the cross-fade's endpoint when its filled animation is released.
+    if (sourceElement) sourceElement.style.opacity = '0'
     cancelMotion()
     dimState.value = 1
     animating.value = false
@@ -101,7 +104,15 @@ const animateTo = (target: number) => {
 
   cancelMotion()
   animating.value = true
-  const motion = createPanelMotion(panelRef.value!, backdropRef.value!, from, target, start, settle)
+  const motion = createPanelMotion(
+    panelRef.value!,
+    backdropRef.value!,
+    { element: sourceElement!, opacity: sourceOpacity },
+    from,
+    target,
+    start,
+    settle,
+  )
   dimState.value = { motion, start }
 }
 
@@ -110,6 +121,7 @@ const prepare = async (source: HTMLElement) => {
   sourceElement = source
   const { opacity, pointerEvents } = source.style
   sourceStyle = { opacity, pointerEvents }
+  sourceOpacity = Number(getComputedStyle(source).opacity)
   panelStyle.value = props.getPanelStyle(source.getBoundingClientRect())
   source.style.pointerEvents = 'none'
   active.value = true
@@ -130,7 +142,6 @@ const prepare = async (source: HTMLElement) => {
     reset()
     return
   }
-  source.style.opacity = '0'
   ready.value = true
   animateTo(1)
 }

@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="anchorRef"
     class="group relative h-22 cursor-pointer"
     :data-group-name="proxyGroup.name"
     :data-page-swipe-ignore="panelMounted || undefined"
@@ -20,7 +21,7 @@
     </div>
     <PanelReveal
       v-model:open="open"
-      :source="cardRef"
+      :source="anchorRef"
       :get-panel-style="getPanelStyle"
       @active-change="handlerPanelActive"
     >
@@ -69,13 +70,13 @@ const { proxiesCount, renderProxies } = useRenderProxyList(allProxies, props.nam
 const isLatencyTesting = ref(false)
 const open = ref(false)
 const panelMounted = ref(false)
+const anchorRef = ref<HTMLElement>()
 const cardRef = ref<HTMLElement>(null!)
 
-const getPanelStyle = ({ left, right, top, bottom, height }: DOMRect): CSSProperties => {
-  const { innerHeight, innerWidth } = window
+const getPanelStyle = ({ top, bottom, height }: DOMRect): CSSProperties => {
+  const { innerHeight } = window
   const manyProxies = renderProxies.value.length > 4
   const isTop = (top + bottom) * 0.5 < innerHeight * (manyProxies ? 0.7 : 0.5)
-  const isLeft = left < innerWidth / 3
   const sourceOffset = isTop ? top : innerHeight - bottom
   const verticalOffset =
     sourceOffset < innerHeight * 0.15 || (manyProxies && sourceOffset > innerHeight * 0.3)
@@ -83,10 +84,10 @@ const getPanelStyle = ({ left, right, top, bottom, height }: DOMRect): CSSProper
       : sourceOffset
 
   return {
-    width: 'calc(100vw - 1.5rem)',
+    left: '12px',
+    right: '12px',
     maxHeight: `${Math.max(height, innerHeight - verticalOffset - 112)}px`,
     [isTop ? 'top' : 'bottom']: `${verticalOffset}px`,
-    [isLeft ? 'left' : 'right']: `${isLeft ? left : innerWidth - right}px`,
   }
 }
 

@@ -1,40 +1,46 @@
-export type PanelMotion = {
-  duration: number
-  points: { offset: number; position: number }[]
-  sample: (elapsed: number) => number
-}
-
-const DURATION = 260
-const SAMPLE_MS = 1000 / 120
-
 export const animationTime = () => Number(document.timeline.currentTime ?? performance.now())
 
-const easeOut = (progress: number) => {
-  if (progress <= 0 || progress >= 1) return Math.max(0, Math.min(1, progress))
-
-  let lower = 0
-  let upper = 1
-  for (let i = 0; i < 20; i++) {
-    const t = (lower + upper) / 2
-    if (t * t * (0.6 + 0.4 * t) < progress) lower = t
-    else upper = t
-  }
-  const t = (lower + upper) / 2
-  return t * t * (3 - 2 * t)
+export type PanelMotion = {
+  duration: number
+  sample: (elapsed: number) => number
+  cancel: () => void
 }
 
-export const createPanelMotion = (from: number, target: number): PanelMotion => {
-  const duration = DURATION * Math.abs(target - from)
-  const sample = (elapsed: number) =>
-    duration ? from + (target - from) * easeOut(elapsed / duration) : target
-  const steps = Math.max(1, Math.ceil(duration / SAMPLE_MS))
+export const createPanelMotion = (
+  panel: HTMLElement,
+  backdrop: HTMLElement,
+  from: number,
+  target: number,
+  start: number,
+  onFinish: () => void,
+): PanelMotion => {
+  const duration = 260 * Math.abs(target - from)
+  const timing: KeyframeAnimationOptions = {
+    duration,
+    easing: 'cubic-bezier(.22,.61,.36,1)',
+    fill: 'both',
+  }
+  const frame = (opacity: number) => ({
+    opacity,
+    transform: `scale(${0.9 + 0.1 * opacity})`,
+  })
+  const card = panel.animate([frame(from), frame(target)], timing)
+  const shade = backdrop.animate([{ opacity: from }, { opacity: target }], timing)
+  card.startTime = shade.startTime = start
+  card.onfinish = onFinish
 
   return {
     duration,
-    points: Array.from({ length: steps + 1 }, (_, index) => ({
-      offset: index / steps,
-      position: sample((index / steps) * duration),
-    })),
-    sample,
+    // Reuse the browser's eased progress for the status bar and interrupted transitions.
+    sample: (elapsed) => {
+      if (elapsed >= duration) return target
+      const progress = card.effect?.getComputedTiming().progress ?? 0
+      return from + (target - from) * progress
+    },
+    cancel: () => {
+      card.onfinish = null
+      card.cancel()
+      shade.cancel()
+    },
   }
 }

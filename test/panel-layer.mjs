@@ -1,6 +1,70 @@
 import assert from 'node:assert/strict'
 import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
+// Click during the first card animation, before its visual bounds match the layout.
+const traceFirstOpen = (column) => {
+  const selector = `.proxy-page-columns > :nth-child(${column}) [data-index="0"] [data-group-name] > .base-container.bounce-in`
+  const start = ({ target }) => {
+    if (!target.matches(selector)) return
+    removeEventListener('animationstart', start)
+    const sourceScale = target.getBoundingClientRect().width / target.offsetWidth
+    const frames = []
+    target.click()
+    requestAnimationFrame(function sample() {
+      const panel = document.querySelector('.panel-reveal-panel')
+      if (panel && getComputedStyle(panel).visibility === 'visible') {
+        const rect = panel.getBoundingClientRect()
+        const shade = document.querySelector('.panel-reveal-backdrop')
+        const opacity = Number(getComputedStyle(panel).opacity)
+        frames.push({
+          left: rect.left,
+          right: innerWidth - rect.right,
+          opacity,
+          dim: Number(getComputedStyle(shade).opacity),
+          scale: rect.width / panel.offsetWidth,
+        })
+        if (!panel.classList.contains('panel-reveal-moving')) {
+          window.firstOpen = { column, sourceScale, frames }
+          return
+        }
+      }
+      requestAnimationFrame(sample)
+    })
+  }
+  addEventListener('animationstart', start)
+}
+
+const checkFirstOpen = async (p, column) => {
+  const { identifier } = await p.call('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(${traceFirstOpen})(${column})`,
+  })
+  await p.reload()
+  assert.notEqual(
+    await waitFor(() => p.evaluate(`window.firstOpen?.column === ${column}`), { timeout: 8000 }),
+    null,
+  )
+  await p.call('Page.removeScriptToEvaluateOnNewDocument', { identifier })
+  const { sourceScale, frames } = await p.evaluate('window.firstOpen')
+  const last = frames.at(-1)
+  console.log(p.viewport.width, 'column', column, { sourceScale, frames: frames.length, last })
+  assert.ok(sourceScale < 1, 'Click before the card finishes scaling')
+  assert.ok(frames.some(({ opacity }) => opacity > 0 && opacity < 1))
+  for (const { left, right, opacity, dim, scale } of frames) {
+    assert.ok(left >= 0 && right >= 0, `Panel overflow: ${left}, ${right}`)
+    assert.ok(Math.abs(left - right) < 0.1, 'The panel stays centered')
+    assert.ok(Math.abs(scale - (0.9 + 0.1 * opacity)) < 0.001)
+    assert.ok(Math.abs(dim - opacity) < 0.001)
+  }
+  assert.deepEqual([last.left, last.right, last.opacity], [12, 12, 1])
+  await p.click(5, 5)
+  assert.notEqual(
+    await waitFor(() => p.evaluate("!document.querySelector('.panel-reveal-panel')"), {
+      timeout: 8000,
+    }),
+    null,
+  )
+}
+
 const h = await startHarness({ groups: 40, nodes: 5, connections: 4 })
 try {
   for (const [width, height, folderMode] of [
@@ -14,6 +78,9 @@ try {
     })
     assert.notEqual(await p.waitForCards(1), null)
     await p.call('Emulation.setTouchEmulationEnabled', { enabled: true })
+    if (width === 320 || width === 430) {
+      for (const column of [1, 2]) await checkFirstOpen(p, column)
+    }
     const card = 'document.querySelector("[data-group-name]")'
     const panel = 'document.querySelector(".panel-reveal-panel")'
     const backdrop = 'document.querySelector(".panel-reveal-backdrop")'

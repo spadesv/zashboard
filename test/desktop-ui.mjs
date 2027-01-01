@@ -29,7 +29,7 @@ const markAndClick = async (p, expression) => {
 }
 const checkDialog = async (p, width, route) => {
   await wait(p, `!!${dialog} && !!${dialog}.querySelector('.modal-box')`)
-  // Large software-rendered viewports can take longer to finish the scale transition.
+  // Large software-rendered viewports can take longer to finish the fade transition.
   // Inspect only once the dialog has reached its final rendered state.
   await wait(
     p,

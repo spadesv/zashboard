@@ -3,7 +3,7 @@
     <Transition
       name="modal"
       :css="!reducedMotion"
-      :duration="350"
+      :duration="isDrawer ? 350 : 250"
       appear
       @before-leave="onBeforeLeave"
       @after-leave="onAfterLeave"
@@ -464,6 +464,10 @@ function enter() {
 
 .modal-enter-active .modal-box,
 .modal-leave-active .modal-box {
+  transition: opacity 0.25s ease-out;
+}
+.mobile-sheet.modal-enter-active .modal-box,
+.mobile-sheet.modal-leave-active .modal-box {
   transition:
     transform 0.35s cubic-bezier(0.32, 0.72, 0, 1),
     opacity 0.25s ease-out;
@@ -471,7 +475,6 @@ function enter() {
 .modal-enter-from .modal-box,
 .modal-leave-to .modal-box {
   opacity: 0;
-  transform: scale(0.95);
 }
 
 .modal:not(.mobile-sheet) {
@@ -668,12 +671,10 @@ function enter() {
     transform: none !important;
   }
   .modal-enter-active .modal-box,
-  .modal-leave-active .modal-box {
+  .modal-leave-active .modal-box,
+  .mobile-sheet.modal-enter-active .modal-box,
+  .mobile-sheet.modal-leave-active .modal-box {
     transition: none;
-  }
-  .modal-enter-from .modal-box,
-  .modal-leave-to .modal-box {
-    transform: none !important;
   }
 }
 </style>

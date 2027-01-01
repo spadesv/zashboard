@@ -269,6 +269,7 @@ const mobileSearchOpen = ref(false)
 const showSideNavigation = computed(() => !isMiddleScreen.value && width.value >= 900)
 const {
   sectionKey: routeSection,
+  repeatSearch,
   enterSection,
   exitSection,
   enteredFromMobileIndex,
@@ -383,11 +384,8 @@ const revealSetting = async (settingKey: string, behavior: ScrollBehavior = 'smo
 }
 
 const openSetting = async (category: SETTINGS_MENU_KEY, settingKey: string) => {
-  const repeat = route.query.section === category && route.query.setting === settingKey
   mobileSearchOpen.value = false
   await selectSection(category, settingKey)
-  // A repeated search does not change the route, so the watcher will not run.
-  if (repeat) await revealSetting(settingKey)
 }
 
 const refreshPages = async () => {
@@ -402,7 +400,7 @@ const refreshPages = async () => {
 }
 
 watch(
-  () => [routeSection.value, route.query.setting, route.query.scrollTo],
+  () => [routeSection.value, route.query.setting, route.query.scrollTo, repeatSearch.value],
   async (_, previous) => {
     revealSequence++
     if (route.query.scrollTo) {

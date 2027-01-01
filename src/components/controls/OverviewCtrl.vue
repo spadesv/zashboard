@@ -8,30 +8,17 @@
         {{ getLabelFromBackend(activeBackend!) }}
       </span>
       <BackendVersion class="overview-heading-version" />
-      <button
-        class="overview-heading-gear btn btn-circle btn-sm absolute top-2 right-2"
-        :aria-label="$t('overviewCardSettings')"
-        @click="showCardSettingsDialog = true"
-      >
-        <Cog6ToothIcon class="h-4 w-4" />
-      </button>
     </div>
-    <OverviewCardSettingsDialog v-model="showCardSettingsDialog" />
   </CtrlsBar>
 </template>
 
 <script setup lang="ts">
 import BackendVersion from '@/components/common/BackendVersion.vue'
-import OverviewCardSettingsDialog from '@/components/overview/OverviewCardSettingsDialog.vue'
 import { useCtrlsBar } from '@/composables/use-ctrls-bar'
 import { checkTruncation } from '@/helper/tooltip'
 import { getLabelFromBackend } from '@/helper/utils'
 import { activeBackend } from '@/store/setup'
-import { Cog6ToothIcon } from '@heroicons/vue/24/outline'
-import { ref } from 'vue'
 import CtrlsBar from '../common/CtrlsBar.vue'
-
-const showCardSettingsDialog = ref(false)
 
 useCtrlsBar()
 </script>

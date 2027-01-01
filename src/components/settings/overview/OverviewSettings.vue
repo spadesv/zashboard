@@ -12,6 +12,17 @@
             type="checkbox"
           />
         </SettingItem>
+        <SettingItem :setting-key="k.overviewCardSettings">
+          <div class="setting-item-label">{{ $t('overviewCardSettings') }}</div>
+          <button
+            class="btn btn-sm"
+            :aria-label="$t('overviewCardSettings')"
+            @click="showCardSettingsDialog = true"
+          >
+            <AdjustmentsHorizontalIcon class="size-4" />
+          </button>
+          <OverviewCardSettingsDialog v-model="showCardSettingsDialog" />
+        </SettingItem>
       </div>
     </template>
 
@@ -40,10 +51,7 @@
     <template v-if="hasVisibleDesktopSidebar">
       <div class="settings-section-label">{{ $t('settingsSectionDesktopSidebar') }}</div>
       <div class="settings-grid">
-        <SettingItem
-          :setting-key="k.showStatisticsWhenSidebarCollapsed"
-          :when="!isMiddleScreen"
-        >
+        <SettingItem :setting-key="k.showStatisticsWhenSidebarCollapsed">
           <div class="setting-item-label">{{ $t('showStatisticsWhenSidebarCollapsed') }}</div>
           <input
             v-model="showStatisticsWhenSidebarCollapsed"
@@ -51,10 +59,7 @@
             type="checkbox"
           />
         </SettingItem>
-        <SettingItem
-          :setting-key="k.numberOfChartsInSidebar"
-          :when="!isMiddleScreen"
-        >
+        <SettingItem :setting-key="k.numberOfChartsInSidebar">
           <div class="setting-item-label">{{ $t('numberOfChartsInSidebar') }}</div>
           <SelectInput
             v-model="numberOfChartsInSidebar"
@@ -72,7 +77,8 @@ import SelectInput from '@/components/common/SelectInput.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { OVERVIEW_ITEM_KEYS } from '@/config/settings-items'
-import { isMiddleScreen } from '@/helper/utils'
+import OverviewCardSettingsDialog from '@/components/overview/OverviewCardSettingsDialog.vue'
+import { AdjustmentsHorizontalIcon } from '@heroicons/vue/24/outline'
 import {
   autoConnectionCheck,
   autoIPCheck,
@@ -80,10 +86,12 @@ import {
   showStatisticsWhenSidebarCollapsed,
   splitOverviewPage,
 } from '@/store/settings'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import OverviewCard from './OverviewCard.vue'
 
 const k = OVERVIEW_ITEM_KEYS
+const showCardSettingsDialog = ref(false)
+const isVisibleCardSettings = useIsSettingVisible(k.overviewCardSettings)
 const isVisibleSplitOverview = useIsSettingVisible(k.splitOverviewPage)
 const isVisibleIPCheck = useIsSettingVisible(k.autoIPCheckWhenStart)
 const isVisibleConnectionCheck = useIsSettingVisible(k.autoConnectionCheckWhenStart)
@@ -91,12 +99,12 @@ const isVisibleSidebarStatistics = useIsSettingVisible(k.showStatisticsWhenSideb
 const isVisibleSidebarCharts = useIsSettingVisible(k.numberOfChartsInSidebar)
 
 const hasVisibleCardsLayout = computed(
-  () => isVisibleSplitOverview.value || !splitOverviewPage.value,
+  () => isVisibleSplitOverview.value || isVisibleCardSettings.value || !splitOverviewPage.value,
 )
 const hasVisibleStartupChecks = computed(
   () => isVisibleIPCheck.value || isVisibleConnectionCheck.value,
 )
 const hasVisibleDesktopSidebar = computed(
-  () => !isMiddleScreen.value && (isVisibleSidebarStatistics.value || isVisibleSidebarCharts.value),
+  () => isVisibleSidebarStatistics.value || isVisibleSidebarCharts.value,
 )
 </script>

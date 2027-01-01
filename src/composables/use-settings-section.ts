@@ -1,4 +1,4 @@
-import { SETTINGS_MENU_KEY } from '@/constant'
+import { ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { isMiddleScreen } from '@/helper/utils'
 import { computed, ref } from 'vue'
@@ -7,6 +7,7 @@ import { useRoute, useRouter, type LocationQueryValue } from 'vue-router'
 type SettingsQuery = Record<string, LocationQueryValue | LocationQueryValue[] | undefined>
 
 const enteredFromMobileIndex = ref(false)
+const repeatSearch = ref(0)
 
 export const useSettingsSection = () => {
   const route = useRoute()
@@ -21,6 +22,15 @@ export const useSettingsSection = () => {
   const isSettingsSubPage = computed(() => isMiddleScreen.value && Boolean(sectionKey.value))
 
   const enterSection = async (key: SETTINGS_MENU_KEY, settingKey?: string) => {
+    if (route.name !== ROUTE_NAME.settings) {
+      enteredFromMobileIndex.value = false
+      await router.push({ name: ROUTE_NAME.settings, query: { section: key, setting: settingKey } })
+      return
+    }
+    if (settingKey && route.query.section === key && route.query.setting === settingKey) {
+      repeatSearch.value++
+      return
+    }
     const fromMobileIndex = isMiddleScreen.value && !sectionKey.value
     const query: SettingsQuery = { ...route.query, section: key }
 
@@ -55,6 +65,7 @@ export const useSettingsSection = () => {
 
   return {
     sectionKey,
+    repeatSearch,
     isSettingsSubPage,
     enterSection,
     exitSection,

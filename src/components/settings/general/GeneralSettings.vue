@@ -7,16 +7,12 @@
         :anchor-key="`${k.actions}.dashboardVersion`"
       >
         <div class="setting-item-label">{{ $t('dashboardVersion') }}</div>
-        <a
-          href="https://github.com/spadesv/zashboard"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="border-base-content/10 bg-base-content/5 text-base-content/80 hover:text-primary rounded-[var(--control-radius,var(--radius-field))] border px-2 py-0.5 whitespace-nowrap"
-          >{{ zashboardVersion }}</a
-        >
+        <VersionLabel
+          :version="zashboardVersion"
+          href="https://github.com/spadesv/zashboard/releases"
+        />
       </SettingItem>
       <SettingItem
-        v-if="showDashboardUpgrade"
         :setting-key="k.actions"
         :anchor-key="`${k.actions}.upgradeDashboard`"
       >
@@ -39,10 +35,7 @@
         <DashboardSettings icon-only />
       </SettingItem>
       <LanguageSelect />
-      <SettingItem
-        v-if="showDashboardUpgrade"
-        :setting-key="k.autoUpgradeDashboard"
-      >
+      <SettingItem :setting-key="k.autoUpgradeDashboard">
         <div class="setting-item-label">{{ $t('autoUpgradeDashboard') }}</div>
         <input
           v-model="autoUpgradeDashboard"
@@ -72,7 +65,6 @@
       </SettingItem>
       <SettingItem
         :setting-key="k.autoDisconnectIdleUDPTime"
-        :when="autoDisconnectIdleUDP"
         class="settings-dependent-item"
       >
         <div class="setting-item-label">{{ $t('autoDisconnectIdleUDPTime') }}</div>
@@ -141,10 +133,7 @@
   <template v-if="hasVisibleInteractionItems">
     <div class="settings-section-label">{{ $t('settingsSectionInteraction') }}</div>
     <div class="settings-grid">
-      <SettingItem
-        :setting-key="k.scrollAnimationEffect"
-        :when="isMiddleScreen"
-      >
+      <SettingItem :setting-key="k.scrollAnimationEffect">
         <div class="setting-item-label">{{ $t('scrollAnimationEffect') }}</div>
         <input
           v-model="scrollAnimationEffect"
@@ -152,10 +141,7 @@
           class="toggle"
         />
       </SettingItem>
-      <SettingItem
-        :setting-key="k.swipeInPages"
-        :when="isMiddleScreen"
-      >
+      <SettingItem :setting-key="k.swipeInPages">
         <div class="setting-item-label">{{ $t('swipeInPages') }}</div>
         <input
           v-model="swipeInPages"
@@ -165,7 +151,6 @@
       </SettingItem>
       <SettingItem
         :setting-key="k.swipeInTabs"
-        :when="isMiddleScreen && swipeInPages"
         class="settings-dependent-item"
       >
         <div class="setting-item-label">{{ $t('swipeInTabs') }}</div>
@@ -175,10 +160,7 @@
           class="toggle"
         />
       </SettingItem>
-      <SettingItem
-        :setting-key="k.disablePullToRefresh"
-        :when="isMiddleScreen"
-      >
+      <SettingItem :setting-key="k.disablePullToRefresh">
         <div class="setting-item-label">
           {{ $t('disablePullToRefresh') }}
           <QuestionMarkCircleIcon
@@ -192,13 +174,12 @@
           class="toggle"
         />
       </SettingItem>
-      <KeyboardShortcutsSettings v-if="!isMiddleScreen" />
+      <KeyboardShortcutsSettings v-if="isVisibleShortcuts" />
     </div>
   </template>
 </template>
 
 <script setup lang="ts">
-import { can } from '@/assembly/backend'
 import { backendSignal } from '@/store/setup'
 import { isUIUpdateAvailable, upgradeUI, zashboardVersion } from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
@@ -206,6 +187,7 @@ import SelectInput from '@/components/common/SelectInput.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import KeyboardShortcutsSettings from '@/components/settings/general/KeyboardShortcutsSettings.vue'
 import LanguageSelect from '@/components/settings/general/LanguageSelect.vue'
+import VersionLabel from '@/components/settings/VersionLabel.vue'
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
@@ -214,7 +196,6 @@ import { handlerUpgradeSuccess } from '@/helper'
 import { notifyActionPending } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { useTooltip } from '@/composables/use-tooltip'
-import { isMiddleScreen } from '@/helper/utils'
 import {
   autoDisconnectIdleUDP,
   autoDisconnectIdleUDPTime,
@@ -248,30 +229,24 @@ const isVisibleDisablePullToRefresh = useIsSettingVisible(k.disablePullToRefresh
 const isVisibleShortcuts = useIsSettingVisible(k.keyboardShortcuts)
 
 const hasVisibleApplicationItems = computed(
-  () =>
-    isVisibleActions.value ||
-    isVisibleLanguage.value ||
-    (showDashboardUpgrade.value && isVisibleAutoUpgrade.value),
+  () => isVisibleActions.value || isVisibleLanguage.value || isVisibleAutoUpgrade.value,
 )
 const hasVisibleNetworkItems = computed(
   () =>
     isVisibleAutoDisconnectIdleUDP.value ||
-    (autoDisconnectIdleUDP.value && isVisibleAutoDisconnectIdleUDPTime.value) ||
+    isVisibleAutoDisconnectIdleUDPTime.value ||
     isVisibleIPInfoAPI.value ||
     isVisibleGeoipCountryDatabaseURL.value ||
     isVisibleGeoipASNDatabaseURL.value,
 )
 const hasVisibleInteractionItems = computed(
   () =>
-    (isMiddleScreen.value &&
-      (isVisibleScrollAnimationEffect.value ||
-        isVisibleSwipeInPages.value ||
-        (swipeInPages.value && isVisibleSwipeInTabs.value) ||
-        isVisibleDisablePullToRefresh.value)) ||
-    (!isMiddleScreen.value && isVisibleShortcuts.value),
+    isVisibleScrollAnimationEffect.value ||
+    isVisibleSwipeInPages.value ||
+    isVisibleSwipeInTabs.value ||
+    isVisibleDisablePullToRefresh.value ||
+    isVisibleShortcuts.value,
 )
-
-const showDashboardUpgrade = computed(() => can('dashboardUpgrade'))
 
 const isUIUpgrading = ref(false)
 let checkingUpgrade = false

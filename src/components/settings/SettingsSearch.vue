@@ -2,6 +2,7 @@
   <div class="relative">
     <label
       ref="anchorRef"
+      :class="sidebar && 'sidebar-search'"
       class="input input-sm flex w-full items-center gap-2"
     >
       <MagnifyingGlassIcon class="h-4 w-4 shrink-0 opacity-45" />
@@ -25,7 +26,8 @@
         type="button"
         class="btn btn-circle btn-ghost btn-xs"
         :aria-label="$t('clear')"
-        @click="query = ''"
+        @mousedown.prevent
+        @click="clearSearch"
       >
         <XMarkIcon class="h-3.5 w-3.5" />
       </button>
@@ -42,6 +44,7 @@
           ref="panelRef"
           role="listbox"
           class="floating-menu-panel"
+          :class="sidebar && 'sidebar-results'"
           :style="[panelStyle, { width: panelStyle.minWidth }]"
         >
           <template
@@ -104,8 +107,11 @@
 </template>
 
 <script setup lang="ts">
-import { isSettingHidden, isSettingRendered } from '@/helper/settings'
+import { isSettingHidden } from '@/helper/settings'
+import { isSettingAvailable } from '@/composables/use-setting-visibility'
+import { backendActions } from '@/helper/backend-actions'
 import {
+  BACKEND_ITEM_KEYS,
   SETTINGS_CATEGORIES,
   SETTINGS_MENU_LABELS,
   type SettingsCategory,
@@ -129,6 +135,7 @@ type SearchResult = {
   label: string
 }
 
+const props = defineProps<{ sidebar?: boolean }>()
 const emit = defineEmits<{
   (event: 'select', category: SETTINGS_MENU_KEY, settingKey: string): void
   (event: 'customize'): void
@@ -152,6 +159,13 @@ const matches = computed<SearchResult[]>(() => {
   return SETTINGS_CATEGORIES.flatMap((category) =>
     category.items.flatMap((item) =>
       (item.searchEntries ?? [{ anchorKey: item.key, label: item.label }]).flatMap((entry) => {
+        if (!isSettingAvailable(entry.anchorKey)) return []
+        if (
+          item.section === 'settingsSectionCoreOperations' &&
+          item.key !== BACKEND_ITEM_KEYS.coreVersion &&
+          !backendActions.value.some((action) => action.key === item.key)
+        )
+          return []
         const haystack = [
           t(entry.label),
           t(item.label),
@@ -174,8 +188,7 @@ const hiddenResults = computed(() =>
 )
 const visibleResults = computed(() =>
   matches.value.filter(
-    ({ category, item, anchorKey }) =>
-      !isSettingHidden(category.key) && !isSettingHidden(item.key) && isSettingRendered(anchorKey),
+    ({ category, item }) => !isSettingHidden(category.key) && !isSettingHidden(item.key),
   ),
 )
 const close = () => {
@@ -190,6 +203,7 @@ const showResults = computed({
 })
 const { panelStyle, updatePosition } = useFloatingMenu(anchorRef, panelRef, showResults, {
   gap: 6,
+  minimumWidth: props.sidebar ? 320 : undefined,
   maximumHeight: 416,
 })
 
@@ -199,7 +213,12 @@ const select = (category: SETTINGS_MENU_KEY, settingKey: string) => {
   query.value = ''
   close()
 }
+const clearSearch = () => {
+  query.value = ''
+  anchorRef.value?.querySelector('input')?.focus()
+}
 const openCustomization = () => {
+  anchorRef.value?.querySelector('input')?.focus()
   emit('customize')
   close()
 }
@@ -233,8 +252,15 @@ const handleInputKeydown = (event: KeyboardEvent) => {
       moveActive(-1)
       break
     case 'Enter': {
+      if (!showResults.value) return
       const result = visibleResults.value[activeIndex.value]
-      if (!result) return
+      if (!result) {
+        if (hiddenResults.value.length) {
+          event.preventDefault()
+          openCustomization()
+        }
+        return
+      }
       event.preventDefault()
       select(result.category.key, result.anchorKey)
       break
@@ -250,3 +276,21 @@ watch([visibleResults, hiddenResults], ([results]) => {
   if (showResults.value) nextTick(updatePosition)
 })
 </script>
+
+<style scoped>
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
+
+.sidebar-search {
+  height: 32px;
+  border-radius: var(--control-radius, 10px);
+}
+
+.sidebar-results {
+  --panel-surface: color-mix(in srgb, var(--color-base-100) 85%, transparent);
+  --app-glass-overlay: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: var(--app-glass-overlay);
+  backdrop-filter: var(--app-glass-overlay);
+}
+</style>

@@ -48,10 +48,7 @@
     </div>
   </DialogWrapper>
 
-  <SettingItem
-    :setting-key="GENERAL_ITEM_KEYS.keyboardShortcuts"
-    :when="!isMiddleScreen"
-  >
+  <SettingItem :setting-key="GENERAL_ITEM_KEYS.keyboardShortcuts">
     <div class="setting-item-label">
       {{ $t('keyboardShortcuts') }}
     </div>
@@ -77,7 +74,6 @@ import {
 import SettingItem from '@/components/settings/SettingItem.vue'
 import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
 import { renderRoutes } from '@/helper'
-import { isMiddleScreen } from '@/helper/utils'
 import { keyboardShortcuts } from '@/store/settings'
 import { PencilSquareIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'

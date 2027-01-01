@@ -98,10 +98,13 @@ try {
       },
     })
     for (const route of ['overview', 'proxies', 'connections', 'logs', 'rules', 'settings']) {
-      await p.evaluate(`location.hash='#/${route}'`)
+      // The router updates the active link before the outgoing toolbar unmounts.
+      await p.evaluate(
+        `document.querySelector('.mobile-topbar, aside')?.setAttribute('data-outgoing-bar', '');location.hash='#/${route}'`,
+      )
       await wait(
         p,
-        `location.hash.startsWith('#/${route}') && (document.querySelector('.mobile-topbar')!==null || document.querySelector('aside')!==null)`,
+        `location.hash.startsWith('#/${route}') && !document.querySelector('[data-outgoing-bar], .page-leave-active, .page-enter-active') && document.querySelector('${route === 'settings' ? '.settings-heading, aside' : '.mobile-topbar'}')!==null`,
       )
       await sleep(650)
       const r = await p.evaluate(
@@ -119,18 +122,27 @@ try {
           '16px',
         )
         assert.equal(
-          await p.evaluate(
-            "document.querySelector('.overview-heading-gear').getBoundingClientRect().width",
-          ),
-          36,
+          await p.evaluate("!!document.querySelector('.overview-heading button')"),
+          false,
+        )
+        assert.equal(
+          await p.evaluate("!!document.querySelector('.sidebar input[role=combobox]')"),
+          !collapsed,
         )
       }
       if (out && width === 1280) await p.screenshot(`${out}/${width}-${route}.png`)
       console.log(width, route, JSON.stringify(r))
       if (width === 1280 || route === 'overview') {
+        if (route === 'overview') {
+          await p.evaluate("location.hash='#/settings?section=overviewSettings'")
+          await wait(
+            p,
+            "!!document.querySelector('[id$=overviewCardSettings] button')?.getClientRects().length",
+          )
+        }
         const button =
           route === 'overview'
-            ? "document.querySelector('.overview-heading-gear')"
+            ? "document.querySelector('[id$=overviewCardSettings] button')"
             : route === 'settings'
               ? "[...document.querySelectorAll('aside button')].find(e=>e.innerText.trim()==='自定义') ?? document.querySelector('button[title=自定义设置页]')"
               : "document.querySelector('.page-tools .btn.btn-circle.btn-sm')"

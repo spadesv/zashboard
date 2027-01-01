@@ -28,10 +28,7 @@
             "
           />
         </SettingItem>
-        <SettingItem
-          :setting-key="k.tableWidthMode"
-          :when="!isConnectionCard"
-        >
+        <SettingItem :setting-key="k.tableWidthMode">
           <div class="setting-item-label">{{ $t('tableWidthMode') }}</div>
           <SelectInput
             v-model="tableWidthMode"
@@ -39,10 +36,7 @@
             :options="Object.values(TABLE_WIDTH_MODE).map((value) => ({ value, label: $t(value) }))"
           />
         </SettingItem>
-        <SettingItem
-          :setting-key="k.tableSize"
-          :when="!isConnectionCard"
-        >
+        <SettingItem :setting-key="k.tableSize">
           <div class="setting-item-label">{{ $t('tableSize') }}</div>
           <SelectInput
             v-model="tableSize"
@@ -84,7 +78,6 @@ import {
 } from '@/constant'
 import {
   connectionDisplayStyle,
-  isConnectionCard,
   proxyChainDirection,
   resolveClientHostname,
   tableSize,
@@ -104,7 +97,8 @@ const hasVisibleDisplayItems = computed(
   () =>
     isVisibleConnectionStyle.value ||
     isVisibleProxyChain.value ||
-    (!isConnectionCard.value && (isVisibleTableWidth.value || isVisibleTableSize.value)),
+    isVisibleTableWidth.value ||
+    isVisibleTableSize.value,
 )
 const hasVisibleIdentityItems = computed(
   () => isVisibleResolveHostname.value || isVisibleSourceLabels.value,

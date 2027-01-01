@@ -129,14 +129,6 @@
   font-size: 13px;
 }
 
-.overview-heading-gear {
-  position: static;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  margin-inline-start: auto;
-}
-
 /* Share one exclusion list for neutral actions. */
 .btn:not(
   .btn-ghost,

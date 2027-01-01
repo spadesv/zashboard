@@ -147,14 +147,85 @@ try {
         await p.evaluate(`document.querySelector('[id$=dashboardVersion] a').textContent.trim()`),
         version,
       )
+      assert.equal(
+        await p.evaluate("document.querySelector('[id$=dashboardVersion] a').href"),
+        'https://github.com/spadesv/zashboard/releases',
+      )
     }
     await p.close()
   }
   const p = await h.openProxiesPage({
     viewport: { width: 1440, height: 900, mobile: false },
-    settings: { 'config/language': 'zh-CN', 'config/auto-connection-check': 'false' },
+    settings: {
+      'config/language': 'zh-CN',
+      'config/auto-connection-check': 'false',
+      'config/auto-theme': 'false',
+      'config/is-sidebar-collapsed': 'false',
+      'config/split-overview-page': 'false',
+      'config/check-upgrade-core': 'false',
+    },
   })
-  await p.evaluate("location.hash='#/settings'")
+  const sidebar = '.sidebar input[role=combobox]'
+  const results = "document.querySelector('.sidebar-results')"
+  const enter = async (value) => {
+    await p.evaluate(
+      `(()=>{const input=document.querySelector('${sidebar}');input.focus();input.value='${value}';input.dispatchEvent(new Event('input',{bubbles:true}))})()`,
+    )
+    await wait(p, `!!${results} && !${results}.getAnimations().length`)
+  }
+  const key = async (name, code) => {
+    for (const type of ['keyDown', 'keyUp'])
+      await p.call('Input.dispatchKeyEvent', {
+        type,
+        key: name,
+        code: name,
+        windowsVirtualKeyCode: code,
+      })
+  }
+  await wait(p, `!!document.querySelector('${sidebar}')`)
+  for (const term of ['深色主题', '滑动切换页面', '自动升级内核', '自定义概览卡片']) {
+    await enter(term)
+    assert.equal(await p.evaluate(`${results}.querySelectorAll('button').length`), 0, term)
+  }
+  await enter('内核版本')
+  assert.deepEqual(
+    await p.evaluate(`(()=>{
+    const label=document.querySelector('${sidebar}').closest('label'),a=label.getBoundingClientRect(),panel=${results},b=panel.getBoundingClientRect()
+    return [a.width,a.height,b.width,a.top-b.bottom,getComputedStyle(panel).backdropFilter,label.querySelectorAll('button').length]
+  })()`),
+    [184, 32, 320, 6, 'blur(20px) saturate(1.8)', 1],
+  )
+  await key('Escape', 27)
+  await wait(p, `!${results}`)
+  assert.equal(await p.evaluate(`document.activeElement.matches('${sidebar}')`), true)
+  await p.evaluate(`(()=>{const frame=document.createElement('iframe');frame.hidden=true;document.body.append(frame)
+    const store=frame.contentWindow.localStorage
+    store.setItem('config/hidden-settings-items',JSON.stringify({'overviewSettings.overviewCardSettings':true}))
+    store.setItem('config/split-overview-page','true')
+    frame.remove()})()`)
+  await enter('自定义概览卡片')
+  await wait(p, `${results}.textContent.includes('隐藏设置项')`)
+  await key('Enter', 13)
+  await wait(p, "!!document.querySelector('.modal-open details label')")
+  await p.evaluate(
+    `[...document.querySelectorAll('.modal-open details label')].find(e=>e.textContent.includes('自定义概览卡片')).querySelector('input').click()`,
+  )
+  await key('Escape', 27)
+  await wait(p, "!document.querySelector('.modal[role=dialog]')")
+  for (let i = 0; i < 2; i++) {
+    await enter('自定义概览卡片')
+    await wait(p, `!!${results}.querySelector('[role=option]')`)
+    await key('Enter', 13)
+    await wait(p, "document.activeElement.id.endsWith('.overviewCardSettings') && " + visibleTarget)
+  }
+  await p.evaluate("document.activeElement.querySelector('button').click()")
+  await wait(p, "!!document.querySelector('.modal-open .drag-handle')")
+  assert.equal(
+    await p.evaluate("document.querySelectorAll('.modal-open .drag-handle').length"),
+    await p.evaluate("document.querySelectorAll('.modal-open input[type=checkbox]').length"),
+  )
+  await key('Escape', 27)
+  await wait(p, "!document.querySelector('.modal[role=dialog]')")
   await wait(p, "!!document.querySelector('aside input[role=combobox]')")
   await search(p, 'aside input[role=combobox]', '字体')
   await wait(p, visibleTarget)

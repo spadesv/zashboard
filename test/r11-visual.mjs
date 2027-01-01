@@ -284,7 +284,7 @@ try {
           )
           assert.equal(
             await run(
-              "!!document.querySelector('.sidebar .backend-version svg') && document.querySelector('.sidebar .backend-version').textContent.trim()==='v1.19.0'",
+              "!!document.querySelector('.sidebar input[role=combobox]') && !document.querySelector('.sidebar .backend-version')",
             ),
             true,
           )

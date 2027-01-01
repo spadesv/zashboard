@@ -38,7 +38,6 @@
       </SettingItem>
       <SettingItem
         :setting-key="k.darkTheme"
-        :when="autoTheme"
         class="flex-wrap"
       >
         <div class="setting-item-label shrink-0 whitespace-nowrap">
@@ -105,6 +104,8 @@ const isVisibleFonts = useIsSettingVisible(k.fonts)
 const isVisibleEmoji = useIsSettingVisible(k.emoji)
 const isVisibleCustomCSS = useIsSettingVisible(k.customCSS)
 const isVisibleCustomBackgroundURL = useIsSettingVisible(k.customBackgroundURL)
+const isVisibleTransparent = useIsSettingVisible(k.transparent)
+const isVisibleBlur = useIsSettingVisible(k.blurIntensity)
 const isVisibleDefaultTheme = useIsSettingVisible(k.defaultTheme)
 const isVisibleDarkTheme = useIsSettingVisible(k.darkTheme)
 const isVisibleAutoSwitchTheme = useIsSettingVisible(k.autoSwitchTheme)
@@ -113,8 +114,10 @@ const hasVisibleStyleItems = computed(() => {
   return (
     isVisibleDefaultTheme.value ||
     isVisibleAutoSwitchTheme.value ||
-    (autoTheme.value && isVisibleDarkTheme.value) ||
+    isVisibleDarkTheme.value ||
     isVisibleCustomBackgroundURL.value ||
+    isVisibleTransparent.value ||
+    isVisibleBlur.value ||
     isVisibleFonts.value ||
     isVisibleEmoji.value ||
     isVisibleCustomCSS.value

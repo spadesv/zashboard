@@ -1,8 +1,5 @@
 <template>
-  <SettingItem
-    :setting-key="PROXIES_ITEM_KEYS.groupTestUrls"
-    :when="independentLatencyTest"
-  >
+  <SettingItem :setting-key="PROXIES_ITEM_KEYS.groupTestUrls">
     <div class="setting-item-label">
       {{ $t('groupTestUrls') }}
       <template v-if="groupTestUrls.length"> ({{ groupTestUrls.length }}) </template>
@@ -89,7 +86,7 @@ import SettingItem from '@/components/settings/SettingItem.vue'
 import { PROXIES_ITEM_KEYS } from '@/config/settings-items'
 import { useTooltip } from '@/composables/use-tooltip'
 import { proxyGroupList } from '@/assembly/proxies'
-import { groupTestUrls, independentLatencyTest } from '@/store/settings'
+import { groupTestUrls } from '@/store/settings'
 import {
   ArrowRightCircleIcon,
   PencilSquareIcon,

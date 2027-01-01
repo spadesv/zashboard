@@ -1,8 +1,7 @@
 <template>
   <SettingItem
-    v-if="settingKey"
+    v-if="settingKey && showTrigger"
     :setting-key="settingKey"
-    :when="showTrigger"
   >
     <div class="setting-item-label">
       {{ $t('sourceIPLabels') }}

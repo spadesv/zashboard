@@ -32,7 +32,6 @@
   </SettingItem>
   <SettingItem
     :setting-key="k.transparent"
-    :when="!!customBackgroundURL"
     class="settings-dependent-item"
   >
     <div class="setting-item-label shrink-0">
@@ -48,7 +47,6 @@
   </SettingItem>
   <SettingItem
     :setting-key="k.blurIntensity"
-    :when="!!customBackgroundURL"
     class="settings-dependent-item"
   >
     <div class="setting-item-label shrink-0">

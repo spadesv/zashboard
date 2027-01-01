@@ -53,6 +53,12 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         ],
       },
       {
+        key: `${SETTINGS_MENU_KEY.backend}.coreVersion`,
+        label: 'coreVersion',
+        section: 'settingsSectionCoreOperations',
+        keywords: ['内核版本', '核心版本', 'core version Mihomo Clash', 'версия ядра'],
+      },
+      {
         key: `${SETTINGS_MENU_KEY.backend}.upgradeCore`,
         label: 'upgradeCore',
         section: 'settingsSectionCoreOperations',
@@ -515,6 +521,17 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
     description: 'settingsDescriptionOverview',
     icon: ROUTE_ICON_MAP[ROUTE_NAME.overview],
     items: [
+      {
+        key: `${SETTINGS_MENU_KEY.overview}.overviewCardSettings`,
+        label: 'overviewCardSettings',
+        section: 'settingsSectionCardsLayout',
+        keywords: [
+          '概览卡片 排序 显示 隐藏 布局',
+          '概覽卡片 排序 顯示 隱藏 版面配置',
+          'overview cards reorder sort show hide layout visibility',
+          'карточки обзора порядок сортировка показать скрыть расположение',
+        ],
+      },
       {
         key: `${SETTINGS_MENU_KEY.overview}.splitOverviewPage`,
         label: 'splitOverviewPage',

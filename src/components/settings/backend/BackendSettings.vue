@@ -13,10 +13,6 @@
           <div class="flex w-full flex-col gap-3">
             <div class="flex items-center gap-2 px-1">
               <span class="shrink-0 font-semibold">{{ $t('backend') }}</span>
-              <BackendVersion
-                variant="settings"
-                class="text-sm font-normal"
-              />
             </div>
             <BackendSwitch :show-actions="false" />
           </div>
@@ -27,6 +23,14 @@
     <template v-if="hasVisibleActions">
       <div class="settings-section-label">{{ $t('settingsSectionCoreOperations') }}</div>
       <div class="settings-grid">
+        <SettingItem :setting-key="k.coreVersion">
+          <div class="setting-item-label">{{ $t('coreVersion') }}</div>
+          <VersionLabel
+            class="backend-version"
+            :version="version"
+            :href="versionBadge.url"
+          />
+        </SettingItem>
         <SettingItem
           v-for="action in backendActions"
           :key="action.key"
@@ -74,10 +78,7 @@
             <BackendPortsGrid />
           </div>
         </SettingItem>
-        <SettingItem
-          :setting-key="k.tunMode"
-          :when="!!configs?.tun && !activeBackend?.disableTunMode"
-        >
+        <SettingItem :setting-key="k.tunMode">
           <div class="setting-item-label">{{ $t('tunMode') }}</div>
           <input
             :checked="configs!.tun.enable"
@@ -88,7 +89,6 @@
         </SettingItem>
         <SettingItem
           :setting-key="k.tunStack"
-          :when="canShowTunStack"
           class="settings-dependent-item"
         >
           <div class="setting-item-label">{{ $t('tunStack') }}</div>
@@ -99,10 +99,7 @@
             :options="tunStackOptions"
           />
         </SettingItem>
-        <SettingItem
-          :setting-key="k.allowLan"
-          :when="!!configs"
-        >
+        <SettingItem :setting-key="k.allowLan">
           <div class="setting-item-label">{{ $t('allowLan') }}</div>
           <input
             :checked="configs!['allow-lan']"
@@ -128,7 +125,6 @@
         </SettingItem>
         <SettingItem
           :setting-key="k.autoUpgradeCore"
-          :when="checkUpgradeCore"
           class="settings-dependent-item"
         >
           <div class="setting-item-label">{{ $t('autoUpgradeCore') }}</div>
@@ -143,7 +139,7 @@
       </div>
     </template>
 
-    <template v-if="showDnsDiagnostics">
+    <template v-if="isVisibleDnsQuery">
       <div class="settings-section-label">{{ $t('settingsSectionDiagnostics') }}</div>
       <div class="settings-grid">
         <SettingItem
@@ -158,10 +154,10 @@
 </template>
 
 <script setup lang="ts">
-import { can, coreUpgradeAllowed } from '@/assembly/backend'
+import { coreUpgradeAllowed } from '@/assembly/backend'
 import { configs, updateConfigs } from '@/assembly/config'
-import { isCoreUpdateAvailable } from '@/assembly/version'
-import BackendVersion from '@/components/common/BackendVersion.vue'
+import { isCoreUpdateAvailable, version, versionBadge } from '@/assembly/version'
+import VersionLabel from '@/components/settings/VersionLabel.vue'
 import SelectInput, { type SelectOption } from '@/components/common/SelectInput.vue'
 import BackendPortsGrid from '@/components/settings/backend/BackendPortsGrid.vue'
 import BackendSwitch from '@/components/settings/backend/BackendSwitch.vue'
@@ -174,11 +170,11 @@ import { BACKEND_ITEM_KEYS } from '@/config/settings-items'
 import { TUN_STACK } from '@/constant'
 import { notifyRequestError } from '@/helper/request-error'
 import { autoUpgradeCore, checkUpgradeCore } from '@/store/settings'
-import { activeBackend } from '@/store/setup'
 import { computed } from 'vue'
 
 const k = BACKEND_ITEM_KEYS
 
+const isVisibleVersion = useIsSettingVisible(k.coreVersion)
 const isVisibleBackendSwitch = useIsSettingVisible(k.backend)
 const isVisiblePorts = useIsSettingVisible(k.ports)
 const isVisibleTunMode = useIsSettingVisible(k.tunMode)
@@ -187,33 +183,20 @@ const isVisibleAllowLan = useIsSettingVisible(k.allowLan)
 const isVisibleCheckUpgrade = useIsSettingVisible(k.checkCoreUpgrade)
 const isVisibleAutoUpgrade = useIsSettingVisible(k.autoUpgradeCore)
 const isVisibleDnsQuery = useIsSettingVisible(k.DNSQuery)
-const canShowTunMode = computed(
-  () => isVisibleTunMode.value && !activeBackend.value?.disableTunMode,
-)
-const canShowTunStack = computed(
-  () =>
-    !!configs.value?.tun?.stack && isVisibleTunStack.value && !activeBackend.value?.disableTunMode,
-)
 
-const hasVisibleActions = computed(() =>
-  backendActions.value.some((action) => isSettingVisible(action.key)),
+const hasVisibleActions = computed(
+  () =>
+    isVisibleVersion.value || backendActions.value.some((action) => isSettingVisible(action.key)),
 )
-const showDnsDiagnostics = computed(() => isVisibleDnsQuery.value && can('dnsQuery'))
 const hasVisibleNetworkSettings = computed(
   () =>
-    can('configPatch') &&
-    !!configs.value &&
-    (isVisiblePorts.value ||
-      (!!configs.value.tun && canShowTunMode.value) ||
-      canShowTunStack.value ||
-      isVisibleAllowLan.value),
+    isVisiblePorts.value ||
+    isVisibleTunMode.value ||
+    isVisibleTunStack.value ||
+    isVisibleAllowLan.value,
 )
 const hasVisibleUpgradeSettings = computed(
-  () =>
-    can('configPatch') &&
-    !!configs.value &&
-    !activeBackend.value?.disableUpgradeCore &&
-    (isVisibleCheckUpgrade.value || (checkUpgradeCore.value && isVisibleAutoUpgrade.value)),
+  () => isVisibleCheckUpgrade.value || isVisibleAutoUpgrade.value,
 )
 const hasVisibleItems = computed(
   () =>
@@ -221,7 +204,7 @@ const hasVisibleItems = computed(
     hasVisibleActions.value ||
     hasVisibleNetworkSettings.value ||
     hasVisibleUpgradeSettings.value ||
-    showDnsDiagnostics.value,
+    isVisibleDnsQuery.value,
 )
 
 const handlerCheckUpgradeCoreChange = () => {

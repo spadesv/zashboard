@@ -12,29 +12,8 @@
 
 <script setup lang="ts">
 import { useIsSettingVisible } from '@/composables/use-setting-visibility'
-import { registerRenderedSetting } from '@/helper/settings'
-import { computed, onUnmounted, toRef, watch } from 'vue'
+import { toRef } from 'vue'
 
-const props = withDefaults(
-  defineProps<{
-    settingKey: string
-    when?: boolean
-    anchorKey?: string
-  }>(),
-  { when: true },
-)
-
-const visible = useIsSettingVisible(toRef(props, 'settingKey'))
-const shouldRender = computed(() => props.when && visible.value)
-
-let unregister: (() => void) | undefined
-watch(
-  shouldRender,
-  (rendered) => {
-    unregister?.()
-    unregister = rendered ? registerRenderedSetting(props.anchorKey || props.settingKey) : undefined
-  },
-  { immediate: true },
-)
-onUnmounted(() => unregister?.())
+const props = defineProps<{ settingKey: string; anchorKey?: string }>()
+const shouldRender = useIsSettingVisible(toRef(props, 'settingKey'), toRef(props, 'anchorKey'))
 </script>

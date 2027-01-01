@@ -99,7 +99,13 @@ try {
       null,
       raw,
     )
-    assert.equal(await page.evaluate(`!!${selector}.querySelector('svg')`), true)
+    assert.equal(await page.evaluate(`!!${selector}.querySelector('svg')`), false)
+    assert.equal(
+      await page.evaluate(
+        `${selector}.closest('[id$=coreVersion]').previousElementSibling === null`,
+      ),
+      true,
+    )
     assert.equal(await page.evaluate(`${selector}.closest('a')?.href ?? null`), url)
     assert.equal(
       await page.evaluate(`${selector}.parentElement.firstElementChild.closest('a')`),

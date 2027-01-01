@@ -44,9 +44,6 @@ importers:
       echarts:
         specifier: ^6.1.0
         version: 6.1.0
-      eventsource-parser:
-        specifier: 4.1.3
-        version: 4.1.3
       ipaddr.js:
         specifier: 2.5.0
         version: 2.5.0
@@ -111,9 +108,6 @@ importers:
       '@types/node':
         specifier: ^26.1.2
         version: 26.1.2
-      '@types/w3c-web-usb':
-        specifier: ^1.0.14
-        version: 1.0.14
       '@vitejs/plugin-vue':
         specifier: 6.1.2
         version: 6.1.2(vite@8.4.5(@types/node@26.1.2)(esbuild@0.27.3)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.0))(vue@3.5.48(typescript@6.0.3))
@@ -1466,9 +1460,6 @@ packages:
   '@types/trusted-types@2.0.7':
     resolution: {integrity: sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw==}
 
-  '@types/w3c-web-usb@1.0.14':
-    resolution: {integrity: sha512-Qu3Nn6JFuF4+sHKYl+IcX9vYiI40ogleXzFFSxoE1W94rG98o/kXs8uJ0QSfFzuwBCZWlGfUGpPkgwuuX4PchA==}
-
   '@types/web-bluetooth@0.0.22':
     resolution: {integrity: sha512-4O7kU0Ut0irZvFyk3EvgDrzFYBQI80Puhkb65I7eV6WTZX4iOo5zoDrEfjDBRB7x5Stz31csoHO4hAjSiRTALw==}
 
@@ -2053,10 +2044,6 @@ packages:
   eta@4.6.0:
     resolution: {integrity: sha512-lW6is4T1NFOYnmqGZIfvixqj7A7sSvScF+DN8EK6K58xI5MZ5UvYe0GjopxOXQtZvUn4eDdVuZ8XSoYWTMEKwA==}
     engines: {node: '>=20'}
-
-  eventsource-parser@4.1.3:
-    resolution: {integrity: sha512-jZVIVilXZfAx6H20ZKKEj5dabbpD9ETmMj3uHsjMmgBzBHB6tsHrmdWB4mAiy3amtN6MOoVkfXRQu4wf1n88Rw==}
-    engines: {node: '>=22.12'}
 
   fast-deep-equal@3.1.3:
     resolution: {integrity: sha512-f3qQ9oQy9j2AhBe/H9VC91wLmKBCCU/gDOnKNAYG5hswO7BLKj09Hc5HYNz9cGI++xlpDCIgDaitVs03ATR84Q==}
@@ -4665,8 +4652,6 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  '@types/w3c-web-usb@1.0.14': {}
-
   '@types/web-bluetooth@0.0.22': {}
 
   '@types/webxr@0.5.24': {}
@@ -5450,8 +5435,6 @@ snapshots:
   esutils@2.0.3: {}
 
   eta@4.6.0: {}
-
-  eventsource-parser@4.1.3: {}
 
   fast-deep-equal@3.1.3: {}
 

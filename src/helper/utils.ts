@@ -30,15 +30,6 @@ export const fromNow = (timestamp: string | number) => {
   return dayjs(timestamp).fromNow()
 }
 
-export const prettyUptimeHelper = (seconds: number) => {
-  if (!Number.isFinite(seconds) || seconds < 0) return '-'
-
-  const days = Math.floor(seconds / 86400)
-  const time = dayjs.duration(seconds % 86400, 'seconds').format('HH:mm:ss')
-
-  return days > 0 ? `${days}d ${time}` : time
-}
-
 export const getDashboardSettingsFromStorage = () => {
   const settings: Record<string, string> = {}
 

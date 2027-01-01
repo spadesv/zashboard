@@ -29,18 +29,19 @@ https://threejs.org/examples/webgpu_tsl_earth.html
 
 ## DB-IP City Lite
 
-The application can download `dbip-city-lite@1.0.16` on explicit user request.
-The database is not bundled with this application. It is downloaded into and
-queried from the user's browser storage.
+DB-IP City Lite is not bundled. The first download requires user consent.
+The browser stores and queries the database locally. When the globe loads
+a copy cached for more than 30 days, it attempts a background refresh.
+Downloads use the unversioned jsDelivr URL for `dbip-city-lite`.
 
-- Source: https://www.npmjs.com/package/dbip-city-lite/v/1.0.16
+- Source: https://www.npmjs.com/package/dbip-city-lite
 - Data provider: DB-IP.com, https://db-ip.com/db/lite.php
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
   https://creativecommons.org/licenses/by/4.0/
 
 IP geolocation data provided by DB-IP.com.
 
-## Three.js
+## Three.js 0.188.0
 
 The MIT License
 
@@ -66,17 +67,17 @@ THE SOFTWARE.
 
 ## Dashboard fonts
 
-- MiSans VF 4.009 (subsets). Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.
-- HarmonyOS Sans SC 2.040 (subsets). Copyright 2021-2024 Huawei Device Co., Ltd. All Rights Reserved.
-- PingFang SC Regular 21.0d1e1 (subsets). Copyright © 2015 DynaComware. All rights reserved.
+- MiSans VF 4.009 (97 subsets). Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.
+- HarmonyOS Sans SC 2.040 (97 subsets). Copyright 2021-2024 Huawei Device Co., Ltd. All Rights Reserved.
+- PingFang SC Regular 21.0d1e1 (98 subsets). Copyright © 2015 DynaComware. All rights reserved.
 
 These fonts remain subject to their respective owners' terms.
 
 ### Fira Sans and Inter
 
-Fira Sans · Google Inc.
+Fira Sans (`@fontsource/fira-sans` 5.3.1) · Google Inc.
 
-Inter · Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Inter 4.1 (font version 4.001, git-9221beed3) · Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

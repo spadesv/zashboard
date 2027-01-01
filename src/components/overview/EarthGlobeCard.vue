@@ -210,7 +210,7 @@
         >
           <div class="font-semibold">{{ t('earthDatabaseConsentTitle') }}</div>
           <p class="text-base-content/70 mt-1.5 leading-5">
-            {{ t('earthDatabaseConsent', { download: '61.7 MB', stored: '130.2 MB' }) }}
+            {{ t('earthDatabaseConsent', databaseSizes) }}
           </p>
           <p
             v-if="recoveredCorruptCache"
@@ -411,6 +411,7 @@ import { ENDPOINT_PALETTE } from './earth/palette'
 import { buildEarthRoutes } from './earth/routes'
 import {
   DBIP_COMPRESSED_BYTES,
+  DBIP_STORED_BYTES,
   type EarthEndpointInfo,
   type EarthLocation,
   type EarthLocationHint,
@@ -502,16 +503,18 @@ const displayedOriginIP = computed(() => {
   return showOriginIP.value ? originIP.value : maskIP(originIP.value)
 })
 
+const formatDatabaseSize = (bytes: number) => prettyBytesHelper(bytes, { maximumFractionDigits: 1 })
+const databaseSizes = {
+  download: formatDatabaseSize(DBIP_COMPRESSED_BYTES),
+  stored: formatDatabaseSize(DBIP_STORED_BYTES),
+}
 const downloadProgress = computed(() =>
-  Math.min(100, (downloadedBytes.value / Math.max(1, downloadTotalBytes.value)) * 100),
+  Math.min(100, (downloadedBytes.value / downloadTotalBytes.value) * 100),
 )
-const downloadProgressLabel = computed(() => {
-  const received = prettyBytesHelper(downloadedBytes.value)
-
-  return downloadTotalBytes.value
-    ? `${received} / ${prettyBytesHelper(downloadTotalBytes.value)}`
-    : received
-})
+const downloadProgressLabel = computed(
+  () =>
+    `${formatDatabaseSize(downloadedBytes.value)} / ${formatDatabaseSize(downloadTotalBytes.value)}`,
+)
 const databaseErrorMessage = computed(() =>
   t(`earthDatabaseError_${databaseError.value ?? 'unknown'}`),
 )
@@ -814,6 +817,7 @@ const downloadDatabase = () => {
   databaseError.value = undefined
   databaseStatus.value = 'downloading'
   downloadedBytes.value = 0
+  downloadTotalBytes.value = DBIP_COMPRESSED_BYTES
   waitForWorker()
   postWorker({ type: 'download' })
 }
@@ -867,7 +871,7 @@ const handleWorkerMessage = ({ data }: MessageEvent<GeoWorkerResponse>) => {
   if (data.error) databaseError.value = data.error
   if (data.recoveredCorruptCache) recoveredCorruptCache.value = true
   if (data.received != null) downloadedBytes.value = data.received
-  if (data.total != null) downloadTotalBytes.value = data.total
+  if (data.total && data.total > 0) downloadTotalBytes.value = data.total
 
   if (data.status !== 'downloading') invalidateLocations()
   if (data.status === 'ready') scheduleRouteRefresh()

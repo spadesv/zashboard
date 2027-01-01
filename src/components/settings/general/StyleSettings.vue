@@ -58,7 +58,7 @@
         />
       </SettingItem>
       <SettingItem :setting-key="k.emoji">
-        <div class="setting-item-label">Emoji</div>
+        <div class="setting-item-label">{{ $t('emoji') }}</div>
         <SelectInput
           class="select select-sm w-48"
           v-model="emoji"

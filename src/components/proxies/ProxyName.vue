@@ -16,7 +16,7 @@
       v-if="dialerProxy"
       class="ml-1 inline-flex shrink-0 items-center gap-1 text-[0.85em] opacity-80"
     >
-      <span class="italic">via</span>
+      <span class="italic">{{ $t('dialerProxyVia') }}</span>
       <HighlightText
         v-if="filter"
         :text="dialerProxy"

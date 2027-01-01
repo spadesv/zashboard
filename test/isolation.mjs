@@ -77,8 +77,8 @@ try {
   await change('perf')
   await run("location.hash='#/settings?section=backendSettings'")
   const button = (label) => `document.querySelector('button[aria-label="${label}"]')`
-  await until(button('Reload configs') + '!=null')
-  const reloadButton = button('Reload configs')
+  await until(button('Reload configuration') + '!=null')
+  const reloadButton = button('Reload configuration')
   const reloadConfirm =
     "[...document.querySelectorAll('.modal-open .confirm-actions button')].find(b=>b.innerText.trim()==='Reload')"
   const reloadCancel =
@@ -249,7 +249,7 @@ try {
   await until(closed + ' && document.activeElement === ' + upgrade)
   assert.equal(h.mock.counters.upgrades, 1)
 
-  const config = button('Update configs')
+  const config = button('Update configuration')
   const configFocused = "document.activeElement === document.querySelector('.modal-box')"
   await clickCenter(config)
   await until(configFocused)

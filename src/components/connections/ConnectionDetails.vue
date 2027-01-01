@@ -11,10 +11,11 @@
         type="button"
         class="btn btn-ghost btn-xs absolute top-2 right-10"
         :title="$t('sourceIPLabels')"
+        :aria-label="$t('sourceIPLabels')"
         @click="sourceIPDialogVisible = true"
       >
         <PencilSquareIcon class="h-4 w-4" />
-        <span>{{ $t('sourceIPLabels') }}</span>
+        <span>{{ $t('sourceIPLabelsShort') }}</span>
       </button>
     </template>
 
@@ -215,7 +216,7 @@ const selectedProxy = ref('')
 const sourceIPDialogVisible = ref(false)
 type TabType = 'overview' | 'raw' | 'proxies'
 const tabLabel: Record<TabType, string> = {
-  overview: 'overview',
+  overview: 'connectionSummary',
   raw: 'rawData',
   proxies: 'proxies',
 }

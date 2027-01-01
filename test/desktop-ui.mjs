@@ -144,14 +144,14 @@ try {
       await wait(p, "!!document.querySelector('tbody tr.cursor-pointer')")
       await sleep(350)
       await p.evaluate("document.querySelector('tbody tr.cursor-pointer').click()")
-      await wait(p, `!!${dialog}?.querySelector('button[title=源IP标签]')`)
+      await wait(p, `!!${dialog}?.querySelector('button[title="源 IP 标签"]')`)
       await sleep(400)
       const headingLayout = await p.evaluate(
-        `(()=>{const head=${dialog}.querySelector('.dialog-heading'),title=head.querySelector('.dialog-title').getBoundingClientRect(),labels=head.querySelector('button[title=源IP标签]').getBoundingClientRect(),close=head.querySelector('button[aria-label=关闭]').getBoundingClientRect();return labels.left>=title.right && close.left>=labels.right})()`,
+        `(()=>{const head=${dialog}.querySelector('.dialog-heading'),title=head.querySelector('.dialog-title').getBoundingClientRect(),labels=head.querySelector('button[title="源 IP 标签"]').getBoundingClientRect(),close=head.querySelector('button[aria-label=关闭]').getBoundingClientRect();return labels.left>=title.right && close.left>=labels.right})()`,
       )
       assert.equal(headingLayout, true)
       await p.evaluate(
-        `(()=>{const e=${dialog}.querySelector('button[title=源IP标签]');e.focus();e.click()})()`,
+        `(()=>{const e=${dialog}.querySelector('button[title="源 IP 标签"]');e.focus();e.click()})()`,
       )
       await wait(p, "document.querySelectorAll('.modal.modal-open[role=dialog]').length===2")
       await sleep(400)
@@ -166,7 +166,7 @@ try {
       )
       await key(p, 'Escape')
       await wait(p, "document.querySelectorAll('.modal.modal-open[role=dialog]').length===1")
-      await wait(p, "document.activeElement?.title==='源IP标签'")
+      await wait(p, "document.activeElement?.title==='源 IP 标签'")
       await key(p, 'Escape')
       await wait(p, `!${dialog}`)
       console.log('Nested dialog dismissal and focus restoration', JSON.stringify(layers))

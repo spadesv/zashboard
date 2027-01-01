@@ -177,11 +177,11 @@ try {
   const select = `document.querySelector('[id$=".language"] [role=combobox]')`
   await wait(mobile, '!!' + select)
   const origin = await p.evaluate('performance.timeOrigin')
-  for (const [locale, option, label] of [
-    ['zh-TW', '繁體中文', '面板語言'],
-    ['ru-RU', 'Русский', 'Язык'],
-    ['en-US', 'English', 'Language'],
-    ['zh-CN', '简体中文', '面板语言'],
+  for (const [locale, option, label, legacyTerm, targetLabel] of [
+    ['zh-TW', '繁體中文', '面板語言', '重載配置', '重新載入設定'],
+    ['ru-RU', 'Русский', 'Язык', 'Таймаут теста скорости', 'Тайм-аут теста задержки'],
+    ['en-US', 'English', 'Language', 'Update configs', 'Update configuration'],
+    ['zh-CN', '简体中文', '面板语言', '源IP标签', '源 IP 标签'],
   ]) {
     await mobile.evaluate(select + '.click()')
     const choice = `[...document.querySelectorAll('[role=option]')].find(el => el.innerText.trim() === '${option}')`
@@ -193,6 +193,17 @@ try {
         `document.documentElement.lang === '${locale}' && ${select}?.parentElement.innerText.includes('${label}')`,
       )
     }
+    const searchInput = "document.querySelector('aside input[role=combobox]')"
+    await p.evaluate(
+      `(()=>{const e=${searchInput};e.focus();e.value=${JSON.stringify(legacyTerm)};e.dispatchEvent(new Event('input',{bubbles:true}))})()`,
+    )
+    await wait(
+      p,
+      `[...document.querySelectorAll('[role=option]')].some(el=>el.innerText.includes(${JSON.stringify(targetLabel)}))`,
+    )
+    await p.evaluate(
+      `(()=>{const e=${searchInput};e.value='';e.dispatchEvent(new Event('input',{bubbles:true}));e.blur()})()`,
+    )
   }
   assert.equal(await p.evaluate('performance.timeOrigin'), origin)
   await mobile.close()

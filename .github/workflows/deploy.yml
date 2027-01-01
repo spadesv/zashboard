@@ -56,14 +56,21 @@ jobs:
           body: |
             ### Improvements
 
-            - Refresh Carbon and Glacier colors, controls, and chart labels.
-            - Unify translucent headers and proxy group bars across devices.
-            - Show the core name when available and link supported cores to their releases in Settings.
-            - Link the dashboard revision badge to the changelog.
+            - Add global settings search on desktop and quick appearance mode switching.
+            - Add one-click copying of raw connection JSON.
+            - Refine settings layout, version displays, footer typography, and visual consistency across devices.
+            - Unify folder management dialogs and refine mobile proxy group transitions.
+            - Polish interface wording and terminology across all four supported languages.
 
             ### Bug Fixes
 
-            - Restore desktop background blur and keep it steady when switching between dialogs.
+            - Prevent horizontal scrollbars during mobile page transitions.
+            - Fix empty core version badges during backend switching and improve control readability in dark mode.
+
+            ### Maintenance
+
+            - Update Axios, Vue I18n, Vue Router, and Fira Sans.
+            - Remove unused code and clean up dependency declarations.
 
             Commit `${{ github.sha }}`
 

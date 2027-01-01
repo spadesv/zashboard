@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.31.0-r13
+
+### Improvements
+
+- Add global settings search on desktop and quick appearance mode switching.
+- Add one-click copying of raw connection JSON.
+- Refine settings layout, version displays, footer typography, and visual consistency across devices.
+- Unify folder management dialogs and refine mobile proxy group transitions.
+- Polish interface wording and terminology across all four supported languages.
+
+### Bug Fixes
+
+- Prevent horizontal scrollbars during mobile page transitions.
+- Fix empty core version badges during backend switching and improve control readability in dark mode.
+
+### Maintenance
+
+- Update Axios, Vue I18n, Vue Router, and Fira Sans.
+- Remove unused code and clean up dependency declarations.
+
 ## 3.31.0-r12
 
 ### Improvements

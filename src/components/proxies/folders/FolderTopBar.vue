@@ -5,7 +5,10 @@
     :class="
       isStuck ? 'mobile-folder-stuck m-0 rounded-none px-4 pt-2 pb-1.5' : 'mx-3 mt-3 rounded-xl p-1'
     "
-    :style="{ top: isMiddleScreen ? '-1px' : `${ctrlsBottom - 1}px` }"
+    :style="{
+      '--folder-tools-bottom': `${ctrlsBottom}px`,
+      top: `var(--folder-top, ${isMiddleScreen ? '-1px' : `${ctrlsBottom - 1}px`})`,
+    }"
   >
     <div class="scrollbar-hidden flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
       <FolderItem

@@ -89,8 +89,72 @@
     }
   }
 
-  .mobile-folder-topbar:not(.mobile-folder-stuck) {
+  /* Floating page tools share the overview frame, but multi-row controls
+     need the outer container radius rather than a capsule. */
+  --page-tools-inset: 12px;
+  --page-tools-padding: 12px;
+  --page-tools-gap: 8px;
+
+  .page-tools {
+    margin-inline: var(--page-tools-inset);
+    top: env(safe-area-inset-top, 0px);
+    padding-top: 0;
+    border-radius: var(--sidebar-radius);
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--color-base-content) 6%, transparent);
+
+    > :is(.flex, .filter-grid) {
+      padding-inline: var(--page-tools-padding);
+    }
+
+    &:has(> .flex:not(.flex-col, .flex-wrap)) {
+      border-radius: var(--overview-radius);
+    }
+  }
+
+  /* Align actual card outlines with the toolbar, including enlarged text
+     and the compact narrow-screen inset. Keep the original blurred elevation. */
+  :has(> .page-tools) {
+    --card-shadow: var(--page-card-shadow);
+
+    > .page-card-content {
+      padding-inline: var(--page-tools-inset);
+    }
+    > .base-container {
+      margin-inline: var(--page-tools-inset);
+    }
+    > .page-card-virtual-wrap > .page-card-virtual {
+      inset-inline: var(--page-tools-inset);
+    }
+  }
+
+  /* Separate rounded shells stay separate when the folder row sticks. */
+  .mobile-folder-topbar {
+    --folder-top: calc(var(--folder-tools-bottom) + var(--page-tools-gap));
+    margin: var(--page-tools-gap) var(--page-tools-inset) 0;
+    padding: 4px var(--page-tools-padding) 4px 4px;
     border-radius: var(--detail-radius);
+    transition-property: color, background-color, border-color, box-shadow;
+  }
+
+  .page-tools::after,
+  .mobile-folder-topbar::after {
+    display: none;
+  }
+
+  @media (width < 48rem) {
+    /* Match the center of the final 36px action with the 32px folder gear. */
+    .mobile-folder-topbar {
+      padding-inline-end: calc(var(--page-tools-padding) + 2px);
+    }
+  }
+
+  @media (width < 360px) {
+    --page-tools-inset: 4px;
+    --page-tools-padding: 8px;
+
+    .mobile-folder-topbar {
+      padding-inline-end: calc(var(--page-tools-padding) + max(0px, 1rem - 16px));
+    }
   }
 
   .nav-menu-horizontal {
@@ -111,6 +175,21 @@
 
     .sidebar {
       border-radius: var(--sidebar-radius);
+    }
+
+    .page-tools.sticky {
+      --header-offset: calc(env(safe-area-inset-top, 0px) + var(--overview-top));
+      top: var(--header-offset);
+      margin-top: var(--header-offset);
+
+      > :is(.flex, .filter-grid) {
+        min-height: var(--overview-height);
+        padding-block: max(8px, calc((var(--overview-height) - 36px) / 2));
+      }
+
+      > .flex:not(.flex-col) {
+        align-items: center;
+      }
     }
   }
 
@@ -249,7 +328,10 @@
   }
   --chart-download: var(--color-primary);
   --chart-upload: var(--color-success);
-  --card-shadow: 0 0 0 1px var(--color-base-border), 0 4px 16px -8px light-dark(#0002, #0008);
+  --card-edge: var(--color-base-border);
+  --card-elevation: 0 4px 16px -8px light-dark(#0002, #0008);
+  --card-shadow: 0 0 0 1px var(--card-edge), var(--card-elevation);
+  --page-card-shadow: inset 0 0 0 1px var(--card-edge), var(--card-elevation);
 }
 
 /* Carbon v1.2.6 — shell, dashboard and controls. */
@@ -279,9 +361,10 @@
   --segment-track: rgba(15, 23, 42, 0.06);
   --segment-thumb: #fff;
   --panel-surface: rgba(255, 255, 255, 0.88);
-  --card-shadow:
-    0 0 0 1px var(--surface-edge), 0 1px 2px rgba(15, 23, 42, 0.04),
-    0 10px 28px -18px rgba(30, 41, 90, 0.22);
+  --card-edge: var(--surface-edge);
+  --card-elevation: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -18px rgba(30, 41, 90, 0.22);
+  --card-shadow: 0 0 0 1px var(--card-edge), var(--card-elevation);
+  --page-card-shadow: inset 0 0 0 1px var(--card-edge), var(--card-elevation);
   --panel-shadow: 0 0 0 1px var(--surface-edge), 0 22px 50px -14px rgba(30, 41, 90, 0.3);
   --muted-text: rgba(26, 31, 54, 0.62);
   --divider-color: rgba(15, 23, 42, 0.07);
@@ -310,7 +393,10 @@
   --segment-track: rgba(255, 255, 255, 0.07);
   --segment-thumb: rgba(255, 255, 255, 0.16);
   --panel-surface: rgba(30, 32, 42, 0.9);
-  --card-shadow: 0 0 0 1px var(--surface-edge), 0 10px 30px -18px rgba(0, 0, 0, 0.7);
+  --card-edge: var(--surface-edge);
+  --card-elevation: 0 10px 30px -18px rgba(0, 0, 0, 0.7);
+  --card-shadow: 0 0 0 1px var(--card-edge), var(--card-elevation);
+  --page-card-shadow: inset 0 0 0 1px var(--card-edge), var(--card-elevation);
   --panel-shadow: 0 0 0 1px var(--surface-edge), 0 24px 56px -14px rgba(0, 0, 0, 0.75);
   --muted-text: rgba(233, 235, 245, 0.6);
   --divider-color: rgba(255, 255, 255, 0.07);

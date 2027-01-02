@@ -153,6 +153,12 @@
   }
 }
 
+/* Reuse the established JSON copy affordance for other copy actions. */
+.copy-feedback-button {
+  @apply border-base-content/10 bg-base-content/[0.04] text-base-content/85 hover:text-primary focus-visible:outline-primary inline-grid h-8 w-[2.125rem] shrink-0 place-items-center border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  border-radius: var(--control-radius, var(--radius-selector));
+}
+
 .upgrade-available-indicator {
   @apply pointer-events-none absolute rounded-full bg-current;
   width: 6px;

@@ -8,11 +8,11 @@
       :style="{
         height: `${totalSize}px`,
       }"
-      class="relative w-full shrink-0"
+      class="page-card-virtual-wrap relative w-full shrink-0"
       v-if="data.length > 0"
     >
       <div
-        :class="['absolute top-3 right-3 left-3', contentClass]"
+        :class="['page-card-virtual absolute top-3 right-3 left-3', contentClass]"
         :style="{
           transform: `translateY(${virtualRows[0]?.start ?? 0}px)`,
         }"

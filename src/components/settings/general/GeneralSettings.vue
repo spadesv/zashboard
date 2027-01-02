@@ -18,18 +18,20 @@
       >
         <div class="setting-item-label">
           {{ $t('upgradeDashboard') }}
-          <button
-            type="button"
-            class="dashboard-source-help focus-visible:outline-primary -m-[6px] inline-flex size-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2"
-            :aria-label="$t('dashboardSourceTitle')"
-            :title="$t('dashboardSourceTitle')"
-            @click="showDashboardSource"
-          >
-            <QuestionMarkCircleIcon
-              class="size-[16px]"
-              aria-hidden="true"
-            />
-          </button>
+          <span class="relative inline-block size-[16px] align-middle">
+            <button
+              type="button"
+              class="dashboard-source-help focus-visible:outline-primary absolute -inset-[6px] grid size-[28px] cursor-pointer place-items-center rounded-full focus-visible:outline-2"
+              :aria-label="$t('dashboardSourceTitle')"
+              :title="$t('dashboardSourceTitle')"
+              @click="showDashboardSource"
+            >
+              <QuestionMarkCircleIcon
+                class="size-[16px]"
+                aria-hidden="true"
+              />
+            </button>
+          </span>
         </div>
         <button
           :aria-label="$t('upgradeDashboard')"

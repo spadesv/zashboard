@@ -14,7 +14,7 @@
     <template v-else-if="!isVirtualScroller">
       <RulesCtrl />
       <div
-        class="p-3"
+        class="page-card-content p-3"
         :style="padding"
       >
         <template v-if="rulesTabShow === RULE_TAB_TYPE.PROVIDER">

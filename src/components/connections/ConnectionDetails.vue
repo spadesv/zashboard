@@ -92,7 +92,7 @@
         <div class="flex h-[2.875rem] shrink-0 items-center justify-end px-2">
           <button
             type="button"
-            class="border-base-content/10 bg-base-content/[0.04] text-base-content/85 hover:text-primary focus-visible:outline-primary inline-grid h-8 w-[2.125rem] shrink-0 place-items-center rounded-[var(--control-radius,var(--radius-selector))] border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50"
+            class="copy-feedback-button"
             :aria-label="copyLabel"
             :title="copyLabel"
             :disabled="!infoConn"

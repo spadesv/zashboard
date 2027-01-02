@@ -38,18 +38,18 @@
             />
           </svg>
           <span
-            class="source-address @container min-w-0 flex-1"
+            class="source-address flex min-w-0 flex-1 whitespace-nowrap"
             :title="confirmDialogState.copyUrl"
           >
             <span
-              v-for="line in sourceLines"
-              :key="line"
-              class="block text-[length:min(14px,5.4cqi)] leading-snug [overflow-wrap:anywhere]"
-              >{{ line }}</span
+              v-for="(part, index) in sourceParts"
+              :key="index"
+              :class="index === 0 ? 'min-w-0 truncate' : 'shrink-0'"
+              >{{ part }}</span
             >
           </span>
           <button
-            class="btn btn-ghost btn-circle size-[32px] shrink-0 p-0"
+            class="copy-feedback-button"
             type="button"
             :aria-label="$t(copied ? 'copySuccess' : 'copy')"
             :title="$t(copied ? 'copySuccess' : 'copy')"
@@ -135,9 +135,11 @@ import { computed, onMounted, ref, watch } from 'vue'
 import CopyFeedbackIcon from './CopyFeedbackIcon.vue'
 import DialogWrapper from './DialogWrapper.vue'
 
-const sourceLines = computed(
-  () => confirmDialogState.value?.copyUrl?.split(/(?=\/releases\/)/) ?? [],
-)
+const sourceParts = computed(() => {
+  const url = confirmDialogState.value?.copyUrl ?? ''
+  const split = url.lastIndexOf('/')
+  return split > url.indexOf('://') + 2 ? [url.slice(0, split), url.slice(split)] : [url]
+})
 
 const { copied, copy, resetCopy } = useCopyFeedback()
 const copySource = () => {
@@ -180,5 +182,7 @@ const handleConfirm = () => {
 .source-address {
   font-family: 'Fira Sans', system-ui, sans-serif;
   font-weight: 400;
+  font-size: 14px;
+  line-height: 20px;
 }
 </style>

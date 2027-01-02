@@ -115,11 +115,18 @@ const checkSourceLayout = async (p, mobile) => {
    const target=rect('.dashboard-source-help'),icon=rect('.dashboard-source-help svg')
    const box=rect('.dialog-confirm'),btn=rect('.confirm-actions button')
    const address=el('.source-address'),credit=el('.source-credit')
-   const range=document.createRange()
-   range.selectNodeContents(address)
+   const parts=[...address.children],prefix=parts[0],suffix=parts.at(-1)
+   const pre=prefix.getBoundingClientRect(),end=suffix.getBoundingClientRect(),frame=address.getBoundingClientRect()
+   const copy=el('.dialog-confirm .copy-feedback-button')
    return {
      help:[target.width,target.height,icon.width,icon.height],
-     source:address.textContent, lines:[...address.children].map(line=>{range.selectNodeContents(line);return range.getClientRects().length}),
+     source:address.textContent, title:address.title,
+     singleLine:parts.length===2&&Math.abs(pre.top-end.top)<0.5&&Math.abs(pre.height-20)<0.5&&
+       Math.abs(end.height-20)<0.5&&end.right<=frame.right+0.5&&
+       getComputedStyle(prefix).textOverflow==='ellipsis'&&getComputedStyle(prefix).whiteSpace==='nowrap'&&
+       suffix.textContent==='/dist.zip',
+     sharedCopy:!!copy&&getComputedStyle(copy).placeItems==='center'&&
+       getComputedStyle(copy).borderTopLeftRadius===getComputedStyle(copy).borderBottomRightRadius,
      font:getComputedStyle(address).fontFamily.includes('Fira Sans')&&getComputedStyle(address).fontWeight==='400',
      credit:[credit.querySelector('a').textContent,credit.querySelector('a').href,getComputedStyle(credit).fontSize,getComputedStyle(credit).lineHeight],
      fits:credit.scrollWidth<=credit.clientWidth&&address.scrollWidth<=address.clientWidth,
@@ -130,7 +137,9 @@ const checkSourceLayout = async (p, mobile) => {
   assert.deepEqual(layout, {
     help: [28, 28, 16, 16],
     source: 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip',
-    lines: [1, 1],
+    title: 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip',
+    singleLine: true,
+    sharedCopy: true,
     font: true,
     credit: ['GitHub', 'https://github.com/spadesv/zashboard', '13px', '20px'],
     fits: true,

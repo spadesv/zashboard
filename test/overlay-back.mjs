@@ -3,7 +3,7 @@ import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
 import { serveDirectory } from './lib/static-server.mjs'
 
-const app = process.argv[2] ? await serveDirectory(process.argv[2]) : null
+const app = import.meta.main && process.argv[2] ? await serveDirectory(process.argv[2]) : null
 const h = await startHarness({
   groups: 4,
   nodes: 6,

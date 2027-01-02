@@ -3,6 +3,7 @@ const groups = {
   navigation: async () => {
     // Guard mobile overlay ownership and settings search positioning.
     await import('./panel-layer.mjs')
+    await import('./overlay-back.mjs')
     await import('./settings-mobile.mjs')
   },
   desktop: async () => {
@@ -30,6 +31,9 @@ const groups = {
 
     // Keep folder management on the shared overlay without resizing the proxy grid.
     await import('./folder-dialog.mjs')
+
+    // Check real page-tool and card outlines, including narrow and enlarged layouts.
+    await import('./page-tools-polish.mjs')
   },
 }
 

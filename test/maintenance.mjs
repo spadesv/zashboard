@@ -517,8 +517,7 @@ try {
     const { upgradeUI, checkUIUpdate, zashboardVersion } = await import('/src/assembly/version.ts')
     const { autoUpgradeDashboard } = await import('/src/store/settings.ts')
     const { beginBackendSession } = await import('/src/store/setup.ts')
-    const { confirmDialogState, resolveConfirmDialog } =
-      await import('/src/helper/confirm-dialog.ts')
+    const { confirmDialogState } = await import('/src/helper/confirm-dialog.ts')
     const { getPublicIPInfo } = await import('/src/api/geoip.ts')
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
     const result = {}
@@ -603,6 +602,7 @@ try {
     config.fetch = async () => ({ 'external-ui-url': 'https://example.invalid/wrong.zip' })
     await fetchConfigs()
     result.mismatch = await upgradeUI()
+    result.mismatchAutomatic = await upgradeUI(true)
     result.sources = [source, 'https://example.invalid/wrong.zip'].every((text) =>
       document.body.textContent.includes(text),
     )
@@ -611,18 +611,28 @@ try {
     }
     await fetchConfigs().catch(() => {})
     result.failed = await upgradeUI(true)
+    config.fetch = async () => {
+      throw new Error('offline')
+    }
+    result.failedManual = await upgradeUI()
     config.fetch = async () => ({})
     await fetchConfigs()
     result.unknown = await upgradeUI(true)
     let starts = 0
-    const manual = upgradeUI(false, () => starts++)
-    await tick()
-    result.confirm = !!confirmDialogState.value && starts === 0
-    resolveConfirmDialog('confirm')
-    result.manual = await manual
+    result.manual = await upgradeUI(false, () => starts++)
+    result.noConfirm = !confirmDialogState.value
+    result.repeat = await upgradeUI(false, () => starts++)
+    // A backend switch while configuration is being loaded must prevent a stale request.
+    config.fetch = () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+    const staleLoading = fetchConfigs()
     const stale = upgradeUI()
     await tick()
     beginBackendSession()
+    finish({})
+    await staleLoading
     result.stale = await stale
     result.sent = [starts, upgrades]
     return result
@@ -636,13 +646,16 @@ try {
     before: 0,
     after: 1,
     mismatch: false,
+    mismatchAutomatic: false,
     sources: true,
     failed: false,
+    failedManual: false,
     unknown: false,
-    confirm: true,
     manual: true,
+    noConfirm: true,
+    repeat: true,
     stale: false,
-    sent: [1, 2],
+    sent: [2, 3],
   })
   console.log('IP retry limits, update cache and dashboard upgrade guards passed.')
   const checkStreams = async () => {

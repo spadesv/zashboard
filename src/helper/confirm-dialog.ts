@@ -5,6 +5,7 @@ export type ConfirmDialogOptions = {
   title?: string
   message: string
   copyUrl?: string
+  informationOnly?: boolean
   link?: {
     text: string
     url: string

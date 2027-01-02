@@ -248,7 +248,7 @@ import { settingsSidebar, useSettingsSection } from '@/composables/use-settings-
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { SETTINGS_CATEGORIES, SETTINGS_MENU_LABELS } from '@/config/settings-items'
 import { renderRoutes } from '@/helper'
-import { isSidebarCollapsed } from '@/store/settings'
+import { isSidebarCollapsed, theme } from '@/store/settings'
 import { ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
 import { isMiddleScreen, isPWA } from '@/helper/utils'
 import {
@@ -282,10 +282,18 @@ const { padding } = usePaddingForViews({ offsetTop: 0, offsetBottom: 8 })
 
 const customizationOpen = ref(false)
 const mobileSearchOpen = ref(false)
-// Use the normal sidebar width so expanding Settings cannot change its own breakpoint.
-const showSideNavigation = useMediaQuery(
-  () => `(min-width: calc(900px + ${isSidebarCollapsed.value ? '4.5rem' : '256px'}))`,
-)
+// Use the saved preference, not the expanded Settings sidebar.
+const showSideNavigation = useMediaQuery(() => {
+  const floating = /^(carbon|glacier)-(light|dark)$/.test(theme.value)
+  const width = isSidebarCollapsed.value
+    ? floating
+      ? '88px'
+      : '4.5rem'
+    : floating
+      ? '276px'
+      : '256px'
+  return `(min-width: calc(900px + ${width}))`
+})
 const {
   sectionKey: routeSection,
   repeatSearch,

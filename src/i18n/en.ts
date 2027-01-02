@@ -124,8 +124,10 @@ const en = {
     'Only upgrade standalone cores. For Nikki/APK, cancel and use the package manager.',
   lockCoreUpgrade: 'Lock core upgrades',
   coreUpgradeHint: 'Recommended if the core is installed as a system package.',
-  verifyUISource: 'Confirm that the core uses the following download URL.',
-  upgrade: 'Upgrade',
+  dashboardSourceTitle: 'Dashboard download URL',
+  dashboardSourceHelp:
+    'The dashboard uses the download URL in the core configuration when upgrading. We recommend the URL below.',
+  dashboardUpgradeActionHint: 'Upgrade using the core configuration',
   uiConfigFailed: 'Dashboard upgrade blocked. Could not load the backend configuration.',
   uiSourceMismatch: 'Configured URL: {actual}\nExpected source: {expected}',
   unknownUISource:

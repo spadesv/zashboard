@@ -140,6 +140,48 @@ try {
       true,
     )
   }
+  await run(`store.setItem('config/custom-themes', JSON.stringify([
+    {name:'Custom', 'color-scheme':'light', '--color-base-100':'#fafafa'}
+  ]))`)
+  const resize = (width) =>
+    page.call('Emulation.setDeviceMetricsOverride', {
+      width,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    })
+  const checkLayout = async (wide) => {
+    const expected = wide ? settings : main + " && !!document.querySelector('.settings-heading')"
+    await until(expected)
+    assert.ok(
+      await run(`(async()=>{
+      for(let frame=0;frame<5;frame++){
+        await new Promise(requestAnimationFrame)
+        if (!(${expected}) || document.querySelectorAll('.sidebar').length!==1) return false
+      }
+      return true
+    })()`),
+    )
+  }
+  for (const collapsed of [false, true]) {
+    await run(`store.setItem('config/is-sidebar-collapsed','${collapsed}')`)
+    const normal = collapsed ? 972 : 1156
+    const floating = collapsed ? 988 : 1176
+    for (const name of ['light', 'carbon-light', 'Custom', 'glacier-dark']) {
+      await resize(normal)
+      await run(`store.setItem('config/default-theme','${name}')`)
+      await until(`document.documentElement.dataset.theme==='${name}'`)
+      const min = name === 'light' || name === 'Custom' ? normal : floating
+      await checkLayout(min === normal)
+      await resize(min - 1)
+      await checkLayout(false)
+      await resize(min)
+      await checkLayout(true)
+      assert.equal(await run("store.getItem('config/is-sidebar-collapsed')"), String(collapsed))
+    }
+  }
+  await resize(1440)
+  console.log('Sidebar breakpoints, theme switches and saved preference PASS')
   await hit('aside h1 button')
   await until(main + " && location.hash==='#/logs?from=sidebar' && " + settled)
   await inspect(true)

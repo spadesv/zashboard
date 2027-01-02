@@ -16,9 +16,24 @@
         :setting-key="k.actions"
         :anchor-key="`${k.actions}.upgradeDashboard`"
       >
-        <div class="setting-item-label">{{ $t('upgradeDashboard') }}</div>
+        <div class="setting-item-label">
+          {{ $t('upgradeDashboard') }}
+          <button
+            type="button"
+            class="dashboard-source-help focus-visible:outline-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2"
+            :aria-label="$t('dashboardSourceTitle')"
+            :title="$t('dashboardSourceTitle')"
+            @click="showDashboardSource"
+          >
+            <QuestionMarkCircleIcon
+              class="h-4 w-4"
+              aria-hidden="true"
+            />
+          </button>
+        </div>
         <button
           :aria-label="$t('upgradeDashboard')"
+          :title="$t('dashboardUpgradeActionHint')"
           class="btn btn-sm setting-action relative"
           :class="{ 'animate-pulse': isUIUpgrading }"
           @click="handlerClickUpgradeUI"
@@ -181,7 +196,12 @@
 
 <script setup lang="ts">
 import { backendSignal } from '@/store/setup'
-import { isUIUpdateAvailable, upgradeUI, zashboardVersion } from '@/assembly/version'
+import {
+  dashboardUpgradeSource,
+  isUIUpdateAvailable,
+  upgradeUI,
+  zashboardVersion,
+} from '@/assembly/version'
 import DashboardSettings from '@/components/common/DashboardSettings.vue'
 import SelectInput from '@/components/common/SelectInput.vue'
 import TextInput from '@/components/common/TextInput.vue'
@@ -193,6 +213,7 @@ import { useIsSettingVisible } from '@/composables/use-setting-visibility'
 import { GENERAL_ITEM_KEYS } from '@/config/settings-items'
 import { IP_INFO_API } from '@/constant'
 import { handlerUpgradeSuccess } from '@/helper'
+import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { notifyActionPending } from '@/helper/notification'
 import { notifyRequestError } from '@/helper/request-error'
 import { useTooltip } from '@/composables/use-tooltip'
@@ -210,6 +231,7 @@ import {
 } from '@/store/settings'
 import { ArrowUpCircleIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const { showTip } = useTooltip()
 const k = GENERAL_ITEM_KEYS
@@ -247,6 +269,17 @@ const hasVisibleInteractionItems = computed(
     isVisibleDisablePullToRefresh.value ||
     isVisibleShortcuts.value,
 )
+
+const { t } = useI18n()
+const showDashboardSource = () =>
+  showConfirmDialog({
+    signal: backendSignal.value,
+    title: t('dashboardSourceTitle'),
+    message: t('dashboardSourceHelp'),
+    copyUrl: dashboardUpgradeSource,
+    informationOnly: true,
+    confirmText: t('close'),
+  })
 
 const isUIUpgrading = ref(false)
 let checkingUpgrade = false

@@ -98,31 +98,7 @@
             :disabled="!infoConn"
             @click="copyRawJson"
           >
-            <CheckIcon
-              v-if="copied"
-              class="text-success size-[1.0625rem]"
-              aria-hidden="true"
-            />
-            <svg
-              v-else
-              class="size-[1.0625rem]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.65"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <rect
-                x="8"
-                y="8"
-                width="12"
-                height="13"
-                rx="2"
-              />
-              <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" />
-            </svg>
+            <CopyFeedbackIcon :copied="copied" />
           </button>
         </div>
         <div class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 pb-4">
@@ -181,29 +157,28 @@
 import { getIPInfo, type IPInfo } from '@/api/geoip'
 import { getConnectionDisplayValue } from '@/assembly/connections'
 import { proxyMap } from '@/assembly/proxies'
+import CopyFeedbackIcon from '@/components/common/CopyFeedbackIcon.vue'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
 import ProxyChainPath from '@/components/common/ProxyChainPath.vue'
 import SegmentedControl, { type SegmentOption } from '@/components/common/SegmentedControl.vue'
 import ProxyGroupPanel from '@/components/proxies/ProxyGroupPanel.vue'
 import SourceIPLabels from '@/components/settings/connections/SourceIPLabels.vue'
+import { useCopyFeedback } from '@/composables/use-copy-feedback'
 import { useConnections } from '@/composables/use-connections'
 import { CONNECTIONS_TABLE_ACCESSOR_KEY } from '@/constant'
 import { getConnectionChains, getConnectionSourceIP, getDestinationFromConnection } from '@/helper'
-import { copyToClipboard } from '@/helper/clipboard'
-import { showNotification } from '@/helper/notification'
 import { PROXIES_PARENT_CLASS } from '@/helper/utils'
 import { backendSignal } from '@/store/setup'
 import { IPInfoAPI, proxyChainDirection } from '@/store/settings'
 import {
   ArrowRightCircleIcon,
-  CheckIcon,
   MapPinIcon,
   PencilSquareIcon,
   ServerIcon,
 } from '@heroicons/vue/24/outline'
 import * as ipaddr from 'ipaddr.js'
 import { last } from 'lodash'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import VueJsonPretty from 'vue-json-pretty'
 import 'vue-json-pretty/lib/styles.css'
@@ -224,36 +199,12 @@ const tabLabel: Record<TabType, string> = {
 }
 const activeTab = ref<TabType>('overview')
 
-const copied = ref(false)
+const { copied, copy, resetCopy } = useCopyFeedback()
 const copyLabel = computed(() => t(copied.value ? 'copySuccess' : 'copyRawJson'))
-let copyTimer: ReturnType<typeof setTimeout> | undefined
-let copyRequest = 0
-
-const resetCopy = () => {
-  copyRequest++
-  clearTimeout(copyTimer)
-  copied.value = false
-}
-
 watch([activeTab, connectionDetailModalShow, infoConn], resetCopy)
-onUnmounted(resetCopy)
-
-const copyRawJson = async () => {
+const copyRawJson = () => {
   if (!infoConn.value) return
-  const request = ++copyRequest
-  try {
-    await copyToClipboard(JSON.stringify(infoConn.value, null, 2))
-    if (request !== copyRequest) return
-    clearTimeout(copyTimer)
-    copied.value = true
-    copyTimer = setTimeout(() => {
-      copied.value = false
-    }, 1500)
-  } catch {
-    if (request !== copyRequest) return
-    resetCopy()
-    showNotification({ content: 'copyFailed', type: 'alert-error' })
-  }
+  return copy(() => JSON.stringify(infoConn.value, null, 2))
 }
 
 const destinationIP = computed(() =>

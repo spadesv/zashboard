@@ -126,8 +126,10 @@ const ru: LANG_MESSAGE = {
     'Только для автономного ядра. Для Nikki/APK отмените и используйте менеджер пакетов.',
   lockCoreUpgrade: 'Заблокировать обновление ядра',
   coreUpgradeHint: 'Рекомендуется, если ядро установлено из системного пакета.',
-  verifyUISource: 'Убедитесь, что ядро использует этот адрес для загрузки.',
-  upgrade: 'Обновить',
+  dashboardSourceTitle: 'Адрес загрузки панели',
+  dashboardSourceHelp:
+    'При обновлении используется адрес загрузки из конфигурации ядра. Рекомендуется указанный ниже адрес.',
+  dashboardUpgradeActionHint: 'Обновить панель согласно конфигурации ядра',
   uiConfigFailed: 'Обновление панели остановлено: не удалось загрузить конфигурацию бэкенда.',
   uiSourceMismatch: 'Текущий URL: {actual}\nОжидаемый источник: {expected}',
   unknownUISource:
@@ -150,7 +152,8 @@ const ru: LANG_MESSAGE = {
   updateConfigs: 'Обновить конфигурацию',
   updateConfigsSuccess: 'Конфигурация обновлена',
   configFilePath: 'Путь к файлу',
-  configFilePathPlaceholder: 'Абсолютный путь на хосте ядра, например /etc/mihomo/config.yaml',
+  configFilePathPlaceholder:
+    'Абсолютный путь на устройстве с ядром, например /etc/mihomo/config.yaml',
   configPayload: 'Содержимое',
   configPayloadPlaceholder: 'Вставьте конфигурацию YAML',
   forceUpdate: 'Принудительно обновить',

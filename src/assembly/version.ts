@@ -1,6 +1,5 @@
 import { MIHOMO, MIHOMO_CHANNEL } from '@/constant'
 import { fetchWithLocalCache } from '@/helper/cache'
-import { showConfirmDialog } from '@/helper/confirm-dialog'
 import { showNotification } from '@/helper/notification'
 import { getRequestErrorMessage, notifyRequestError } from '@/helper/request-error'
 import { isNewerRevision, isNewerStableCore } from '@/helper/revision'
@@ -86,7 +85,8 @@ export const upgradeCore = (channel: 'release' | 'alpha' | 'auto') => {
   return driver().system.upgradeCore(channel)
 }
 
-const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
+export const dashboardUpgradeSource =
+  'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
 export const upgradeUI = async (automatic = false, onStart?: () => void) => {
   const signal = backendSignal.value
   const backend = activeBackend.value
@@ -96,48 +96,34 @@ export const upgradeUI = async (automatic = false, onStart?: () => void) => {
   await coreReady()
   if (!current()) return false
 
-  let confirmed = false
-  while (current()) {
-    const loaded = await waitForConfigs()
-    if (!current()) return false
-    if (
-      !loaded ||
-      !configs.value ||
-      typeof configs.value !== 'object' ||
-      Array.isArray(configs.value)
-    ) {
-      showNotification({ content: 'uiConfigFailed', type: 'alert-error' })
-      return false
-    }
-    const configured = configs.value['external-ui-url']
-    if (configured === source || (configured == null && confirmed)) {
-      onStart?.()
-      await driver().system.upgradeUI()
-      return !signal.aborted
-    }
-    if (configured != null || automatic) {
-      showNotification({
-        content:
-          configured != null
-            ? i18n.global.t('uiSourceMismatch', { actual: configured, expected: source })
-            : i18n.global.t('unknownUISource') + '\n' + source,
-        literal: true,
-        type: 'alert-warning',
-        timeout: 9000,
-      })
-      return false
-    }
-    const result = await showConfirmDialog({
-      signal,
-      title: i18n.global.t('upgradeDashboard'),
-      message: i18n.global.t('verifyUISource'),
-      copyUrl: source,
-      confirmText: i18n.global.t('upgrade'),
-    })
-    if (!result.confirmed) return false
-    // The source may have changed while the dialog was open.
-    confirmed = true
+  const source = dashboardUpgradeSource
+  const loaded = await waitForConfigs()
+  if (!current()) return false
+  if (
+    !loaded ||
+    !configs.value ||
+    typeof configs.value !== 'object' ||
+    Array.isArray(configs.value)
+  ) {
+    showNotification({ content: 'uiConfigFailed', type: 'alert-error' })
+    return false
   }
+  const configured = configs.value['external-ui-url']
+  // Mihomo may omit the source from /configs. Only an explicit manual action may proceed then.
+  if (configured === source || (configured == null && !automatic)) {
+    onStart?.()
+    await driver().system.upgradeUI()
+    return !signal.aborted
+  }
+  showNotification({
+    content:
+      configured != null
+        ? i18n.global.t('uiSourceMismatch', { actual: configured, expected: source })
+        : i18n.global.t('unknownUISource') + '\n' + source,
+    literal: true,
+    type: 'alert-warning',
+    timeout: 9000,
+  })
   return false
 }
 

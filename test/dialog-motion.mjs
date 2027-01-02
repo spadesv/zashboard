@@ -100,13 +100,90 @@ const checkDesktop = (frames, settled, label) => {
 }
 const goto = async (p, section, id) => {
   await p.evaluate(`location.hash='#/settings?section=${section}'`)
-  const selector = `[id="setting-${id}"] button`
+  const selector = `[id="setting-${id}"] ${id.endsWith('upgradeDashboard') ? '.dashboard-source-help' : 'button'}`
   await wait(
     p,
     `!!document.querySelector(${JSON.stringify(selector)})?.getClientRects().length && !document.querySelector(${JSON.stringify(selector)})?.disabled && !document.querySelector('.page-enter-active,.page-leave-active')`,
   )
   await p.evaluate('document.fonts.ready.then(()=>true)')
   return selector
+}
+const checkSourceHelp = async (p) => {
+  const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
+  const trigger = await goto(p, ...entries[2])
+  const upgradeCount = h.mock.counters.dashboardUpgrades
+  await p.evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`)
+  await wait(p, `!!document.querySelector('.dialog-confirm button[aria-label] svg rect[rx="2"]')`)
+  const copied = await p.evaluate(`(async () => {
+    const button = document.querySelector('.dialog-confirm button[aria-label]')
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
+    const originalExec = document.execCommand
+    const originalLabel = button.getAttribute('aria-label')
+    const stat = () => button.querySelector('svg')?.classList.contains('text-success')
+    let captured = ''
+    const until = async (predicate) => {
+      const deadline = performance.now() + 5000
+      while (performance.now() < deadline) {
+        if (predicate()) return true
+        await new Promise(resolve => setTimeout(resolve, 20))
+      }
+      return false
+    }
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: async value => { captured = value }
+      } })
+      button.click()
+      const check = await until(() => stat() && button.getAttribute('aria-label') !== originalLabel)
+      const reset = await until(() => !stat() && button.getAttribute('aria-label') === originalLabel)
+      const url = captured
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
+      document.execCommand = command => {
+        if (command !== 'copy') return false
+        const selected = [...document.querySelectorAll('textarea[readonly]')].find(e => e.selectionStart === 0 && e.selectionEnd === e.value.length)
+        if (!selected) return false
+        captured = selected.value
+        return true
+      }
+      captured = ''
+      button.click()
+      const fallback = await until(stat)
+      return { check, reset, url, fallback, fallbackUrl: captured, actions: document.querySelectorAll('.dialog-confirm .confirm-actions button').length }
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, 'clipboard', descriptor)
+      else delete navigator.clipboard
+      document.execCommand = originalExec
+    }
+  })()`)
+  assert.deepEqual(copied, {
+    check: true,
+    reset: true,
+    url: source,
+    fallback: true,
+    fallbackUrl: source,
+    actions: 1,
+  })
+  await p.evaluate(`document.querySelector('.dialog-confirm .confirm-actions button').click()`)
+  await wait(p, "!document.querySelector('.modal[role=dialog]')")
+  await p.evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`)
+  await wait(p, `!!document.querySelector('.dialog-confirm button[aria-label] svg rect[rx="2"]')`)
+  await p.evaluate(`document.querySelector('.dialog-confirm .confirm-actions button').click()`)
+  await wait(p, "!document.querySelector('.modal[role=dialog]')")
+  assert.equal(h.mock.counters.dashboardUpgrades, upgradeCount)
+}
+const checkDirectUpgrade = async (p) => {
+  await goto(p, ...entries[2])
+  const button = `[id="setting-${entries[2][1]}"] > button.setting-action`
+  const before = h.mock.counters.dashboardUpgrades
+  const navigation = await p.evaluate('performance.timeOrigin')
+  await p.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`)
+  assert.notEqual(
+    await waitFor(() => h.mock.counters.dashboardUpgrades === before + 1, { timeout: 12000 }),
+    null,
+  )
+  assert.equal(await p.evaluate("!!document.querySelector('.dialog-confirm')"), false)
+  await wait(p, `performance.timeOrigin !== ${navigation} && document.readyState === 'complete'`)
+  assert.equal(h.mock.counters.dashboardUpgrades, before + 1)
 }
 try {
   const p = await h.openProxiesPage({
@@ -155,6 +232,8 @@ try {
       `!document.querySelector('.modal[role=dialog]') && getComputedStyle(document.querySelector('.home-page')).filter==='none'`,
     )
     console.log('Desktop reduced motion passed.')
+    await checkSourceHelp(p)
+    await checkDirectUpgrade(p)
   } finally {
     await p.close()
   }
@@ -183,6 +262,8 @@ try {
       await wait(pMobile, "!document.querySelector('.modal[role=dialog]')")
     }
     console.log('Mobile sheets retain 350ms translation and 250ms fade.')
+    await checkSourceHelp(pMobile)
+    await checkDirectUpgrade(pMobile)
   } finally {
     await pMobile.close()
   }

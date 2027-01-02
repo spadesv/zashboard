@@ -17,7 +17,7 @@
         </p>
         <div
           v-if="confirmDialogState.copyUrl"
-          class="bg-base-200 @container mt-3 flex min-w-0 items-center gap-2 rounded-xl py-2 pr-1 pl-2"
+          class="bg-base-200 @container mt-3 flex min-w-0 items-center gap-2 rounded-[var(--detail-radius,var(--radius-xl))] py-2 pr-1 pl-2"
           dir="ltr"
         >
           <!-- GitHub mark from Primer Octicons. -->
@@ -41,10 +41,11 @@
           <button
             class="btn btn-ghost btn-circle size-[32px] shrink-0 p-0"
             type="button"
-            :aria-label="$t('copy')"
-            @click="copyUrl(confirmDialogState.copyUrl)"
+            :aria-label="$t(copied ? 'copySuccess' : 'copy')"
+            :title="$t(copied ? 'copySuccess' : 'copy')"
+            @click="copySource"
           >
-            <DocumentDuplicateIcon class="h-4 w-4" />
+            <CopyFeedbackIcon :copied="copied" />
           </button>
         </div>
         <a
@@ -70,6 +71,7 @@
           {{ confirmDialogState.checkboxText }}
         </label>
         <button
+          v-if="!confirmDialogState.informationOnly"
           class="btn btn-sm"
           @click="handleCancel"
         >
@@ -90,11 +92,10 @@
 
 <script setup lang="ts">
 import { isDrawer } from '@/composables/use-dialog-state'
-import { copyToClipboard } from '@/helper/clipboard'
+import { useCopyFeedback } from '@/composables/use-copy-feedback'
 import { confirmDialogState, resolveConfirmDialog } from '@/helper/confirm-dialog'
-import { showNotification } from '@/helper/notification'
-import { DocumentDuplicateIcon } from '@heroicons/vue/24/outline'
 import { computed, onMounted, ref, watch } from 'vue'
+import CopyFeedbackIcon from './CopyFeedbackIcon.vue'
 import DialogWrapper from './DialogWrapper.vue'
 
 const sourceLines = computed(
@@ -102,13 +103,10 @@ const sourceLines = computed(
     confirmDialogState.value?.copyUrl?.replace(/^https:\/\//, '').split(/\/(?=releases\/)/) ?? [],
 )
 
-const copyUrl = async (url: string) => {
-  try {
-    await copyToClipboard(url)
-    showNotification({ content: 'copySuccess', type: 'alert-success' })
-  } catch {
-    showNotification({ content: 'copyFailed', type: 'alert-error' })
-  }
+const { copied, copy, resetCopy } = useCopyFeedback()
+const copySource = () => {
+  const url = confirmDialogState.value?.copyUrl
+  if (url) return copy(() => url)
 }
 
 const mobileUpgrade = computed(() => isDrawer.value && confirmDialogState.value?.upgrade)
@@ -121,6 +119,7 @@ onMounted(() => {
 
 watch(confirmDialogState, () => {
   checked.value = false
+  resetCopy()
 })
 
 const handleModelValue = (value: boolean | undefined) => {

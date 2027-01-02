@@ -1,6 +1,6 @@
 {
   "name": "zashboard",
-  "version": "3.31.0-r16",
+  "version": "3.31.0-r17",
   "description": "A Dashboard Using Clash API",
   "license": "MIT",
   "type": "module",

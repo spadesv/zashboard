@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.31.0-r17
+
+### Improvements
+
+- Refined Carbon and Glacier toolbars and card alignment across desktop and mobile.
+- Improved browser back navigation for dialogs and proxy panels.
+- Polished the dashboard download address display and unified copy controls.
+
 ## 3.31.0-r16
 
 ### Improvements

@@ -139,9 +139,9 @@ jobs:
           body: |
             ### Improvements
 
-            - Refined Carbon and Glacier theme visuals, desktop layouts, and responsive controls.
-            - Streamlined dashboard upgrades and improved upgrade reliability.
-            - Polished localization, accessibility, and copy feedback across devices.
+            - Refined Carbon and Glacier toolbars and card alignment across desktop and mobile.
+            - Improved browser back navigation for dialogs and proxy panels.
+            - Polished the dashboard download address display and unified copy controls.
 
             Commit `${{ github.sha }}`
 

@@ -70,6 +70,7 @@
 </template>
 
 <script setup lang="ts">
+import { useOverlayBack } from '@/composables/use-overlay-back'
 import { isDrawer, useDialogOpenState, useDrawerLayer } from '@/composables/use-dialog-state'
 import { XMarkIcon } from '@heroicons/vue/24/outline'
 import { useMediaQuery } from '@vueuse/core'
@@ -185,6 +186,7 @@ const backdropSwipeStyle = computed<CSSProperties>(() => {
 })
 
 useDialogOpenState(isOpen)
+useOverlayBack(isOpen)
 
 let leaving: Element | undefined
 let returnFocus: HTMLElement | undefined

@@ -1,3 +1,4 @@
+import { installOverlayBack } from '@/composables/use-overlay-back'
 import { ROUTE_NAME } from '@/constant'
 import { resolvePageTransition } from '@/helper/page-transition'
 import { getLabelFromBackend } from '@/helper/utils'
@@ -49,6 +50,7 @@ const childrenRouter = [
   },
 ]
 
+const beforeNavigation = installOverlayBack()
 const router = createRouter({
   history: createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
@@ -69,6 +71,8 @@ const router = createRouter({
     },
   ],
 })
+
+router.beforeEach(beforeNavigation)
 
 const title = useTitle('zashboard')
 const setTitleByName = (name: string | symbol | undefined) => {

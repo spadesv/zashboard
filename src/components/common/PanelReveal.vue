@@ -38,10 +38,12 @@
 </template>
 
 <script setup lang="ts">
+import { useOverlayBack } from '@/composables/use-overlay-back'
 import { provideCollapseTransition } from '@/composables/use-collapse-transition'
 import { useOverlayDimState } from '@/composables/use-dialog-state'
 import type { OverlayDimState } from '@/helper/dialog'
 import { animationTime, createPanelMotion } from '@/helper/panel-motion'
+import { useEventListener } from '@vueuse/core'
 import { nextTick, onBeforeUnmount, ref, shallowRef, watch, type CSSProperties } from 'vue'
 
 const open = defineModel<boolean>('open', { required: true })
@@ -60,6 +62,18 @@ const panelRef = ref<HTMLElement>()
 const contentRef = ref<HTMLElement>()
 const panelStyle = ref<CSSProperties>({})
 
+const isTop = useOverlayBack(open)
+const handleEscape = (event: KeyboardEvent) => {
+  if (
+    event.key === 'Escape' &&
+    !event.defaultPrevented &&
+    !event.isComposing &&
+    isTop() &&
+    !(event.target instanceof Element && event.target.closest('[role="dialog"], input'))
+  )
+    open.value = false
+}
+useEventListener(() => (open.value ? window : null), 'keydown', handleEscape)
 useOverlayDimState(active, dimState)
 provideCollapseTransition(animating)
 watch(active, (value) => emit('active-change', value), { flush: 'sync' })

@@ -139,15 +139,14 @@ jobs:
           body: |
             ### Improvements
 
-            - Redesigned desktop navigation with a unified sidebar.
-            - Refined visual details and interactions across desktop and mobile.
-            - Improved configuration management and connection topology visualization.
-            - Enhanced mobile navigation performance and animation stability.
+            - Refined Glacier and Carbon theme colors, contrast, and visual consistency.
+            - Polished desktop navigation, mobile controls, and settings search.
+            - Improved dashboard upgrade confirmation and core upgrade permission controls.
 
             ### Maintenance
 
-            - Updated GeoIP database information and third-party notices.
-            - Strengthened dependency security and repository maintenance practices.
+            - Streamlined the build and release workflow.
+            - Expanded regression coverage and updated third-party notices.
 
             Commit `${{ github.sha }}`
 

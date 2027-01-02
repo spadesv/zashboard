@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.31.0-r15
+
+### Improvements
+
+- Refined Glacier and Carbon theme colors, contrast, and visual consistency.
+- Polished desktop navigation, mobile controls, and settings search.
+- Improved dashboard upgrade confirmation and core upgrade permission controls.
+
+### Maintenance
+
+- Streamlined the build and release workflow.
+- Expanded regression coverage and updated third-party notices.
+
 ## 3.31.0-r14
 
 ### Improvements

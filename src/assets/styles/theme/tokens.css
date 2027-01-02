@@ -164,13 +164,17 @@
 }
 
 :root[data-theme='glacier-light'] {
-  --muted-text: rgb(60 60 67 / 60%);
+  --muted-text: rgb(60 60 67 / 75%);
   --divider-color: #e7e7e8;
-  --switch-off: #c5c5c7;
+  --switch-off: #8e8e93;
   --inner-surface: var(--color-base-200);
   --chart-connections: #646469;
   --panel-surface: var(--color-base-100);
   --action-surface: #e5e5ea;
+
+  .overview-secondary {
+    color: var(--muted-text);
+  }
 }
 
 :root[data-theme='glacier-dark'] {

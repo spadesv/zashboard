@@ -23,7 +23,9 @@
             :tooltip-formatter="speedTooltipFormatter"
           />
         </div>
-        <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ ulTotalStr }}</div>
+        <div class="overview-secondary text-base-content/50 text-xs">
+          {{ $t('total') }} {{ ulTotalStr }}
+        </div>
       </div>
 
       <div class="bg-base-200/30 inner-card flex flex-col gap-1.5 p-4">
@@ -47,7 +49,9 @@
             :tooltip-formatter="speedTooltipFormatter"
           />
         </div>
-        <div class="text-base-content/50 text-xs">{{ $t('total') }} {{ dlTotalStr }}</div>
+        <div class="overview-secondary text-base-content/50 text-xs">
+          {{ $t('total') }} {{ dlTotalStr }}
+        </div>
       </div>
 
       <div
@@ -75,7 +79,9 @@
             :tooltip-formatter="connTooltipFormatter"
           />
         </div>
-        <div class="text-base-content/50 flex items-center justify-between gap-2 text-xs">
+        <div
+          class="overview-secondary text-base-content/50 flex items-center justify-between gap-2 text-xs"
+        >
           <span>{{ $t('memoryUsage') }} {{ memoryStr }}</span>
         </div>
       </div>

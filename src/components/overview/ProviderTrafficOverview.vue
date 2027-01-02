@@ -33,7 +33,7 @@
             max="100"
           ></progress>
         </div>
-        <div class="text-base-content/30 text-xs">
+        <div class="overview-secondary text-base-content/30 text-xs">
           {{ $t('remainingTraffic') }}: {{ totalRemainingStr }}
         </div>
       </div>
@@ -61,7 +61,7 @@
             max="100"
           ></progress>
         </div>
-        <div class="text-base-content/30 text-xs">
+        <div class="overview-secondary text-base-content/30 text-xs">
           {{ $t('remainingTraffic') }}: {{ provider.remainingStr }}
         </div>
       </div>

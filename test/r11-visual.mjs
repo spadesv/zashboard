@@ -2,6 +2,28 @@ import assert from 'node:assert/strict'
 import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
 
+// Composite translucent text over the rendered card before comparing luminance.
+const contrast = (background, foreground) => {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const ctx = canvas.getContext('2d')
+  const luminance = (...colors) => {
+    ctx.clearRect(0, 0, 1, 1)
+    for (const color of colors) {
+      ctx.fillStyle = color
+      ctx.fillRect(0, 0, 1, 1)
+    }
+    const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => {
+      const v = x / 255
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+    })
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
+  }
+  const a = luminance(background)
+  const b = luminance(background, foreground)
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
 const h = await startHarness({ groups: 3, nodes: 6, connections: 2 })
 const counts = [
   14496, 7344, 7025, 3424, 3238, 1444, 1214, 1078, 1000, 856, 645, 333, 272, 206, 179, 139,
@@ -205,6 +227,10 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 1200))
     if (process.env.R11_SCREENSHOTS)
       await p.screenshot(`${process.env.R11_SCREENSHOTS}/r11-rule-count.png`)
+    await run(`themeStorage.setItem('config/overview-card-order', JSON.stringify(
+      JSON.parse(localStorage['config/overview-card-order']).map(item =>
+        item.card === 'ChartsCard' ? { ...item, visible: true } : item)
+    ))`)
     // The compact toolbar is also used at tablet widths. Exercise real
     // pointer media queries rather than assuming a mobile viewport is touch.
     for (const [width, height, touch, expected] of [
@@ -289,6 +315,33 @@ try {
             ),
             true,
           )
+          if (theme === 'glacier-light') {
+            await until(
+              "document.querySelectorAll('.charts-card .overview-secondary').length === 3 && !!document.querySelector('.base-container > .uppercase')",
+            )
+            const secondaryContrast = (contrast) => {
+              const labels = document.querySelectorAll('.charts-card .overview-secondary')
+              const title = document.querySelector('.base-container > .uppercase')
+              return [title, ...labels].map((label) => {
+                const background = getComputedStyle(label.parentElement).backgroundColor
+                const color = getComputedStyle(label).color
+                return { background, color, ratio: contrast(background, color) }
+              })
+            }
+            const samples = await run(`(${secondaryContrast})(${contrast})`)
+            assert.deepEqual(
+              samples.map((s) => s.background),
+              ['rgb(255, 255, 255)', ...Array(3).fill('rgb(242, 242, 246)')],
+            )
+            for (const sample of samples) {
+              assert.equal(sample.color, 'rgba(60, 60, 67, 0.75)')
+              assert.ok(sample.ratio >= 4.5, JSON.stringify(sample))
+            }
+            console.log(
+              'Glacier Light secondary text contrast',
+              samples.map((s) => s.ratio.toFixed(2)),
+            )
+          }
           if (theme.startsWith('carbon')) {
             await until(
               "document.querySelector('.sidebar [aria-current=page]').getAnimations().every(a=>a.transitionProperty!=='color')",
@@ -352,33 +405,23 @@ try {
       await until(`document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
       await run("location.hash='#/settings?section=backendSettings'")
       await until("!!document.querySelector('main .toggle:not(:checked):not(:disabled)')")
-      const contrast = () => {
+      const switchContrast = (contrast) => {
         const toggle = document.querySelector('main .toggle:not(:checked):not(:disabled)')
         const sample = document.createElement('span')
         sample.style.backgroundColor =
-          'color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content))'
+          document.documentElement.dataset.theme === 'glacier-light'
+            ? '#8e8e93'
+            : 'color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content))'
         document.body.append(sample)
         const expected = getComputedStyle(sample).backgroundColor
         sample.remove()
         if (getComputedStyle(toggle).backgroundColor !== expected) return 0
-        const canvas = document.createElement('canvas')
-        canvas.width = canvas.height = 1
-        const ctx = canvas.getContext('2d')
-        const luminance = (color) => {
-          ctx.clearRect(0, 0, 1, 1)
-          ctx.fillStyle = color
-          ctx.fillRect(0, 0, 1, 1)
-          const rgb = [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((x) => {
-            const v = x / 255
-            return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-          })
-          return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722
-        }
-        const a = luminance(getComputedStyle(toggle).backgroundColor)
-        const b = luminance(getComputedStyle(toggle, '::before').backgroundColor)
-        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+        return contrast(
+          getComputedStyle(toggle).backgroundColor,
+          getComputedStyle(toggle, '::before').backgroundColor,
+        )
       }
-      await until(`(${contrast})() >= 3`)
+      await until(`(${switchContrast})(${contrast}) >= 3`)
       // The disabled switch must retain the theme shape without enabling it.
       await run("themeStorage.setItem('config/check-upgrade-core', 'true')")
       await until("!!document.querySelector('main .toggle:disabled')")

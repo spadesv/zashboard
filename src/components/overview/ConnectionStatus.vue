@@ -38,7 +38,7 @@
               v-for="stat in item.stats"
               :key="stat.label"
             >
-              <span class="text-base-content/40 mr-1">{{ stat.label }}</span>
+              <span class="overview-secondary text-base-content/40 mr-1">{{ stat.label }}</span>
               <span :class="getColorForLatency(stat.value)">{{ stat.value }}ms</span>
             </span>
           </template>

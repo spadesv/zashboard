@@ -1556,7 +1556,16 @@ try {
       language.value = 'en-US'
       location.hash = '#/settings'
       await delay(650)
-      const input = document.querySelector('input[type="search"][role="combobox"]')
+      const searchButton = document.querySelector(
+        '.settings-heading button[aria-label="Search settings"]',
+      )
+      if (searchButton.getAttribute('aria-expanded') !== 'false')
+        throw new Error('Mobile settings search should start collapsed')
+      searchButton.click()
+      await vue.nextTick()
+      const input = document.querySelector(
+        '.settings-search-row input[type="search"][role="combobox"]',
+      )
       const initialHash = location.hash
       input.focus()
       input.value = 'proxy'

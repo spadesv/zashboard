@@ -2,22 +2,44 @@ import assert from 'node:assert/strict'
 import { waitFor } from './lib/cdp.mjs'
 import { startHarness } from './lib/harness.mjs'
 
-const h = await startHarness({ groups: 24, nodes: 4, connections: 8 })
+const h = await startHarness({ groups: 24, nodes: 4, connections: 8, appUrl: process.env.APP_URL })
 const themes = ['light', 'dark', 'glacier-light', 'glacier-dark', 'carbon-light', 'carbon-dark']
 const locales = ['zh-CN', 'zh-TW', 'en-US', 'ru-RU']
 const routes = ['proxies', 'connections', 'rules', 'logs']
+// The mock returns an empty rules list unless explicitly seeded. Non-virtual
+// RulesPage renders no card for an empty list, so it cannot prove alignment.
+const rules = Array.from({ length: 12 }, (_, i) => ({
+  type: 'DomainSuffix',
+  payload: `alignment-${i}.example.test`,
+  proxy: 'Group-000',
+  size: 1,
+}))
 const settings = {
   'config/default-theme': 'light',
   'config/appearance-mode': 'light',
   'config/split-overview-page': 'true',
   'config/is-sidebar-collapsed': 'false',
   'config/proxy-folder-mode-setting': 'on',
+  'config/rule-display-style': 'card',
   'config/auto-connection-check': 'false',
   'config/auto-ip-check': 'false',
   'config/check-upgrade-core': 'false',
 }
-const until = async (p, expr) =>
-  assert.notEqual(await waitFor(() => p.evaluate(expr), { timeout: 12000 }), null, expr)
+const until = async (p, expr, context = '') => {
+  const result = await waitFor(() => p.evaluate(expr), { timeout: 12000 })
+  if (result === null) {
+    const state = await p.evaluate(`(()=>({
+      hash:location.hash,
+      toolbars:[...document.querySelectorAll('.page-tools')].map(e=>({
+        classes:e.className,
+        siblings:[...e.parentElement.children].map(c=>c.className),
+      })),
+      cards:document.querySelectorAll('.base-container,.collapse-motion').length,
+      rules:document.querySelector('.page-card-content')?.textContent?.slice(0,180),
+    }))()`)
+    assert.fail(`${context}: ${expr} — ${JSON.stringify(state)}`)
+  }
+}
 const cross = (p, values) =>
   p.evaluate(
     `(()=>{const f=document.createElement('iframe');f.hidden=true;document.body.append(f);for(const [k,v] of Object.entries(${JSON.stringify(values)}))f.contentWindow.localStorage.setItem(k,v);f.remove()})()`,
@@ -50,6 +72,7 @@ const read = `(()=>{
     bottom:b.bottom}
 })()`
 try {
+  await h.setMockControl({ rules, stableLatency: true })
   for (const [width, height, mobile, scale] of [
     [1440, 900, false, 1],
     [390, 844, true, 1],
@@ -74,23 +97,38 @@ try {
           })
           await until(p, `document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
           for (const route of routes) {
+            const scenario = `${width}x${height} ${theme} ${locale} ${route}`
             await p.evaluate(`location.hash='#/${route}'`)
             await until(
               p,
-              `location.hash==='#/${route}'&&!!document.querySelector('.page-tools')&&!document.querySelector('.page-enter-active,.page-leave-active,[data-outgoing-bar]')`,
+              `location.hash==='#/${route}'&&document.querySelectorAll('.page-tools').length===1&&!document.querySelector('.page-enter-active,.page-leave-active,.slide-left-enter-active,.slide-left-leave-active,.slide-right-enter-active,.slide-right-leave-active,[data-outgoing-bar]')`,
+              scenario,
             )
             await p.evaluate(
               'document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))',
             )
+            if (route === 'rules')
+              await until(
+                p,
+                "document.querySelector('.page-card-content')?.textContent.includes('alignment-0.example.test')",
+                scenario,
+              )
             if (floating)
-              await until(p, `!!document.querySelector('.page-tools').parentElement.querySelector(${JSON.stringify(cardSelector)})`)
+              await until(
+                p,
+                `!!document.querySelector('.page-tools').parentElement.querySelector(${JSON.stringify(cardSelector)})`,
+                scenario,
+              )
             const b = await p.evaluate(read)
-            const label = `${width}x${height} ${theme} ${locale} ${route}: ${JSON.stringify(b)}`
+            const label = `${scenario}: ${JSON.stringify(b)}`
             assert(!b.overflow && b.fits, label)
             assert.equal(b.radius, floating ? (carbon ? 22 : b.oneRow ? 999 : 28) : 0, label)
             if (floating) {
               assert(b.edges?.inset, label)
-              assert(Math.abs(b.edges.left - b.x) < 1 && Math.abs(b.edges.right - b.right) < 1, label)
+              assert(
+                Math.abs(b.edges.left - b.x) < 1 && Math.abs(b.edges.right - b.right) < 1,
+                label,
+              )
             }
             if (floating && !mobile) {
               assert.equal(b.y, 12, label)
@@ -111,10 +149,12 @@ try {
               await until(
                 p,
                 "document.querySelector('.proxy-page-columns').parentElement.scrollTop>0",
+                scenario,
               )
               await until(
                 p,
                 "Math.abs(document.querySelector('.mobile-folder-topbar').getBoundingClientRect().top-document.querySelector('.page-tools').getBoundingClientRect().bottom-8)<1",
+                scenario,
               )
               const stuck = await p.evaluate(read)
               assert.equal(stuck.folder.radius, b.folder.radius, label)

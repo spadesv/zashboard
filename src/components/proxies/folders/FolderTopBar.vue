@@ -6,7 +6,7 @@
       isStuck ? 'mobile-folder-stuck m-0 rounded-none px-4 pt-2 pb-1.5' : 'mx-3 mt-3 rounded-xl p-1'
     "
     :style="{
-      '--folder-tools-bottom': `${ctrlsBottom}px`,
+      '--folder-tools-bottom': `${isMiddleScreen ? 0 : ctrlsBottom}px`,
       top: `var(--folder-top, ${isMiddleScreen ? '-1px' : `${ctrlsBottom - 1}px`})`,
     }"
   >
@@ -109,7 +109,7 @@ onBeforeUnmount(() => observer?.disconnect())
     padding-right: var(--gear-inset);
   }
 
-  .mobile-folder-topbar:not(.mobile-folder-stuck) {
+  .mobile-folder-topbar:where(:not(.mobile-folder-stuck)) {
     margin-right: min(0.75rem, var(--gear-inset));
     padding-right: max(0px, var(--gear-inset) - 0.75rem);
   }

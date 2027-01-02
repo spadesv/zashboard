@@ -139,14 +139,9 @@ jobs:
           body: |
             ### Improvements
 
-            - Refined Glacier and Carbon theme colors, contrast, and visual consistency.
-            - Polished desktop navigation, mobile controls, and settings search.
-            - Improved dashboard upgrade confirmation and core upgrade permission controls.
-
-            ### Maintenance
-
-            - Streamlined the build and release workflow.
-            - Expanded regression coverage and updated third-party notices.
+            - Refined Carbon and Glacier theme visuals, desktop layouts, and responsive controls.
+            - Streamlined dashboard upgrades and improved upgrade reliability.
+            - Polished localization, accessibility, and copy feedback across devices.
 
             Commit `${{ github.sha }}`
 

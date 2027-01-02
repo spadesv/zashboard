@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.31.0-r16
+
+### Improvements
+
+- Refined Carbon and Glacier theme visuals, desktop layouts, and responsive controls.
+- Streamlined dashboard upgrades and improved upgrade reliability.
+- Polished localization, accessibility, and copy feedback across devices.
+
 ## 3.31.0-r15
 
 ### Improvements

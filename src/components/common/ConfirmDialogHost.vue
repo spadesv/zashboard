@@ -75,7 +75,7 @@
               href="https://github.com/spadesv/zashboard"
               target="_blank"
               rel="noopener noreferrer"
-              class="link link-primary"
+              class="link link-primary text-primary"
               >GitHub</a
             >
           </template>

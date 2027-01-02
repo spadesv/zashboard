@@ -37,14 +37,39 @@ try {
   const main = "!!document.querySelector('.sidebar [data-nav-key=settings]')"
   const settings = "!!document.querySelector('aside.sidebar [aria-current=page]')"
   const inspect = async (collapsed) => {
+    const theme = await run('document.documentElement.dataset.theme')
+    const floating = /^(carbon|glacier)-/.test(theme)
+    await until("!document.querySelector('.sidebar').getAnimations().length")
+    if (floating)
+      assert.deepEqual(
+        await run(`(()=>{
+      const el=document.querySelector('.sidebar'),b=el.getBoundingClientRect()
+      return [b.left,b.top,innerHeight-b.bottom,getComputedStyle(el).borderRadius]
+    })()`),
+        [12, 12, 12, theme.startsWith('carbon') ? '22px' : '28px'],
+      )
     const result = await run(`(()=>{
     const sidebar=document.querySelector('.sidebar'),item=sidebar.querySelector('.nav-item[aria-current=page]'),icon=item.querySelector('svg'),style=getComputedStyle(item)
     const others=[...sidebar.querySelectorAll('.nav-item:not([aria-current=page])')]
     return [document.querySelectorAll('.sidebar').length,document.querySelectorAll('.sidebar nav').length,sidebar.offsetWidth,getComputedStyle(sidebar).borderRightWidth,item.offsetWidth,item.offsetHeight,parseFloat(getComputedStyle(icon).width),style.fontSize,style.fontWeight,style.columnGap,style.paddingLeft,others.every(e=>getComputedStyle(e).fontWeight==='500'&&e.scrollWidth<=e.clientWidth && (!e.querySelector('span')||e.querySelector('span').scrollWidth<=e.querySelector('span').clientWidth))]
    })()`)
-    if (collapsed) assert.deepEqual(result.slice(0, 7), [1, 1, 72, '0px', 40, 40, 18])
+    if (collapsed)
+      assert.deepEqual(result.slice(0, 7), [1, 1, floating ? 76 : 72, '0px', 40, 40, 18])
     else
-      assert.deepEqual(result, [1, 1, 256, '0px', 216, 42, 24, '14px', '600', '24px', '12px', true])
+      assert.deepEqual(result, [
+        1,
+        1,
+        floating ? 264 : 256,
+        '0px',
+        216,
+        42,
+        24,
+        '14px',
+        '600',
+        '24px',
+        '12px',
+        true,
+      ])
   }
   await run(`{
  const frame=document.createElement('iframe');frame.hidden=true;document.body.append(frame);window.store=frame.contentWindow.localStorage
@@ -73,7 +98,7 @@ try {
     console.log(theme, 'four languages PASS')
   }
   await key('b', 'KeyB', 66)
-  await until("document.querySelector('.sidebar').offsetWidth===72")
+  await until("document.querySelector('.sidebar').offsetWidth===76")
   await inspect(true)
   await run("document.querySelector('[data-nav-key=settings]').focus()")
   await key('Enter', 'Enter', 13)

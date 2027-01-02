@@ -287,7 +287,11 @@ try {
         `themeStorage.setItem('config/default-theme', ${JSON.stringify(theme)});themeStorage.setItem('config/dark-theme', ${JSON.stringify(theme)})`,
       )
       await until(`document.documentElement.dataset.theme===${JSON.stringify(theme)}`)
-      const radius = theme.startsWith('glacier') ? '999px' : '12px'
+      const radius = theme.startsWith('glacier')
+        ? '999px'
+        : theme.startsWith('carbon')
+          ? '13px'
+          : '12px'
       for (const route of ['overview', 'proxies', 'connections', 'logs', 'rules', 'settings']) {
         await run(`location.hash='#/${route}'`)
         await until(
@@ -465,7 +469,7 @@ try {
       await until("!!document.querySelector('[role=menuitemradio]')")
       assert.equal(
         await run("getComputedStyle(document.querySelector('[role=menuitemradio]')).borderRadius"),
-        theme.startsWith('glacier') ? '999px' : '6px',
+        theme.startsWith('glacier') ? '12px' : '9px',
       )
       await run("document.querySelector('[role=menuitemradio]').click()")
       await run("location.hash='#/proxies'")
@@ -483,6 +487,13 @@ try {
       )
       await until(
         "!![...document.querySelectorAll('#app-content > .overlay-glass button')].find(e=>e.innerText.trim()==='升级内核')",
+      )
+      assert.deepEqual(
+        await run(`(()=>{
+        const button=document.querySelector('#app-content > .overlay-glass button[aria-expanded]')
+        return [button.closest('.overlay-glass'),button].map(el=>getComputedStyle(el).borderRadius)
+      })()`),
+        theme.startsWith('glacier') ? ['20px', '12px'] : ['16px', '9px'],
       )
       const locked = await run(`(()=> {
         const e = [...document.querySelectorAll('#app-content > .overlay-glass button')].find(e=>e.innerText.trim()==='升级内核')

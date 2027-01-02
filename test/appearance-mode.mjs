@@ -148,6 +148,7 @@ try {
     [430, 932, true, 1],
     [844, 390, true, 1],
     [1024, 768, false, 1],
+    [1440, 900, false, 1.25],
     [1440, 900, false, 1],
     [3840, 2160, false, 1],
   ]) {
@@ -188,13 +189,25 @@ try {
           checked:control.querySelectorAll('[aria-checked=true]').length,
           transition:getComputedStyle(control,'::before').transitionDuration}
       })()`)
+      const floating = !result.small && /^(carbon|glacier)-/.test(name)
+      if (floating) {
+        await until("!document.querySelector('.sidebar').getAnimations().length")
+        assert.deepEqual(
+          await run(`(()=>{
+          const rect=s=>document.querySelector(s).getBoundingClientRect()
+          const item=rect('.sidebar .nav-item'),bar=rect('.overview-heading')
+          return [item.y+item.height/2,bar.y+bar.height/2,bar.left]
+        })()`),
+          [43, 43, 288],
+        )
+      }
       assert.deepEqual(
         result,
         {
           small: result.small,
           width: 100,
           height: 30,
-          bar: result.small ? 56 : 60,
+          bar: result.small ? 56 : floating ? 62 : 60,
           icon: 15,
           radius: name.startsWith('glacier') ? '999px' : '11px',
           safe: true,
@@ -202,7 +215,7 @@ try {
           versionIcon: width < 380 ? 14 : 16,
           versionText: 'v1.19.0',
           versionIdentity: 'Mihomo v1.19.0',
-          inset: [12, 8, 12],
+          inset: [12, floating ? 12 : 8, 12],
           segments: true,
           hit: true,
           checked: 1,

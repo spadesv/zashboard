@@ -1074,11 +1074,11 @@ onBeforeUnmount(() => {
 
 @media (min-width: 769px) {
   :global(.home-page.sidebar-expanded) .earth-globe-card--expanded {
-    left: 16rem;
+    left: calc(var(--sidebar-width, 16rem) + var(--sidebar-gap, 0px));
   }
 
   :global(.home-page.sidebar-collapsed) .earth-globe-card--expanded {
-    left: 4.5rem;
+    left: calc(var(--sidebar-mini-width, 4.5rem) + var(--sidebar-gap, 0px));
   }
 }
 </style>

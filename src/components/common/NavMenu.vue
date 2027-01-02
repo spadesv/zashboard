@@ -179,7 +179,7 @@ defineExpose({ syncIndicator })
 
 .nav-item {
   height: 42px;
-  border-radius: var(--control-radius, 12px);
+  border-radius: var(--nav-radius, 12px);
   flex-shrink: 0;
   gap: 24px;
   padding-inline: 12px;
@@ -206,7 +206,7 @@ defineExpose({ syncIndicator })
 .nav-menu-collapsed .nav-item {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: var(--control-radius, 14px);
+  border-radius: var(--nav-radius, 14px);
   justify-content: center;
   padding: 0;
 }
@@ -224,7 +224,7 @@ defineExpose({ syncIndicator })
 }
 
 .nav-indicator {
-  border-radius: var(--control-radius, 12px);
+  border-radius: var(--nav-radius, 12px);
   background-color: var(
     --nav-selection,
     color-mix(in srgb, var(--color-base-content) 9%, transparent)
@@ -236,7 +236,7 @@ defineExpose({ syncIndicator })
 }
 
 nav:has(.nav-menu-collapsed) .nav-indicator {
-  border-radius: var(--control-radius, 14px);
+  border-radius: var(--nav-radius, 14px);
 }
 
 @media (prefers-reduced-motion: no-preference) {

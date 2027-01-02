@@ -37,7 +37,9 @@
           v-for="section in sections"
           :key="section.id"
         >
-          <div class="border-base-content/8 bg-base-200/40 rounded-lg border p-3">
+          <div
+            class="border-base-content/8 bg-base-200/40 rounded-[var(--detail-radius,var(--radius-lg))] border p-3"
+          >
             <div class="text-primary mb-2 text-sm font-semibold">{{ section.title }}</div>
             <div class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <template
@@ -52,7 +54,7 @@
 
           <div
             v-if="section.id === 'sourceAndDestination' && showGeoInfo"
-            class="border-base-content/8 bg-base-200/40 rounded-lg border p-3 text-sm"
+            class="border-base-content/8 bg-base-200/40 rounded-[var(--detail-radius,var(--radius-lg))] border p-3 text-sm"
           >
             <div class="text-primary mb-2 font-semibold">{{ $t('geoInfo') }}</div>
             <div class="flex flex-wrap items-center gap-1">
@@ -85,7 +87,7 @@
 
       <div
         v-if="activeTab === 'raw'"
-        class="border-base-content/8 bg-base-200 mx-3 mt-3 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border"
+        class="border-base-content/8 bg-base-200 mx-3 mt-3 mb-4 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--detail-radius,var(--radius-xl))] border"
       >
         <div class="flex h-[2.875rem] shrink-0 items-center justify-end px-2">
           <button

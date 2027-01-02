@@ -7,7 +7,6 @@
       v-if="!isMiddleScreen"
       id="desktop-sidebar"
       class="relative z-40 flex-none overflow-visible transition-none"
-      :class="collapsed ? 'w-18' : 'w-[256px]'"
     >
       <SideBar
         v-if="!settingsSidebar"
@@ -179,6 +178,15 @@ checkUIUpdate()
 </script>
 
 <style>
+#desktop-sidebar {
+  width: var(--sidebar-width, 256px);
+  margin: var(--sidebar-gap, 0) 0 var(--sidebar-gap, 0) var(--sidebar-gap, 0);
+}
+
+.sidebar-collapsed #desktop-sidebar {
+  width: var(--sidebar-mini-width, 4.5rem);
+}
+
 .tab-bar,
 .dock-shade {
   transition: opacity 120ms ease;

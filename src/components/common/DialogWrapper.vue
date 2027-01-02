@@ -481,7 +481,7 @@ function enter() {
   background-color: transparent;
 }
 .modal:not(.mobile-sheet) .modal-box {
-  border-radius: 16px;
+  border-radius: var(--dialog-radius, 16px);
 }
 .modal:not(.mobile-sheet) .dialog-heading {
   display: flex;
@@ -547,7 +547,7 @@ function enter() {
   max-height: var(--sheet-limit);
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
     env(safe-area-inset-left, 0px);
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--sheet-radius, 20px) var(--sheet-radius, 20px) 0 0;
 }
 /* Keep the sheet opaque even with a custom background. */
 #app-content .mobile-sheet .modal-box,

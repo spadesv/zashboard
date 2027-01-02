@@ -62,13 +62,9 @@ useCtrlsBar()
 }
 
 .overview-bar.sticky {
-  --header-offset: calc(env(safe-area-inset-top, 0px) + 8px);
+  --header-offset: calc(env(safe-area-inset-top, 0px) + var(--overview-top, 8px));
   margin-top: var(--header-offset);
   top: var(--header-offset);
-}
-
-:root:is([data-theme='carbon-light'], [data-theme='carbon-dark']) .overview-bar {
-  --overview-radius: 12px;
 }
 
 .overview-bar::after,
@@ -77,7 +73,7 @@ useCtrlsBar()
 }
 
 .overview-heading {
-  height: 60px;
+  height: var(--overview-height, 60px);
   padding-inline: 12px;
   gap: 8px;
 }

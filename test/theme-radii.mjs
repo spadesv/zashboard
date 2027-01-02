@@ -64,8 +64,8 @@ const baseRadii = (theme) => {
       select: 999,
       switch: 999,
       stats: 20,
-      menu: 8,
-      option: 6,
+      menu: 20,
+      option: 12,
     }
   if (theme.startsWith('carbon'))
     return {

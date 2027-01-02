@@ -11,7 +11,7 @@
         v-if="isMenuOpen"
         ref="menuRef"
         role="menu"
-        class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex min-w-32 flex-col gap-1 rounded-lg border p-1 shadow-lg backdrop-blur-sm"
+        class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex min-w-32 flex-col gap-1 rounded-[var(--picker-menu-radius,var(--radius-lg))] border p-1 shadow-lg backdrop-blur-sm"
         :style="menuStyle"
       >
         <button
@@ -19,7 +19,7 @@
           :key="item.label"
           role="menuitemradio"
           :aria-checked="showClosedOnly === item.closedOnly"
-          class="connection-tab-option hover:bg-base-200 flex items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
+          class="connection-tab-option hover:bg-base-200 flex items-center gap-2 rounded-[var(--picker-option-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
           @click="selectFilter(item.closedOnly)"
         >
           <CheckIcon

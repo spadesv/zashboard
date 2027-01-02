@@ -114,7 +114,7 @@ const handleKey = (event: KeyboardEvent) => {
   width: calc(3 * var(--segment-width) + 4px);
   height: calc(var(--segment-height) + 4px);
   background: var(--segment-track, color-mix(in srgb, var(--color-base-content) 9%, transparent));
-  border-radius: var(--control-radius, 11px);
+  border-radius: var(--segment-radius, 11px);
 }
 
 .appearance-mode-control::before {
@@ -123,7 +123,7 @@ const handleKey = (event: KeyboardEvent) => {
   z-index: -1;
   inset: 2px auto 2px 2px;
   width: var(--segment-width);
-  border-radius: var(--control-radius, 9px);
+  border-radius: var(--segment-item-radius, 9px);
   background: var(
     --segment-thumb,
     color-mix(in srgb, var(--color-base-content) 20%, var(--color-base-100))
@@ -143,7 +143,7 @@ const handleKey = (event: KeyboardEvent) => {
   height: var(--segment-height);
   padding: 0;
   border: 0;
-  border-radius: var(--control-radius, 9px);
+  border-radius: var(--segment-item-radius, 9px);
   background: transparent;
   color: color-mix(in srgb, var(--color-base-content) 62%, transparent);
   cursor: pointer;

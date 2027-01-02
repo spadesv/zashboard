@@ -15,7 +15,23 @@
   --control-radius: 999px;
   --card-radius: 1.75rem;
   --inner-card-radius: 1.25rem;
+  --sidebar-radius: 28px;
+  #app-content:not(.custom-background) .sidebar {
+    background-color: var(--color-base-100);
+    box-shadow: var(--card-shadow);
+  }
+  --overview-radius: var(--control-radius);
+  --nav-radius: var(--control-radius);
+  --detail-radius: var(--inner-card-radius);
+  --dialog-radius: 28px;
+  --sheet-radius: 28px;
+  --login-radius: 28px;
+  --segment-radius: var(--control-radius);
+  --segment-item-radius: var(--control-radius);
   --compact-picker-radius: var(--control-radius);
+  --picker-menu-radius: var(--inner-card-radius);
+  --picker-option-radius: 0.75rem;
+  --backend-menu-radius: var(--picker-menu-radius);
   --switch-on: var(--color-success);
   --switch-radius: var(--control-radius);
   --switch-thumb-radius: var(--control-radius);
@@ -24,9 +40,7 @@
     --join-r: var(--control-radius);
   }
 
-  :is(.btn:not(.btn-circle), .input, .select):not(.join-item),
-  .nav-menu-horizontal,
-  .nav-menu-horizontal :is(.nav-item, .nav-indicator) {
+  :is(.btn:not(.btn-circle), .input, .select):not(.join-item) {
     border-radius: var(--control-radius);
   }
 }
@@ -35,6 +49,16 @@
   /* Carbon v1.2.6-r1: dashboard cards, topology nodes and compact listboxes. */
   --card-radius: 1.125rem;
   --inner-card-radius: 0.875rem;
+  --sidebar-radius: 22px;
+  --overview-radius: 22px;
+  --nav-radius: 13px;
+  --detail-radius: 0.75rem;
+  --dialog-radius: 20px;
+  --sheet-radius: 22px;
+  --login-radius: 22px;
+  --segment-radius: 11px;
+  --segment-item-radius: 9px;
+  --backend-menu-radius: 1rem;
   --compact-picker-radius: 0.6875rem;
   --picker-menu-radius: 0.875rem;
   --picker-option-radius: 0.5625rem;
@@ -45,14 +69,6 @@
   .custom-select.select-sm:not(.join-item) {
     border-radius: var(--compact-picker-radius);
   }
-
-  .floating-menu-panel[role='listbox'] {
-    border-radius: var(--picker-menu-radius);
-
-    .floating-menu-option {
-      border-radius: var(--picker-option-radius);
-    }
-  }
 }
 
 :root:is(
@@ -61,6 +77,43 @@
   [data-theme='carbon-light'],
   [data-theme='carbon-dark']
 ) {
+  .setup-card {
+    border-radius: var(--login-radius);
+  }
+
+  .floating-menu-panel {
+    border-radius: var(--picker-menu-radius);
+
+    :is(.floating-menu-option, [role='option']) {
+      border-radius: var(--picker-option-radius);
+    }
+  }
+
+  .mobile-folder-topbar:not(.mobile-folder-stuck) {
+    border-radius: var(--detail-radius);
+  }
+
+  .nav-menu-horizontal {
+    border-radius: var(--segment-radius);
+    :is(.nav-item, .nav-indicator) {
+      border-radius: var(--segment-item-radius);
+    }
+  }
+
+  @media (width >= 48rem) and (not ((pointer: coarse) and (orientation: landscape) and (height <= 32rem))) {
+    --sidebar-width: 264px;
+    --sidebar-mini-width: 76px;
+    --sidebar-gap: 12px;
+    --sidebar-center: 31px;
+    --sidebar-padding: 12px;
+    --overview-top: 12px;
+    --overview-height: 62px;
+
+    .sidebar {
+      border-radius: var(--sidebar-radius);
+    }
+  }
+
   :is(
     .card,
     .base-container,
@@ -206,6 +259,9 @@
   --ambient-purple: rgba(139, 92, 246, 0.13);
   --ambient-teal: rgba(45, 212, 191, 0.13);
   --sidebar-glass: rgba(255, 255, 255, 0.56);
+  --sidebar-edge: rgb(255 255 255 / 80%);
+  --sidebar-sheen: rgb(255 255 255 / 45%);
+  --sidebar-sheen-opacity: 0.7;
   --sidebar-text: #27304a;
   --sidebar-shadow:
     inset 0 1px 0 #ffffffb3, 0 18px 50px -12px rgba(30, 41, 90, 0.22),
@@ -236,6 +292,9 @@
   --ambient-purple: rgba(124, 58, 237, 0.22);
   --ambient-teal: rgba(20, 184, 166, 0.12);
   --sidebar-glass: rgba(26, 28, 36, 0.58);
+  --sidebar-edge: rgb(255 255 255 / 8%);
+  --sidebar-sheen: rgb(255 255 255 / 7%);
+  --sidebar-sheen-opacity: 1;
   --sidebar-text: #e7e9f3;
   --sidebar-shadow: inset 0 1px 0 rgb(255 255 255 / 6%), 0 18px 50px -10px #0009;
   --card-surface: rgba(24, 26, 34, 0.8);
@@ -267,19 +326,31 @@
   --action-shadow: inset 0 0 0 1px var(--strong-border), 0 1px 2px rgba(15, 23, 42, 0.05);
 
   #app-content:not(.custom-background) {
-    .home-page {
+    :is(.home-page, .setup-page) {
+      isolation: isolate;
+      background-color: var(--color-base-200);
+
+      &::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+      }
+    }
+
+    .home-page::before {
       background-image:
         radial-gradient(620px 520px at -4% -6%, var(--ambient-blue), transparent 70%),
         radial-gradient(560px 520px at -2% 104%, var(--ambient-purple), transparent 70%),
         radial-gradient(700px 560px at 104% 18%, var(--ambient-teal), transparent 70%);
     }
 
-    .setup-page {
-      background:
+    .setup-page::before {
+      background-image:
         radial-gradient(900px 620px at 10% 0%, var(--ambient-blue), transparent 65%),
         radial-gradient(800px 640px at 95% 100%, var(--ambient-purple), transparent 65%),
-        radial-gradient(700px 520px at 90% 10%, var(--ambient-teal), transparent 65%),
-        var(--color-base-200);
+        radial-gradient(700px 520px at 90% 10%, var(--ambient-teal), transparent 65%);
     }
 
     .setup-card {
@@ -288,7 +359,21 @@
     }
     .sidebar {
       background-color: var(--sidebar-glass);
-      box-shadow: var(--sidebar-shadow);
+      box-shadow:
+        var(--sidebar-shadow),
+        inset 0 0 0 1px var(--sidebar-edge);
+      isolation: isolate;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        border-radius: inherit;
+        background: linear-gradient(180deg, var(--sidebar-sheen), transparent 120px);
+        opacity: var(--sidebar-sheen-opacity);
+      }
       -webkit-backdrop-filter: blur(28px) saturate(170%);
       backdrop-filter: blur(28px) saturate(170%);
     }

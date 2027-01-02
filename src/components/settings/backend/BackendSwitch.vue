@@ -46,7 +46,7 @@
         <div
           v-if="isOpen"
           ref="panelRef"
-          class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex flex-col gap-1 overflow-hidden rounded-lg border p-1 shadow-lg backdrop-blur-sm"
+          class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex flex-col gap-1 overflow-hidden rounded-[var(--backend-menu-radius,var(--radius-lg))] border p-1 shadow-lg backdrop-blur-sm"
           :style="panelStyle"
         >
           <div
@@ -57,7 +57,7 @@
             <button
               v-for="backend in backendList"
               :key="backend.uuid"
-              class="flex items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left transition-colors"
+              class="flex items-center gap-2 rounded-[var(--picker-option-radius,0.375rem)] px-2 py-1.5 text-left transition-colors"
               :class="backend.uuid === activeUuid ? 'bg-primary/10' : 'hover:bg-base-200'"
               @click="switchTo(backend.uuid)"
             >
@@ -88,7 +88,7 @@
           <button
             v-if="menuActions.length"
             ref="actionsTriggerRef"
-            class="flex flex-none items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
+            class="flex flex-none items-center gap-2 rounded-[var(--picker-option-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
             :class="isActionsOpen ? 'bg-base-200' : 'hover:bg-base-200'"
             :aria-expanded="isActionsOpen"
             @click="toggleActions"
@@ -100,7 +100,7 @@
           </button>
 
           <button
-            class="hover:bg-base-200 flex flex-none items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
+            class="hover:bg-base-200 flex flex-none items-center gap-2 rounded-[var(--picker-option-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
             @click="manage"
             @mouseenter="closeActions"
           >
@@ -114,13 +114,13 @@
         <div
           v-if="isOpen && isActionsOpen"
           ref="actionsPanelRef"
-          class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex flex-col gap-1 overflow-y-auto rounded-lg border p-1 shadow-lg backdrop-blur-sm"
+          class="border-base-border bg-base-100 overlay-glass fixed z-[998] flex flex-col gap-1 overflow-y-auto rounded-[var(--backend-menu-radius,var(--radius-lg))] border p-1 shadow-lg backdrop-blur-sm"
           :style="actionsPanelStyle"
         >
           <button
             v-for="action in menuActions"
             :key="action.key"
-            class="hover:bg-base-200 relative flex items-center gap-2 rounded-[var(--control-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
+            class="hover:bg-base-200 relative flex items-center gap-2 rounded-[var(--picker-option-radius,0.375rem)] px-2 py-1.5 text-left text-sm transition-colors"
             :class="{
               'disabled:opacity-50': action.running,
               'pr-5': action.key === BACKEND_ITEM_KEYS.upgradeCore,

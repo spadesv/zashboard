@@ -122,7 +122,7 @@
     >
       <aside
         ref="settingsSidebar"
-        class="sidebar bg-base-200 text-base-content scrollbar-hidden flex h-full flex-col overflow-y-auto p-[8px]"
+        class="sidebar bg-base-200 text-base-content scrollbar-hidden relative flex h-full flex-col overflow-y-auto px-[var(--sidebar-padding,8px)] py-[8px]"
       >
         <h1 class="mb-3 flex items-center gap-2 text-xl font-semibold tracking-tight">
           <button

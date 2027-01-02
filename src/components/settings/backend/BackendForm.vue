@@ -72,9 +72,11 @@
         type="checkbox"
         class="checkbox checkbox-sm"
         v-model="model.allowCoreUpgrade"
+        :true-value="false"
+        :false-value="true"
       />
       <span>
-        {{ $t('allowCoreUpgrade') }}
+        {{ $t('lockCoreUpgrade') }}
         <span class="text-base-content/70 block text-xs">{{ $t('coreUpgradeHint') }}</span>
       </span>
     </label>
@@ -88,12 +90,13 @@ import type { Backend } from '@/types'
 import { QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
 import { watch } from 'vue'
 
+const props = defineProps<{ editing?: boolean }>()
 const model = defineModel<Omit<Backend, 'uuid'>>({ required: true })
 
 watch(
   () => [model.value.protocol, model.value.host, model.value.port, model.value.secondaryPath],
   () => {
-    model.value.allowCoreUpgrade = false
+    if (props.editing) model.value.allowCoreUpgrade = false
   },
 )
 </script>

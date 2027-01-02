@@ -171,7 +171,7 @@
 
 @media (width < 48rem), (pointer: coarse) and (orientation: landscape) and (height <= 32rem) {
   .mobile-topbar {
-    box-shadow: inset 0 -1px 0 var(--color-base-border);
+    box-shadow: inset 0 -1px 0 var(--divider-color, var(--color-base-border));
   }
 
   .mobile-topbar::after {

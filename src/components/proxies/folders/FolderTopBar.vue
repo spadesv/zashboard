@@ -41,14 +41,18 @@
     </div>
     <button
       type="button"
-      class="btn btn-ghost btn-sm shrink-0"
+      :class="
+        isMiddleScreen
+          ? 'grid size-[32px] cursor-pointer place-items-center rounded-full'
+          : 'btn btn-ghost btn-sm shrink-0'
+      "
       aria-haspopup="dialog"
       :aria-expanded="folderManagerOpen"
       :aria-label="$t('folder_manage')"
       @click="folderManagerOpen = !folderManagerOpen"
       :title="$t('folder_manage')"
     >
-      <Cog6ToothIcon class="h-4 w-4" />
+      <Cog6ToothIcon :class="isMiddleScreen ? 'size-[18px]' : 'size-4'" />
     </button>
   </div>
 </template>
@@ -93,3 +97,24 @@ watch(ctrlsBottom, createObserver)
 
 onBeforeUnmount(() => observer?.disconnect())
 </script>
+
+<style scoped>
+@media (width < 48rem) {
+  /* Match the center of the toolbar's last action in both sticky states. */
+  .mobile-folder-topbar {
+    --gear-inset: 14px;
+    padding-right: var(--gear-inset);
+  }
+
+  .mobile-folder-topbar:not(.mobile-folder-stuck) {
+    margin-right: min(0.75rem, var(--gear-inset));
+    padding-right: max(0px, var(--gear-inset) - 0.75rem);
+  }
+}
+
+@media (width < 360px) and (orientation: portrait) {
+  .mobile-folder-topbar {
+    --gear-inset: max(0px, 1.5rem - 16px);
+  }
+}
+</style>

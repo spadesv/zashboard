@@ -90,7 +90,10 @@
       v-else-if="editForm"
       class="flex flex-col gap-4"
     >
-      <BackendForm v-model="editForm" />
+      <BackendForm
+        v-model="editForm"
+        :editing="view?.mode === 'edit'"
+      />
 
       <ReachabilityIndicator
         class="min-h-5"
@@ -191,6 +194,7 @@ const emptyForm = (): Omit<Backend, 'uuid'> => ({
   secondaryPath: '',
   password: '',
   label: '',
+  allowCoreUpgrade: true,
   disableUpgradeCore: false,
   disableTunMode: false,
 })

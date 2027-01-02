@@ -51,6 +51,22 @@ const checkReload = async (p, resize = false) => {
   })()`)
   assert.equal(result, true)
 }
+const openSearch = async (p, inset) => {
+  const toggle = "document.querySelector('.mobile-topbar button[aria-label=搜索设置]')"
+  await wait(p, toggle + "?.getAttribute('aria-expanded') === 'false'")
+  assert.equal(
+    await p.evaluate("document.querySelector('.settings-search-row input')===null"),
+    true,
+  )
+  await wait(p, "!document.querySelector('.slide-left-enter-active, .slide-right-enter-active')")
+  await p.evaluate(toggle + '.click()')
+  await wait(p, "!!document.querySelector('.settings-search-row input')")
+  const bounds = await p.evaluate(`(() => {
+    const r = document.querySelector('.settings-search-row label').getBoundingClientRect()
+    return [r.left, innerWidth - r.right, r.height]
+  })()`)
+  assert.deepEqual(bounds, [inset, inset, 36])
+}
 try {
   for (const [width, height] of [
     [320, 568],
@@ -69,10 +85,8 @@ try {
     })
     await p.call('Emulation.setTouchEmulationEnabled', { enabled: true })
     await p.evaluate("location.hash='#/settings'")
-    await wait(
-      p,
-      "!!document.querySelector('.settings-heading-name') && !!document.querySelector('.settings-search-row input')",
-    )
+    await wait(p, "!!document.querySelector('.settings-heading-name')")
+    await openSearch(p, 12)
     await sleep(600)
     const index = await p.evaluate(
       `(()=>{const row=document.querySelector('.settings-heading'),search=document.querySelector('.settings-search-row label'),bar=document.querySelector('.mobile-topbar:has(.settings-heading)'),card=document.querySelector('main .settings-grid');return {row:row.getBoundingClientRect().height,padding:getComputedStyle(row).paddingLeft,search:search.getBoundingClientRect().height,gap:card.getBoundingClientRect().top-bar.getBoundingClientRect().bottom,scrollPad:getComputedStyle(document.querySelector("main").parentElement).paddingTop,main:document.querySelector("main").getBoundingClientRect().top,barBottom:bar.getBoundingClientRect().bottom,duplicate:document.querySelector('main h1')!==null}})()`,
@@ -107,8 +121,7 @@ try {
     if (out) await p.screenshot(`${out}/${width}-settings-jump.png`)
     // Repeat the same search after scrolling away, then visit a different setting.
     await p.evaluate("document.querySelector('.overflow-y-scroll').scrollTop=0")
-    await p.evaluate("document.querySelector('.mobile-topbar button[aria-label=搜索设置]').click()")
-    await wait(p, "!!document.querySelector('.settings-search-row input')")
+    await openSearch(p, 28)
     await sleep(600)
     const secondary = await p.evaluate(
       `(()=>{const bar=document.querySelector('.mobile-topbar:has(.settings-heading)'),header=document.querySelector('main header'),search=document.querySelector('.settings-search-row label');return {bar:bar.getBoundingClientRect().bottom,header:header.getBoundingClientRect().top,search:search.getBoundingClientRect().bottom}})()`,
@@ -141,6 +154,7 @@ try {
     )
     if (width === 320) {
       const version = await p.evaluate("document.querySelector('footer a').title")
+      await openSearch(p, 12)
       await search(p, '.settings-search-row input', '面板版本')
       await wait(p, visibleTarget)
       assert.equal(

@@ -87,7 +87,12 @@ const defaultForm: SetupForm = {
 
 const urlBackend = getBackendFromUrl()
 const originBackend = !urlBackend && backendList.value.length === 0 ? getOriginBackend() : null
-const form = ref<SetupForm>({ ...(originBackend ?? defaultForm) })
+// Only grant the default to a form the user submits, never to automatic login.
+const newForm = (backend: SetupForm): SetupForm => ({
+  ...backend,
+  allowCoreUpgrade: !backend.disableUpgradeCore,
+})
+const form = ref<SetupForm>(newForm(originBackend ?? defaultForm))
 
 const reachability = useBackendReachability(form)
 
@@ -174,7 +179,7 @@ const autoDetect = async (candidates: SetupForm[]) => {
   if (controller.signal.aborted) return
   controller.abort()
 
-  form.value = { ...(detected?.backend ?? defaultForm) }
+  form.value = newForm(detected?.backend ?? defaultForm)
   if (detected?.ok) await login(detected.backend)
 }
 

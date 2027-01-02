@@ -143,10 +143,11 @@ try {
   await run(textButton('Manage backends') + '.click()')
   await until(button('Edit backend') + '!=null')
   await run(button('Edit backend') + '.click()')
-  const permission = `[...document.querySelectorAll('label')].find(l=>l.innerText.includes('Allow dashboard to upgrade the core'))?.querySelector('input')`
+  const permission = `[...document.querySelectorAll('label')].find(l=>l.innerText.includes('Lock core upgrades'))?.querySelector('input')`
   await until(permission + '!=null')
-  assert.equal(await run(permission + '.checked'), false)
+  assert.equal(await run(permission + '.checked'), true)
   await run(permission + '.click()')
+  assert.equal(await run(permission + '.checked'), false)
   await until(textButton('Save') + '?.disabled===false')
   await run(textButton('Save') + '.click()')
   await until(upgrade + '?.disabled===false')

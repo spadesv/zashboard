@@ -78,6 +78,11 @@
   [data-theme='carbon-light'],
   [data-theme='carbon-dark']
 ) {
+  :is(.settings-description, .settings-section-label),
+  :is(.base-container, .settings-grid, .proxy-node, .mobile-folder-topbar) .text-base-content\/60 {
+    color: var(--muted-text);
+  }
+
   /* State controls follow the theme, while ordinary action buttons remain neutral. */
   .toggle {
     border-radius: var(--switch-radius);
@@ -86,7 +91,7 @@
     border-radius: var(--switch-thumb-radius);
   }
   .toggle:not(:disabled) {
-    background-color: var(--color-base-300);
+    background-color: var(--switch-off, var(--color-base-300));
     border-color: transparent;
   }
   .toggle:not(:disabled)::before {
@@ -128,10 +133,6 @@
   --chart-download-label: color-mix(in srgb, var(--chart-download) 66%, black);
   --chart-connections-label: color-mix(in srgb, var(--chart-connections) 64%, black);
 
-  .toggle:not(:disabled, :checked) {
-    background-color: color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content));
-  }
-
   :is(.text-success, .text-low-latency):not(.btn, svg, .tippy-box *) {
     color: color-mix(in srgb, var(--color-success) 57%, black);
   }
@@ -149,6 +150,12 @@
   }
 }
 
+:root:is([data-theme='dark'], [data-theme='glacier-dark'], [data-theme='carbon-dark']) {
+  --dock-selection: rgb(0 0 0 / 30%);
+  --dock-border: none;
+  --dock-highlight: none;
+}
+
 /* Surfaces use the current theme's opaque base as a fallback. */
 :root {
   --panel-shadow: 0 0 0 1px var(--color-base-border), 0 18px 44px -14px light-dark(#0003, #000b);
@@ -157,6 +164,9 @@
 }
 
 :root[data-theme='glacier-light'] {
+  --muted-text: rgb(60 60 67 / 60%);
+  --divider-color: #e7e7e8;
+  --switch-off: #c5c5c7;
   --inner-surface: var(--color-base-200);
   --chart-connections: #646469;
   --panel-surface: var(--color-base-100);
@@ -164,6 +174,10 @@
 }
 
 :root[data-theme='glacier-dark'] {
+  --muted-text: rgb(235 235 245 / 60%);
+  --divider-color: #38383b;
+  --switch-off: #59595e;
+  --dock-active-color: #18a7ff;
   --inner-surface: #2c2c2e;
   --chart-connections: #aeaeb2;
   --panel-surface: var(--inner-surface);
@@ -172,7 +186,10 @@
 }
 
 :root:is([data-theme='glacier-light'], [data-theme='glacier-dark']) {
-  --field-surface: var(--inner-surface);
+  --field-surface: var(--action-surface);
+  #app-content:not(.custom-background) .base-container .inner-card.bg-base-200\/30 {
+    background-color: var(--inner-surface);
+  }
   --chart-download: var(--color-primary);
   --chart-upload: var(--color-success);
   --card-shadow: 0 0 0 1px var(--color-base-border), 0 4px 16px -8px light-dark(#0002, #0008);
@@ -180,6 +197,7 @@
 
 /* Carbon v1.2.6 — shell, dashboard and controls. */
 :root[data-theme='carbon-light'] {
+  --switch-off: color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-content));
   --ambient-blue: rgba(79, 91, 234, 0.16);
   --ambient-purple: rgba(139, 92, 246, 0.13);
   --ambient-teal: rgba(45, 212, 191, 0.13);
@@ -205,8 +223,8 @@
     0 0 0 1px var(--surface-edge), 0 1px 2px rgba(15, 23, 42, 0.04),
     0 10px 28px -18px rgba(30, 41, 90, 0.22);
   --panel-shadow: 0 0 0 1px var(--surface-edge), 0 22px 50px -14px rgba(30, 41, 90, 0.3);
-  --chart-muted: rgba(26, 31, 54, 0.62);
-  --chart-grid: rgba(15, 23, 42, 0.07);
+  --muted-text: rgba(26, 31, 54, 0.62);
+  --divider-color: rgba(15, 23, 42, 0.07);
 }
 
 :root[data-theme='carbon-dark'] {
@@ -231,11 +249,13 @@
   --panel-surface: rgba(30, 32, 42, 0.9);
   --card-shadow: 0 0 0 1px var(--surface-edge), 0 10px 30px -18px rgba(0, 0, 0, 0.7);
   --panel-shadow: 0 0 0 1px var(--surface-edge), 0 24px 56px -14px rgba(0, 0, 0, 0.75);
-  --chart-muted: rgba(233, 235, 245, 0.6);
-  --chart-grid: rgba(255, 255, 255, 0.07);
+  --muted-text: rgba(233, 235, 245, 0.6);
+  --divider-color: rgba(255, 255, 255, 0.07);
 }
 
 :root:is([data-theme='carbon-light'], [data-theme='carbon-dark']) {
+  --chart-muted: var(--muted-text);
+  --chart-grid: var(--divider-color);
   --chart-download: var(--color-info);
   --chart-upload: var(--color-accent);
   --chart-connections: var(--color-success);

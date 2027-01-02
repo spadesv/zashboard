@@ -37,9 +37,9 @@
           </div>
 
           <button
-            v-if="!showMobileIndex"
             type="button"
             class="btn btn-circle btn-sm shrink-0"
+            :aria-expanded="mobileSearchOpen"
             :class="mobileSearchOpen && 'btn-active'"
             :aria-label="$t('searchSettings')"
             @click="mobileSearchOpen = !mobileSearchOpen"
@@ -65,8 +65,9 @@
           </button>
         </div>
         <SettingsSearch
-          v-if="showMobileIndex || mobileSearchOpen"
-          class="settings-search-row px-2 pb-2"
+          v-if="mobileSearchOpen"
+          class="settings-search-row pb-2"
+          :class="showMobileIndex ? 'px-[12px]' : 'px-[28px]'"
           @select="openSetting"
           @customize="customizationOpen = true"
         />
@@ -97,7 +98,7 @@
             <span class="block text-sm font-medium">
               {{ $t(SETTINGS_MENU_LABELS[category.key]) }}
             </span>
-            <span class="text-base-content/50 mt-0.5 block text-xs leading-5">
+            <span class="settings-description text-base-content/50 mt-0.5 block text-xs leading-5">
               {{ $t(category.description) }}
             </span>
           </span>
@@ -200,7 +201,7 @@
               <h2 class="text-xl font-semibold tracking-tight">
                 {{ $t(SETTINGS_MENU_LABELS[activeCategory.key]) }}
               </h2>
-              <p class="text-base-content/50 mt-0.5 text-sm">
+              <p class="settings-description text-base-content/50 mt-0.5 text-sm">
                 {{ $t(activeCategory.description) }}
               </p>
             </div>
@@ -483,10 +484,6 @@ watch(
 .settings-heading .btn-circle {
   width: 36px;
   height: 36px;
-}
-
-.settings-search-row {
-  padding-inline: 12px;
 }
 
 .settings-search-row .input-sm {

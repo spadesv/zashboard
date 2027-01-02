@@ -237,9 +237,9 @@ checkUIUpdate()
 }
 
 .tab-bar-dark .tab-bar-indicator {
-  background: linear-gradient(160deg, #ffffff30, #ffffff13 65%, #ffffff1a);
-  border: 1px solid #ffffff17;
-  box-shadow: inset 0 1px 0 #ffffff24;
+  background: var(--dock-selection, linear-gradient(160deg, #ffffff30, #ffffff13 65%, #ffffff1a));
+  border: var(--dock-border, 1px solid #ffffff17);
+  box-shadow: var(--dock-highlight, inset 0 1px 0 #ffffff24);
 }
 
 .tab-bar-item {
@@ -267,7 +267,7 @@ checkUIUpdate()
 }
 
 .tab-bar-item[aria-current='page'] {
-  color: var(--color-primary);
+  color: var(--dock-active-color, var(--color-primary));
 }
 
 .tab-bar-item:focus-visible {

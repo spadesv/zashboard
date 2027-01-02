@@ -126,7 +126,7 @@ const zh: LANG_MESSAGE = {
   lockCoreUpgrade: '锁定内核升级',
   coreUpgradeHint: '通过系统软件包安装的内核，建议锁定。',
   dashboardSourceTitle: '面板下载地址',
-  dashboardSourceHelp: '面板升级使用内核配置中的下载地址。建议使用以下地址。',
+  dashboardSourceHelp: '喜欢这份设计？欢迎在 {github} 点亮一颗星 ✨',
   dashboardUpgradeActionHint: '按内核配置升级面板',
   uiConfigFailed: '未能加载后端配置，已阻止面板升级。',
   uiSourceMismatch: '面板下载地址不一致，未升级面板。\n当前地址：{actual}\n预期地址：{expected}',

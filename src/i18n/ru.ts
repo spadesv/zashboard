@@ -127,8 +127,7 @@ const ru: LANG_MESSAGE = {
   lockCoreUpgrade: 'Заблокировать обновление ядра',
   coreUpgradeHint: 'Рекомендуется, если ядро установлено из системного пакета.',
   dashboardSourceTitle: 'Адрес загрузки панели',
-  dashboardSourceHelp:
-    'При обновлении используется адрес загрузки из конфигурации ядра. Рекомендуется указанный ниже адрес.',
+  dashboardSourceHelp: 'Нравится дизайн? Будем рады вашей звёздочке на {github} ✨',
   dashboardUpgradeActionHint: 'Обновить панель согласно конфигурации ядра',
   uiConfigFailed: 'Обновление панели остановлено: не удалось загрузить конфигурацию бэкенда.',
   uiSourceMismatch:

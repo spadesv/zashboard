@@ -143,10 +143,10 @@ try {
   await run(`store.setItem('config/custom-themes', JSON.stringify([
     {name:'Custom', 'color-scheme':'light', '--color-base-100':'#fafafa'}
   ]))`)
-  const resize = (width) =>
+  const resize = (width, height = 800) =>
     page.call('Emulation.setDeviceMetricsOverride', {
       width,
-      height: 800,
+      height,
       deviceScaleFactor: 1,
       mobile: false,
     })
@@ -179,6 +179,18 @@ try {
       await checkLayout(true)
       assert.equal(await run("store.getItem('config/is-sidebar-collapsed')"), String(collapsed))
     }
+    await page.call('Emulation.setTouchEmulationEnabled', { enabled: true })
+    await resize(normal - 1, 430)
+    await checkLayout(false)
+    assert.equal(await run("document.querySelector('#desktop-sidebar').offsetWidth"), normal - 900)
+    await resize(normal, 430)
+    await checkLayout(true)
+    await resize(normal, 513)
+    await checkLayout(false)
+    await resize(normal, 512)
+    await checkLayout(true)
+    await page.call('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await checkLayout(false)
   }
   await resize(1440)
   console.log('Sidebar breakpoints, theme switches and saved preference PASS')

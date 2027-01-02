@@ -207,7 +207,13 @@ export const createMockServer = async ({
     if (pathname === '/restart') counters.restarts++
     if (pathname === '/configs' && req.method === 'PUT') counters.reloads++
     if (pathname === '/upgrade') counters.upgrades++
-    if (pathname === '/upgrade/ui' && req.method === 'POST') counters.dashboardUpgrades++
+    if (pathname === '/upgrade/ui' && req.method === 'POST') {
+      counters.dashboardUpgrades++
+      if (control.dashboardError) {
+        res.writeHead(500, CORS)
+        return res.end(JSON.stringify({ message: control.dashboardError }))
+      }
+    }
     if (pathname.endsWith('/delay') || pathname.endsWith('/healthcheck')) counters.tests++
     if (pathname === '/configs' && req.method === 'PUT' && control.reloadError) {
       res.writeHead(500, CORS)

@@ -244,6 +244,7 @@ import SettingsSearch from '@/components/settings/SettingsSearch.vue'
 import NavMenu, { type NavMenuItem } from '@/components/common/NavMenu.vue'
 import { usePaddingForViews } from '@/composables/use-padding-for-views'
 import { settingsPaneTransition } from '@/helper/page-transition'
+import { isDrawer } from '@/composables/use-dialog-state'
 import { settingsSidebar, useSettingsSection } from '@/composables/use-settings-section'
 import { visibleSectionKeys } from '@/helper/settings-section'
 import { SETTINGS_CATEGORIES, SETTINGS_MENU_LABELS } from '@/config/settings-items'
@@ -284,7 +285,7 @@ const customizationOpen = ref(false)
 const mobileSearchOpen = ref(false)
 // Use the saved preference, not the expanded Settings sidebar.
 const showSideNavigation = useMediaQuery(() => {
-  const floating = /^(carbon|glacier)-(light|dark)$/.test(theme.value)
+  const floating = !isDrawer.value && /^(carbon|glacier)-(light|dark)$/.test(theme.value)
   const width = isSidebarCollapsed.value
     ? floating
       ? '88px'

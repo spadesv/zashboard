@@ -100,6 +100,11 @@
           >
             <CopyFeedbackIcon :copied="copied" />
           </button>
+          <span
+            class="sr-only"
+            aria-live="polite"
+            >{{ copied ? $t('copySuccess') : '' }}</span
+          >
         </div>
         <div class="min-h-0 flex-1 overflow-auto overscroll-contain px-3 pb-4">
           <VueJsonPretty :data="infoConn">

@@ -20,13 +20,13 @@
           {{ $t('upgradeDashboard') }}
           <button
             type="button"
-            class="dashboard-source-help focus-visible:outline-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2"
+            class="dashboard-source-help focus-visible:outline-primary -m-[6px] inline-flex size-[28px] shrink-0 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2"
             :aria-label="$t('dashboardSourceTitle')"
             :title="$t('dashboardSourceTitle')"
             @click="showDashboardSource"
           >
             <QuestionMarkCircleIcon
-              class="h-4 w-4"
+              class="size-[16px]"
               aria-hidden="true"
             />
           </button>
@@ -194,6 +194,11 @@
   </template>
 </template>
 
+<script lang="ts">
+// Keep the manual upgrade lock across Settings remounts until reload.
+let upgradingSession: AbortSignal | undefined
+</script>
+
 <script setup lang="ts">
 import { backendSignal } from '@/store/setup'
 import {
@@ -230,7 +235,7 @@ import {
   swipeInTabs,
 } from '@/store/settings'
 import { ArrowUpCircleIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
-import { computed, ref } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { showTip } = useTooltip()
@@ -275,22 +280,23 @@ const showDashboardSource = () =>
   showConfirmDialog({
     signal: backendSignal.value,
     title: t('dashboardSourceTitle'),
-    message: t('dashboardSourceHelp'),
+    message: 'dashboardSourceHelp',
     copyUrl: dashboardUpgradeSource,
     informationOnly: true,
     confirmText: t('close'),
   })
 
-const isUIUpgrading = ref(false)
-let checkingUpgrade = false
+const pending = shallowRef<AbortSignal>()
+const isUIUpgrading = computed(() => pending.value === backendSignal.value)
 const handlerClickUpgradeUI = async () => {
-  if (checkingUpgrade) return
   const signal = backendSignal.value
-  checkingUpgrade = true
+  if (upgradingSession === signal) return
+  upgradingSession = signal
+  let upgraded = false
   let notifyKey: string | undefined
   try {
-    const upgraded = await upgradeUI(false, () => {
-      isUIUpgrading.value = true
+    upgraded = await upgradeUI(false, () => {
+      pending.value = signal
       notifyKey = notifyActionPending('upgradeDashboard')
     })
     if (signal.aborted || !upgraded) return
@@ -301,8 +307,8 @@ const handlerClickUpgradeUI = async () => {
   } catch (error) {
     if (!signal.aborted) notifyRequestError(error, notifyKey)
   } finally {
-    checkingUpgrade = false
-    isUIUpgrading.value = false
+    if (!upgraded && upgradingSession === signal) upgradingSession = undefined
+    if (pending.value === signal) pending.value = undefined
   }
 }
 </script>

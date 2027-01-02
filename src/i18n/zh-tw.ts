@@ -126,7 +126,7 @@ const zhTW: LANG_MESSAGE = {
   lockCoreUpgrade: '鎖定核心升級',
   coreUpgradeHint: '若核心透過系統套件安裝，建議鎖定。',
   dashboardSourceTitle: '面板下載網址',
-  dashboardSourceHelp: '面板升級會使用核心設定中的下載網址。建議使用下方網址。',
+  dashboardSourceHelp: '喜歡這份設計？歡迎在 {github} 點亮一顆星 ✨',
   dashboardUpgradeActionHint: '依核心設定升級面板',
   uiConfigFailed: '無法載入後端設定，已停止面板升級。',
   uiSourceMismatch: '面板下載網址不符，未升級面板。\n目前網址：{actual}\n預期網址：{expected}',

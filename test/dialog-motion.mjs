@@ -108,12 +108,43 @@ const goto = async (p, section, id) => {
   await p.evaluate('document.fonts.ready.then(()=>true)')
   return selector
 }
-const checkSourceHelp = async (p) => {
+const checkSourceLayout = async (p, mobile) => {
+  const layout = await p.evaluate(`(async()=>{
+   await document.fonts.ready
+   const el=s=>document.querySelector(s), rect=s=>el(s).getBoundingClientRect()
+   const target=rect('.dashboard-source-help'),icon=rect('.dashboard-source-help svg')
+   const box=rect('.dialog-confirm'),btn=rect('.confirm-actions button')
+   const address=el('.source-address'),credit=el('.source-credit')
+   const range=document.createRange()
+   range.selectNodeContents(address)
+   return {
+     help:[target.width,target.height,icon.width,icon.height],
+     source:address.textContent, lines:[...address.children].map(line=>{range.selectNodeContents(line);return range.getClientRects().length}),
+     font:getComputedStyle(address).fontFamily.includes('Fira Sans')&&getComputedStyle(address).fontWeight==='400',
+     credit:[credit.querySelector('a').textContent,credit.querySelector('a').href,getComputedStyle(credit).fontSize,getComputedStyle(credit).lineHeight],
+     fits:credit.scrollWidth<=credit.clientWidth&&address.scrollWidth<=address.clientWidth,
+     size:[btn.width,btn.height],
+     aligned:Math.abs(${mobile ? 'btn.x+btn.width/2-box.x-box.width/2' : 'btn.right-box.right+parseFloat(getComputedStyle(el(".dialog-confirm")).paddingRight)'})<0.5
+   }
+ })()`)
+  assert.deepEqual(layout, {
+    help: [28, 28, 16, 16],
+    source: 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip',
+    lines: [1, 1],
+    font: true,
+    credit: ['GitHub', 'https://github.com/spadesv/zashboard', '13px', '20px'],
+    fits: true,
+    size: mobile ? [144, 44] : [112, 32],
+    aligned: true,
+  })
+}
+const checkSourceHelp = async (p, mobile = false) => {
   const source = 'https://github.com/spadesv/zashboard/releases/latest/download/dist.zip'
   const trigger = await goto(p, ...entries[2])
   const upgradeCount = h.mock.counters.dashboardUpgrades
   await p.evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`)
   await wait(p, `!!document.querySelector('.dialog-confirm button[aria-label] svg rect[rx="2"]')`)
+  await checkSourceLayout(p, mobile)
   const copied = await p.evaluate(`(async () => {
     const button = document.querySelector('.dialog-confirm button[aria-label]')
     const descriptor = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
@@ -134,8 +165,9 @@ const checkSourceHelp = async (p) => {
         writeText: async value => { captured = value }
       } })
       button.click()
-      const check = await until(() => stat() && button.getAttribute('aria-label') !== originalLabel)
-      const reset = await until(() => !stat() && button.getAttribute('aria-label') === originalLabel)
+      const live = document.querySelector('.dialog-confirm [aria-live=polite]')
+      const check = await until(() => stat() && live.textContent === button.getAttribute('aria-label') && button.getAttribute('aria-label') !== originalLabel)
+      const reset = await until(() => !stat() && !live.textContent && button.getAttribute('aria-label') === originalLabel)
       const url = captured
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
       document.execCommand = command => {
@@ -174,6 +206,18 @@ const checkSourceHelp = async (p) => {
 const checkDirectUpgrade = async (p) => {
   await goto(p, ...entries[2])
   const button = `[id="setting-${entries[2][1]}"] > button.setting-action`
+  const fail = (dashboardError) =>
+    fetch('http://127.0.0.1:' + h.mock.port + '/__mock/control', {
+      method: 'POST',
+      body: JSON.stringify({ dashboardError }),
+    })
+  await fail('dashboard-failure-test')
+  try {
+    await p.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`)
+    await wait(p, "document.body.textContent.includes('dashboard-failure-test')")
+  } finally {
+    await fail('')
+  }
   const before = h.mock.counters.dashboardUpgrades
   const navigation = await p.evaluate('performance.timeOrigin')
   await p.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`)
@@ -182,6 +226,11 @@ const checkDirectUpgrade = async (p) => {
     null,
   )
   assert.equal(await p.evaluate("!!document.querySelector('.dialog-confirm')"), false)
+  await wait(
+    p,
+    "['升级完成','已完成升級','Upgrade complete','Обновление завершено'].some(text=>document.body.textContent.includes(text))",
+  )
+  await p.evaluate(`document.querySelector(${JSON.stringify(button)}).click()`)
   await wait(p, `performance.timeOrigin !== ${navigation} && document.readyState === 'complete'`)
   assert.equal(h.mock.counters.dashboardUpgrades, before + 1)
 }
@@ -210,6 +259,7 @@ try {
           assert.equal(settled.opacity, 1)
           assert.equal(settled.blur, 'blur(8px)')
           checkDesktop(enter, settled, `${theme}/${locale}/${id} enter`)
+          if (id.endsWith('upgradeDashboard')) await checkSourceLayout(p, false)
           const leave = await sample(p, `${modal} .dialog-heading button`, false)
           checkDesktop(leave, settled, `${theme}/${locale}/${id} leave`)
           await wait(
@@ -262,7 +312,14 @@ try {
       await wait(pMobile, "!document.querySelector('.modal[role=dialog]')")
     }
     console.log('Mobile sheets retain 350ms translation and 250ms fade.')
-    await checkSourceHelp(pMobile)
+    await pMobile.call('Emulation.setDeviceMetricsOverride', {
+      width: 320,
+      height: 640,
+      mobile: true,
+      deviceScaleFactor: 1,
+    })
+    await pMobile.evaluate("document.documentElement.style.fontSize='125%'")
+    await checkSourceHelp(pMobile, true)
     await checkDirectUpgrade(pMobile)
   } finally {
     await pMobile.close()

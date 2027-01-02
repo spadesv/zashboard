@@ -125,8 +125,7 @@ const en = {
   lockCoreUpgrade: 'Lock core upgrades',
   coreUpgradeHint: 'Recommended if the core is installed as a system package.',
   dashboardSourceTitle: 'Dashboard download URL',
-  dashboardSourceHelp:
-    'The core uses its configured download URL to upgrade the dashboard. We recommend the URL below.',
+  dashboardSourceHelp: 'Like the design? Give it a star on {github} ✨',
   dashboardUpgradeActionHint: 'Upgrade using the core configuration',
   uiConfigFailed: 'Dashboard upgrade blocked. Could not load the backend configuration.',
   uiSourceMismatch:

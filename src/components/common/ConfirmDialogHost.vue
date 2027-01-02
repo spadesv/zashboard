@@ -11,13 +11,19 @@
       v-if="confirmDialogState"
       class="dialog-confirm flex max-h-[65dvh] min-h-0 flex-col gap-4 p-2 max-md:max-h-[50dvh]"
     >
-      <div class="min-h-0 overflow-y-auto overscroll-contain pr-1">
-        <p class="text-sm break-all whitespace-pre-wrap">
+      <div
+        class="min-h-0 overflow-y-auto overscroll-contain"
+        :class="{ 'pr-1': !confirmDialogState.copyUrl }"
+      >
+        <p
+          v-if="!confirmDialogState.copyUrl"
+          class="text-sm break-all whitespace-pre-wrap"
+        >
           {{ confirmDialogState.message }}
         </p>
         <div
-          v-if="confirmDialogState.copyUrl"
-          class="bg-base-200 @container mt-3 flex min-w-0 items-center gap-2 rounded-[var(--detail-radius,var(--radius-xl))] py-2 pr-1 pl-2"
+          v-else
+          class="bg-base-200 flex min-w-0 items-center gap-2 rounded-[var(--detail-radius,var(--radius-xl))] py-2 pr-1 pl-2"
           dir="ltr"
         >
           <!-- GitHub mark from Primer Octicons. -->
@@ -32,11 +38,15 @@
             />
           </svg>
           <span
-            class="min-w-0 flex-1 text-[length:min(0.875rem,4.5cqi)] leading-snug [overflow-wrap:anywhere]"
+            class="source-address @container min-w-0 flex-1"
             :title="confirmDialogState.copyUrl"
           >
-            <span class="block">{{ sourceLines[0] }}</span>
-            <span class="block">{{ sourceLines[1] }}</span>
+            <span
+              v-for="line in sourceLines"
+              :key="line"
+              class="block text-[length:min(14px,5.4cqi)] leading-snug [overflow-wrap:anywhere]"
+              >{{ line }}</span
+            >
           </span>
           <button
             class="btn btn-ghost btn-circle size-[32px] shrink-0 p-0"
@@ -47,7 +57,29 @@
           >
             <CopyFeedbackIcon :copied="copied" />
           </button>
+          <span
+            class="sr-only"
+            aria-live="polite"
+            >{{ copied ? $t('copySuccess') : '' }}</span
+          >
         </div>
+        <i18n-t
+          v-if="confirmDialogState.copyUrl"
+          :keypath="confirmDialogState.message"
+          scope="global"
+          tag="p"
+          class="source-credit mt-3 text-center text-[13px] leading-[20px]"
+        >
+          <template #github>
+            <a
+              href="https://github.com/spadesv/zashboard"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link link-primary"
+              >GitHub</a
+            >
+          </template>
+        </i18n-t>
         <a
           v-if="confirmDialogState.link"
           class="link link-primary mt-2 inline-block text-sm"
@@ -78,7 +110,12 @@
           {{ confirmDialogState.cancelText || $t('cancel') }}
         </button>
         <button
-          :class="['btn btn-sm', confirmDialogState.confirmButtonClass || 'btn-primary']"
+          :class="[
+            'btn btn-sm',
+            confirmDialogState.confirmButtonClass || 'btn-primary',
+            confirmDialogState.copyUrl &&
+              (isDrawer ? 'col-span-full w-[144px] justify-self-center' : 'h-[32px] w-[112px]'),
+          ]"
           @click="handleConfirm"
         >
           {{
@@ -99,8 +136,7 @@ import CopyFeedbackIcon from './CopyFeedbackIcon.vue'
 import DialogWrapper from './DialogWrapper.vue'
 
 const sourceLines = computed(
-  () =>
-    confirmDialogState.value?.copyUrl?.replace(/^https:\/\//, '').split(/\/(?=releases\/)/) ?? [],
+  () => confirmDialogState.value?.copyUrl?.split(/(?=\/releases\/)/) ?? [],
 )
 
 const { copied, copy, resetCopy } = useCopyFeedback()
@@ -136,3 +172,13 @@ const handleConfirm = () => {
   resolveConfirmDialog('confirm', checked.value)
 }
 </script>
+
+<style scoped>
+.source-credit {
+  color: var(--muted-text, color-mix(in srgb, var(--color-base-content) 70%, transparent));
+}
+.source-address {
+  font-family: 'Fira Sans', system-ui, sans-serif;
+  font-weight: 400;
+}
+</style>
